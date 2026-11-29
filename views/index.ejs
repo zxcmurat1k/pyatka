@@ -118,30 +118,26 @@
       </a>
 
       <div class="nav-links">
-        <a href="#overview" class="nav-link active">Обзор</a>
-        <a href="#mods-showcase" class="nav-link">Моды</a>
-        <a href="#games-strip" class="nav-link">Игры</a>
-        <a href="#bento-features" class="nav-link">Гайды</a>
-        <a href="#community" class="nav-link">Сообщество</a>
+        <a href="/" class="nav-link <%= currentPage === 'index' ? 'active' : '' %>">Главная</a>
+        <a href="/catalog" class="nav-link <%= currentPage === 'catalog' ? 'active' : '' %>">Каталог модов</a>
+        <a href="/modpack" class="nav-link <%= currentPage === 'builder' ? 'active' : '' %>">Сборщик<% if (typeof cartCount !== 'undefined' && cartCount > 0) { %><span class="nav-cart-badge"><%= cartCount %></span><% } %></a>
+        <a href="/faq" class="nav-link">Гайды</a>
+        <a href="/contacts" class="nav-link <%= currentPage === 'contacts' ? 'active' : '' %>">Контакты</a>
       </div>
 
       <div class="nav-actions">
-        <a href="/catalog" class="nav-cta-mint">
-          <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-            <polyline points="7 10 12 15 17 10"></polyline>
-            <line x1="12" y1="15" x2="12" y2="3"></line>
-          </svg>
-          <span>Каталог</span>
-        </a>
-        <a href="<%= (typeof user !== 'undefined' && user) ? '/profile' : '/login' %>" class="nav-lang-pill" title="Язык и профиль">
-          <svg class="ui-icon" style="width:14px;height:14px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="12" cy="12" r="10"></circle>
-            <line x1="2" y1="12" x2="22" y2="12"></line>
-            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
-          </svg>
-          <span>RU</span>
-        </a>
+        <% if (typeof user !== 'undefined' && user) { %>
+          <a href="/profile" class="nav-cta-mint">Профиль</a>
+          <% if (user.role === 'admin') { %><a href="/admin" class="nav-lang-pill">Админ</a><% } %>
+          <a href="/logout" class="nav-lang-pill">Выход</a>
+        <% } else { %>
+          <a href="/login" class="nav-lang-pill">Вход</a>
+          <% if (typeof registrationClosed !== 'undefined' && registrationClosed) { %>
+            <span class="nav-registration-closed" title="Мы пока маленький проект, количество зарегистрированных аккаунтов ограничено :(" aria-label="Регистрация закрыта">✕</span>
+          <% } else { %>
+            <a href="/register" class="nav-cta-mint">Регистрация</a>
+          <% } %>
+        <% } %>
         <button type="button" class="nav-burger" id="navBurger" aria-label="Открыть меню" aria-expanded="false">
           <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
             <line x1="4" y1="7" x2="20" y2="7"></line>
@@ -153,12 +149,23 @@
     </nav>
 
     <div class="mobile-nav-drawer" id="mobileDrawer">
-      <a href="#overview" class="nav-link active">Обзор</a>
-      <a href="#mods-showcase" class="nav-link">Моды</a>
-      <a href="#games-strip" class="nav-link">Игры</a>
-      <a href="#bento-features" class="nav-link">Гайды</a>
-      <a href="#community" class="nav-link">Сообщество</a>
-      <a href="/modpack" class="nav-link">Конструктор сборок</a>
+      <a href="/" class="nav-link">Главная</a>
+      <a href="/catalog" class="nav-link">Каталог модов</a>
+      <a href="/modpack" class="nav-link">Сборщик<% if (typeof cartCount !== 'undefined' && cartCount > 0) { %><span class="nav-cart-badge"><%= cartCount %></span><% } %></a>
+      <a href="/faq" class="nav-link">Гайды / О проекте</a>
+      <a href="/contacts" class="nav-link">Контакты</a>
+      <% if (typeof user !== 'undefined' && user) { %>
+        <a href="/profile" class="nav-link">Профиль</a>
+        <% if (user.role === 'admin') { %><a href="/admin" class="nav-link">Админ</a><% } %>
+        <a href="/logout" class="nav-link">Выход</a>
+      <% } else { %>
+        <a href="/login" class="nav-link">Вход</a>
+        <% if (typeof registrationClosed !== 'undefined' && registrationClosed) { %>
+          <span class="nav-registration-closed" title="Мы пока маленький проект, количество зарегистрированных аккаунтов ограничено :(" aria-label="Регистрация закрыта">✕</span>
+        <% } else { %>
+          <a href="/register" class="nav-link">Регистрация</a>
+        <% } %>
+      <% } %>
     </div>
   </header>
 
@@ -286,6 +293,9 @@
             <!-- FUTURE GAME CHARACTER AMBASSADOR SLOT -->
             <div id="site-ambassador" aria-label="Слот под амбассадора сайта">
               <div class="ambassador-placeholder-box">
+                <picture>
+                  <img class="ambassador-png" src="/images/mascot.png" alt="Маскот HornyHo" onerror="this.style.display='none'">
+                </picture>
                 <svg class="ambassador-silhouette" viewBox="0 0 140 165" fill="none" xmlns="http://www.w3.org/2000/svg">
                   <!-- Stylized character sticker silhouette placeholder -->
                   <path d="M70 18C52 18 39 31 39 49C39 59 44 68 51 74C36 81 26 98 25 122L22 155H118L115 122C114 98 104 81 89 74C96 68 101 59 101 49C101 31 88 18 70 18Z" fill="#241C21" stroke="#F4F0EA" stroke-width="3"/>

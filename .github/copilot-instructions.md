@@ -10,6 +10,8 @@ Workflow: Qcold dispatches tickets; Gomik plans architecture; Pidor implements a
 
 Git workflow: NEVER commit directly to `main`. Always make changes on the active working branch (`havingfun` or a dedicated feature/fix branch) and merge into `main` only after verification.
 
+Current ticket branch: `redisign`. Never commit homepage redesign work directly to `main` or `old-design`.
+
 ## Safety
 - Never drop, wipe or recreate DB. Preserve 20 active mods.
 - Before a schema/data migration copy `db/modforge.db` to `db/modforge.db.bak` (or timestamped `.bak`), then use only `ALTER TABLE` or `CREATE TABLE IF NOT EXISTS`.
@@ -25,6 +27,7 @@ Git workflow: NEVER commit directly to `main`. Always make changes on the active
 - `utils/mailer.js`: OTP mail transport.
 - `public/css/style.css`, `public/js/script.js`: static CSS/JS.
 - `views/`: EJS templates; `public/uploads/`: runtime covers.
+- Homepage redesign scope: `views/index.ejs`, shared navbar markup, `public/css/style.css`, `public/js/script.js`.
 
 ## SQLite tables
 `users`, `categories`, `mods`, `modpacks`, `modpack_items`, `reviews`, `feedback`, `favorites`, `email_codes`.
