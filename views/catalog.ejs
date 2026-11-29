@@ -47,7 +47,10 @@
       <div class="games-grid" data-games-grid data-view="ribbon" aria-label="Игры в каталоге">
         <% gameList.forEach(function(game) { %>
           <article class="game-directory-card" data-game-card data-search="<%= `${game.name} ${game.genres.join(' ')}` %>">
-            <a class="game-poster" href="/catalog/<%= game.slug %>" draggable="false" aria-label="Открыть моды для <%= game.name %>">
+            <a class="game-poster <%= game.cover_url ? 'game-poster--covered' : '' %>" href="/catalog/<%= game.slug %>" draggable="false" aria-label="Открыть моды для <%= game.name %>">
+              <% if (game.cover_url) { %>
+                <img class="game-poster-image" src="<%= game.cover_url %>" alt="<%= game.name %>" loading="lazy" onerror="this.hidden=true;this.parentElement.classList.remove('game-poster--covered')">
+              <% } %>
               <% if (game.is_new) { %><span class="game-new-badge">НОВОЕ</span><% } %>
               <span class="game-poster-title"><%= game.name %></span>
               <span class="game-poster-caption">HORNYHO · MODS</span>

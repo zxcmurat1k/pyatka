@@ -43,7 +43,8 @@
                 <p id="builderText">Найди игру в каталоге и открой её список модов.</p>
                 <a class="btn btn--hot" href="/catalog">Открыть каталог</a>
               </div>
-              <div class="builder-placeholder" aria-label="Белый шаблон предпросмотра">
+              <div class="builder-placeholder" id="builderScreen" aria-label="Предпросмотр интерфейса шага сборки">
+                <img class="builder-screen-image" id="builderScreenImage" src="/images/ui/builder-step-1-game.webp" alt="Предпросмотр шага: выбор игры" loading="lazy" onload="this.hidden=false;this.parentElement.classList.add('has-image')" onerror="this.hidden=true;this.parentElement.classList.remove('has-image')">
                 <span class="builder-placeholder-label" id="builderPreviewLabel">GAME DIRECTORY</span>
                 <span class="builder-placeholder-ratio">BUILDER UI · 16:9</span>
               </div>
