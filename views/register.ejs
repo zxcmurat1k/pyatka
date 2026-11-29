@@ -1,0 +1,47 @@
+<%- include('partials/header', { pageTitle: 'Регистрация' }) %>
+<%
+  const currentStep = typeof step !== 'undefined' ? step : 'form';
+  const formValues = typeof formData !== 'undefined' && formData ? formData : {};
+%>
+<main class="interior-main">
+  <div class="container auth-layout">
+    <section class="surface-card auth-card">
+      <% if (typeof registrationClosed !== 'undefined' && registrationClosed) { %>
+        <div class="registration-locked-panel" role="status">
+          <span class="locked-cross" aria-hidden="true">✕</span>
+          <p class="eyebrow">Регистрация временно закрыта</p>
+          <h1>Мы пока маленький проект</h1>
+          <p>Мы пока маленький проект, количество зарегистрированных аккаунтов ограничено :(</p>
+        </div>
+      <% } else { %>
+        <p class="eyebrow">Аккаунт · Шаг <%= currentStep === 'verify' ? '2 из 2' : '1 из 2' %></p>
+        <h1 class="page-title"><%= currentStep === 'verify' ? 'Подтверди почту' : 'Создай аккаунт' %></h1>
+        <p class="page-intro"><%= currentStep === 'verify' ? 'Введи шестизначный код из письма.' : 'Регистрация откроет сохранение модпаков и отзывов.' %></p>
+        <% if (typeof error !== 'undefined' && error) { %><div class="notice notice--error"><%= error %></div><% } %>
+        <% if (typeof info !== 'undefined' && info) { %><div class="notice"><%= info %></div><% } %>
+        <% if (typeof devCode !== 'undefined' && devCode) { %><div class="notice notice--dev">Код подтверждения: <strong><%= devCode %></strong></div><% } %>
+        <% if (currentStep === 'verify') { %>
+          <form action="/register/verify" method="POST" class="form-stack">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <input type="hidden" name="email" value="<%= formValues.email || '' %>">
+            <div class="field"><label for="register-code">6-значный код</label><input class="field-control otp-input" id="register-code" type="text" name="code" maxlength="6" inputmode="numeric" pattern="[0-9]{6}" autocomplete="one-time-code" required></div>
+            <button class="btn btn--hot btn--full" type="submit">Подтвердить и создать аккаунт</button>
+          </form>
+          <a class="text-back" href="/register">Изменить данные или запросить код повторно</a>
+        <% } else { %>
+          <form action="/register" method="POST" class="form-stack">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <div class="field"><label for="register-name">Имя</label><input class="field-control" id="register-name" type="text" name="name" value="<%= formValues.name || '' %>" minlength="2" required></div>
+            <div class="field"><label for="register-email">Email</label><input class="field-control" id="register-email" type="email" name="email" value="<%= formValues.email || '' %>" autocomplete="email" required></div>
+            <div class="field"><label for="register-phone">Телефон · необязательно</label><input class="field-control" id="register-phone" type="tel" name="phone" value="<%= formValues.phone || '' %>"></div>
+            <div class="field"><label for="register-password">Пароль · от 6 символов</label><input class="field-control" id="register-password" type="password" name="password" minlength="6" autocomplete="new-password" required></div>
+            <div class="field"><label for="register-confirm">Повтори пароль</label><input class="field-control" id="register-confirm" type="password" name="password_confirm" minlength="6" autocomplete="new-password" required></div>
+            <button class="btn btn--hot btn--full" type="submit">Отправить код на почту</button>
+          </form>
+        <% } %>
+        <p class="auth-footnote">Уже есть аккаунт? <a href="/login">Войти</a></p>
+      <% } %>
+    </section>
+  </div>
+</main>
+<%- include('partials/footer') %>

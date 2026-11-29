@@ -1,0 +1,27 @@
+<%- include('partials/header', { pageTitle: 'Вход' }) %>
+<main class="interior-main">
+  <div class="container auth-layout">
+    <section class="surface-card auth-card">
+      <p class="eyebrow">Аккаунт · Вход</p>
+      <h1 class="page-title">С возвращением</h1>
+      <p class="page-intro">Войди, чтобы сохранять сборки, отзывы и избранное.</p>
+      <% if (typeof successMsg !== 'undefined' && successMsg) { %><div class="notice notice--success"><%= successMsg %></div><% } %>
+      <% if (typeof error !== 'undefined' && error) { %><div class="notice notice--error"><%= error %></div><% } %>
+      <form action="/login" method="POST" class="form-stack">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <div class="field"><label for="login-email">Email</label><input class="field-control" id="login-email" type="email" name="email" autocomplete="email" required></div>
+        <div class="field"><label for="login-password">Пароль</label><input class="field-control" id="login-password" type="password" name="password" autocomplete="current-password" required></div>
+        <button class="btn btn--hot btn--full" type="submit">Войти</button>
+      </form>
+      <div class="auth-links">
+        <% if (typeof registrationClosed !== 'undefined' && registrationClosed) { %>
+          <span class="registration-locked" title="Мы пока маленький проект, количество зарегистрированных аккаунтов ограничено :("><b>✕</b> Регистрация закрыта</span>
+        <% } else { %>
+          <a href="/register">Создать аккаунт</a>
+        <% } %>
+        <a href="/forgot-password">Забыли пароль?</a>
+      </div>
+    </section>
+  </div>
+</main>
+<%- include('partials/footer') %>

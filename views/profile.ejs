@@ -1,0 +1,63 @@
+<%- include('partials/header', { pageTitle: 'Профиль' }) %>
+<main class="interior-main">
+  <div class="container page-stack">
+    <header class="profile-heading surface-card">
+      <span class="profile-avatar"><%= user.name ? user.name.charAt(0).toUpperCase() : '?' %></span>
+      <div><p class="eyebrow">Личный кабинет</p><h1 class="page-title"><%= user.name %></h1><p class="page-intro"><%= user.role === 'admin' ? 'Администратор' : 'Участник сообщества' %></p></div>
+      <a class="btn btn--outline" href="/logout">Выйти</a>
+    </header>
+
+    <section class="page-section">
+      <div class="section-title-row"><div><p class="eyebrow">Сохранённое</p><h2>Мои сборки</h2></div><a class="text-back" href="/modpack">Открыть сборщик →</a></div>
+      <% if (Array.isArray(modpacks) && modpacks.length) { %>
+        <div class="saved-packs">
+          <% modpacks.forEach(function(pack, index) { %>
+            <article class="surface-card saved-pack">
+              <span class="builder-index"><%= String(index + 1).padStart(2, '0') %></span>
+              <div class="saved-pack-main">
+                <h3>Сборка #<%= pack.id %></h3>
+                <p><%= pack.target_game_version %> · <%= pack.install_method %> · <%= pack.total_size_mb || 0 %> МБ</p>
+                <% if (Array.isArray(pack.items) && pack.items.length) { %>
+                  <details class="pack-items">
+                    <summary>Состав сборки · <%= pack.items.length %> модов</summary>
+                    <ul>
+                      <% pack.items.forEach(function(item) { %>
+                        <li><a href="/mods/<%= item.id %>"><%= item.title %></a> · <%= item.game_title %> · <%= item.file_size_mb || 0 %> МБ</li>
+                      <% }); %>
+                    </ul>
+                  </details>
+                <% } else { %><p>Список модов недоступен.</p><% } %>
+              </div>
+              <span class="tag-pill"><%= pack.status || 'new' %></span>
+            </article>
+          <% }); %>
+        </div>
+      <% } else { %>
+        <div class="surface-card empty-state"><h3>Сохранённых сборок пока нет</h3><p>Добавь моды в сборщик и сохрани первый набор.</p><a class="btn btn--hot" href="/catalog">Найти моды</a></div>
+      <% } %>
+    </section>
+
+    <section class="page-section">
+      <div class="section-title-row"><div><p class="eyebrow">На потом</p><h2>Избранные моды</h2></div><a class="text-back" href="/catalog">В каталог →</a></div>
+      <% if (Array.isArray(favorites) && favorites.length) { %>
+        <div class="favorite-grid">
+          <% favorites.forEach(function(mod) { %>
+            <article class="surface-card favorite-card">
+              <a class="favorite-preview" href="/mods/<%= mod.id %>">
+                <% if (mod.image_url) { %><img src="<%= mod.image_url %>" alt="<%= mod.title %>" loading="lazy"><% } else { %><span class="wireframe-placeholder"><b>MOD PREVIEW</b><span>16:9 · HORNYHO</span></span><% } %>
+              </a>
+              <div class="favorite-card-body"><p class="eyebrow"><%= mod.game_title %></p><h3><a href="/mods/<%= mod.id %>"><%= mod.title %></a></h3><p><%= mod.file_size_mb || 0 %> МБ</p></div>
+              <div class="favorite-actions">
+                <a class="btn btn--outline" href="/mods/<%= mod.id %>">Открыть</a>
+                <form action="/favorites/toggle/<%= mod.id %>" method="POST"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn--remove" type="submit">Убрать</button></form>
+              </div>
+            </article>
+          <% }); %>
+        </div>
+      <% } else { %>
+        <div class="surface-card empty-state"><h3>Избранное пока пусто</h3><p>Сохраняй понравившиеся моды из каталога или с их страницы.</p><a class="btn btn--hot" href="/catalog">Открыть каталог</a></div>
+      <% } %>
+    </section>
+  </div>
+</main>
+<%- include('partials/footer') %>

@@ -1,0 +1,32 @@
+<%- include('partials/header', { pageTitle: 'Контакты' }) %>
+<main class="interior-main">
+  <div class="container page-stack">
+    <header class="page-heading">
+      <p class="eyebrow">Связь · Сообщество</p>
+      <h1 class="page-title">Есть вопрос или идея?</h1>
+      <p class="page-intro">Напиши нам — сообщение попадёт команде HornyHo.</p>
+    </header>
+    <% if (typeof sent !== 'undefined' && sent) { %><div class="notice notice--success">Сообщение отправлено. Спасибо за обратную связь!</div><% } %>
+    <div class="contacts-layout">
+      <section class="surface-card contact-aside">
+        <p class="eyebrow">Мы на связи</p>
+        <h2>Расскажи, чем помочь</h2>
+        <p>Сообщай об ошибках, предлагай игры и моды или задавай вопросы по сборкам.</p>
+        <div class="contact-note"><strong>Поддержка</strong><span>Обычно отвечаем в течение суток.</span></div>
+        <div class="contact-note"><strong>Сообщество</strong><span>Идеи пользователей помогают улучшать каталог.</span></div>
+      </section>
+      <section class="surface-card contact-form-card">
+        <h2>Отправить обращение</h2>
+        <form action="/contacts" method="POST" class="form-stack">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <div class="field"><label for="contact-name">Имя</label><input class="field-control" id="contact-name" name="name" autocomplete="name" required></div>
+          <div class="field"><label for="contact-email">Email</label><input class="field-control" id="contact-email" type="email" name="email" autocomplete="email" required></div>
+          <div class="field"><label for="contact-subject">Тема</label><input class="field-control" id="contact-subject" name="subject" required></div>
+          <div class="field"><label for="contact-message">Сообщение</label><textarea class="field-control" id="contact-message" name="message" rows="6" required></textarea></div>
+          <button class="btn btn--hot" type="submit">Отправить сообщение</button>
+        </form>
+      </section>
+    </div>
+  </div>
+</main>
+<%- include('partials/footer') %>
