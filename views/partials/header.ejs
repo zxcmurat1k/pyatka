@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700;800&family=Unbounded:wght@700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/css/style.css?v=12">
+  <link rel="stylesheet" href="/css/style.css?v=13">
 </head>
 <%
   const isInfoPage = typeof title !== 'undefined' && ['ABOUT', 'FAQ', 'PRIVACY'].includes(title);
@@ -27,6 +27,12 @@
         <span class="nav-brand-mark">HH</span>
         <span class="nav-brand-name">Horny<span>Ho</span></span>
       </a>
+      <form class="nav-search" action="/catalog" method="GET" role="search">
+        <label class="sr-only" for="gameSearch">Искать игры или жанры</label>
+        <input id="gameSearch" type="search" name="q" value="<%= typeof query !== 'undefined' && query && typeof query.q === 'string' ? query.q : '' %>" placeholder="Поиск игр..." autocomplete="off">
+        <img src="/images/icons/search.svg" alt="" aria-hidden="true">
+        <input type="hidden" name="sort" value="<%= typeof sort === 'string' ? sort : 'recommended' %>">
+      </form>
       <div class="nav-links" id="navLinks">
         <a href="/catalog" class="<%= currentPage === 'catalog' ? 'active' : '' %>">Каталог игр</a>
         <a href="/modpack" class="<%= currentPage === 'builder' ? 'active' : '' %>">Сборщик <% if (typeof cartCount !== 'undefined' && cartCount > 0) { %><b class="nav-count"><%= cartCount %></b><% } %></a>
@@ -35,11 +41,10 @@
         <a href="/privacy" class="<%= typeof title !== 'undefined' && title === 'PRIVACY' ? 'active' : '' %>">Данные</a>
         <a href="/contacts" class="<%= currentPage === 'contacts' ? 'active' : '' %>">Контакты</a>
       </div>
-      <form class="nav-search" action="/catalog" method="GET" role="search">
-        <label class="sr-only" for="gameSearch">Искать игры или жанры</label>
-        <input id="gameSearch" type="search" name="q" value="<%= typeof query !== 'undefined' && query && typeof query.q === 'string' ? query.q : '' %>" placeholder="Поиск игр..." autocomplete="off">
-        <input type="hidden" name="sort" value="<%= typeof sort === 'string' ? sort : 'recommended' %>">
-      </form>
+      <button type="button" class="nav-nsfw-toggle" id="navNsfwToggle" aria-pressed="false" aria-label="Визуальный переключатель NSFW, фильтр пока не включён">
+        <span>NSFW</span>
+        <span class="nav-nsfw-switch" aria-hidden="true"><span></span></span>
+      </button>
       <div class="nav-actions">
         <% if (typeof user !== 'undefined' && user) { %>
           <a href="/profile" class="nav-button nav-button--light <%= currentPage === 'profile' ? 'active' : '' %>">Профиль</a>
