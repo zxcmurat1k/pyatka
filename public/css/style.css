@@ -349,7 +349,7 @@ button {
 .hero-title {
   font-family: var(--font-display);
   font-weight: 900;
-  font-size: clamp(4.2rem, 7.5vw, 6.8rem);
+  font-size: clamp(3rem, 5.4vw, 5rem);
   line-height: 0.98;
   letter-spacing: -0.03em;
   margin-bottom: 24px;
