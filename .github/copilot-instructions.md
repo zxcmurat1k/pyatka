@@ -31,6 +31,7 @@ Current ticket branch: `redisign`. Never commit homepage redesign work directly 
 - Page templates: `catalog.ejs`, `mod_details.ejs`, `modpack_builder.ejs`, `login.ejs`, `register.ejs`, `forgot_password.ejs`, `profile.ejs`, `contacts.ejs`, `generic.ejs`, `error.ejs`, and `admin/dashboard.ejs`.
 - The two-level game catalog uses `views/game_mods.ejs`; shared social SVG links use `views/partials/social_links.ejs`.
 - Keep form actions, field names, `_csrf` values, upload encodings, and `res.locals` aligned with `server.js`; use the shared partials for site chrome.
+- Never invent crude hand-coded SVG paths; reuse the project's SVG assets or use clean icons from https://www.svgrepo.com.
 
 ## SQLite tables
 `users`, `categories`, `mods`, `modpacks`, `modpack_items`, `reviews`, `feedback`, `favorites`, `email_codes`, `games`, `game_subcategories`.
