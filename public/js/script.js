@@ -52,16 +52,6 @@ document.addEventListener('DOMContentLoaded', () => {
         height: targetRect.height
       };
     };
-    const measureIndicator = () => {
-      const indicatorRect = navIndicator.getBoundingClientRect();
-      const navRect = nav.getBoundingClientRect();
-      return {
-        left: indicatorRect.left - navRect.left - nav.clientLeft,
-        top: indicatorRect.top - navRect.top - nav.clientTop,
-        width: indicatorRect.width,
-        height: indicatorRect.height
-      };
-    };
     const placeIndicator = (position) => {
       if (!position) return;
       navIndicator.style.left = `${position.left}px`;
@@ -69,19 +59,41 @@ document.addEventListener('DOMContentLoaded', () => {
       navIndicator.style.width = `${position.width}px`;
       navIndicator.style.height = `${position.height}px`;
     };
-    const savedPosition = sessionStorage.getItem(indicatorStorageKey);
+    const placeIndicatorImmediately = (position) => {
+      navIndicator.style.transition = 'none';
+      placeIndicator(position);
+      void navIndicator.offsetWidth;
+      navIndicator.style.removeProperty('transition');
+    };
+    const savedPositionText = sessionStorage.getItem(indicatorStorageKey);
+    let savedPosition = null;
+    if (savedPositionText) {
+      try {
+        const parsedPosition = JSON.parse(savedPositionText);
+        if (Number.isFinite(parsedPosition.left) && Number.isFinite(parsedPosition.width)) {
+          savedPosition = { left: parsedPosition.left, width: parsedPosition.width };
+        }
+      } catch {
+        sessionStorage.removeItem(indicatorStorageKey);
+      }
+    }
+
+    navIndicator.style.transition = 'none';
     if (savedPosition) {
-      placeIndicator(JSON.parse(savedPosition));
+      const activePosition = activeNavTarget ? measureNavTarget(activeNavTarget) : {};
+      placeIndicator({ ...activePosition, ...savedPosition });
       navIndicator.classList.add('is-ready');
+      void navIndicator.offsetWidth;
+      navIndicator.style.removeProperty('transition');
+      if (activeNavTarget) placeIndicator(measureNavTarget(activeNavTarget));
       sessionStorage.removeItem(indicatorStorageKey);
-      window.requestAnimationFrame(() => {
-        window.requestAnimationFrame(() => {
-          if (activeNavTarget) placeIndicator(measureNavTarget(activeNavTarget));
-        });
-      });
     } else if (activeNavTarget) {
       placeIndicator(measureNavTarget(activeNavTarget));
+      void navIndicator.offsetWidth;
+      navIndicator.style.removeProperty('transition');
       navIndicator.classList.add('is-ready');
+    } else {
+      navIndicator.style.removeProperty('transition');
     }
 
     navTargets.forEach((target) => {
@@ -89,18 +101,23 @@ document.addEventListener('DOMContentLoaded', () => {
         if (target.target === '_blank') return;
         const destination = new URL(target.href, window.location.href);
         if (destination.origin === window.location.origin) {
-          const currentPosition = navIndicator.classList.contains('is-ready')
-            ? measureIndicator()
-            : activeNavTarget && measureNavTarget(activeNavTarget);
-          if (currentPosition) sessionStorage.setItem(indicatorStorageKey, JSON.stringify(currentPosition));
+          const currentTarget = activeNavTarget || target;
+          if (currentTarget) {
+            const position = measureNavTarget(currentTarget);
+            sessionStorage.setItem(indicatorStorageKey, JSON.stringify({ left: position.left, width: position.width }));
+          }
         }
       });
     });
     window.addEventListener('resize', () => {
-      if (activeNavTarget) placeIndicator(measureNavTarget(activeNavTarget));
+      if (activeNavTarget) placeIndicatorImmediately(measureNavTarget(activeNavTarget));
     });
     document.fonts.ready.then(() => {
-      if (activeNavTarget) placeIndicator(measureNavTarget(activeNavTarget));
+      if (activeNavTarget) {
+        const position = measureNavTarget(activeNavTarget);
+        if (savedPosition) placeIndicator(position);
+        else placeIndicatorImmediately(position);
+      }
     });
   }
 
@@ -176,7 +193,11 @@ document.addEventListener('DOMContentLoaded', () => {
   const gameSearch = document.getElementById('gameSearch');
   const gameSort = document.getElementById('gameSort');
   if (gameSort) {
-    gameSort.addEventListener('change', () => gameSort.form?.requestSubmit());
+    gameSort.addEventListener('change', () => {
+      const searchQuery = gameSort.form?.querySelector('input[name="q"]');
+      if (searchQuery && gameSearch) searchQuery.value = gameSearch.value;
+      gameSort.form?.requestSubmit();
+    });
   }
   const gameCards = Array.from(document.querySelectorAll('[data-game-card]'));
   const emptyGames = document.querySelector('[data-empty-games]');
@@ -202,6 +223,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const ribbonViewport = document.querySelector('[data-ribbon-viewport]');
   const catalogViewButtons = Array.from(document.querySelectorAll('[data-catalog-view-button]'));
   const catalogViews = new Set(['ribbon', 'grid', 'large', 'rows']);
+  let scheduleRibbonElevation = () => {};
   if (gamesGrid && catalogViewButtons.length) {
     const catalogViewKey = 'hornyho_catalog_view';
     const setCatalogView = (view, persist = true) => {
@@ -212,6 +234,7 @@ document.addEventListener('DOMContentLoaded', () => {
         button.setAttribute('aria-pressed', String(button.dataset.catalogViewButton === view));
       });
       if (persist) window.localStorage.setItem(catalogViewKey, view);
+      scheduleRibbonElevation();
     };
     const storedView = window.localStorage.getItem(catalogViewKey);
     setCatalogView(storedView && catalogViews.has(storedView) ? storedView : 'ribbon', false);
@@ -221,6 +244,46 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   if (gamesGrid && ribbonViewport) {
+    const ribbonCards = Array.from(gamesGrid.querySelectorAll('[data-game-card]'));
+    let ribbonFrame = 0;
+    const updateRibbonElevation = () => {
+      if (gamesGrid.dataset.view !== 'ribbon') {
+        ribbonCards.forEach((card) => {
+          card.style.removeProperty('transform');
+          card.style.removeProperty('z-index');
+        });
+        return;
+      }
+
+      const viewportRect = gamesGrid.getBoundingClientRect();
+      const center = viewportRect.left + gamesGrid.clientWidth / 2;
+      ribbonCards.forEach((card) => {
+        if (card.hidden) {
+          card.style.removeProperty('transform');
+          card.style.removeProperty('z-index');
+          return;
+        }
+        const cardRect = card.getBoundingClientRect();
+        const distance = Math.abs(cardRect.left + cardRect.width / 2 - center);
+        const reach = card.offsetWidth * 2.2;
+        const progress = Math.min(distance / reach, 1);
+        const elevation = (1 + Math.cos(Math.PI * progress)) / 2;
+        const offset = -22 * elevation;
+        const scale = 1 + 0.06 * elevation;
+        card.style.transform = `translate3d(0, ${offset.toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
+        card.style.zIndex = String(10 + Math.round(elevation * 10));
+      });
+    };
+    scheduleRibbonElevation = () => {
+      if (ribbonFrame) return;
+      ribbonFrame = window.requestAnimationFrame(() => {
+        ribbonFrame = 0;
+        updateRibbonElevation();
+      });
+    };
+    gamesGrid.addEventListener('scroll', scheduleRibbonElevation, { passive: true });
+    window.addEventListener('resize', scheduleRibbonElevation, { passive: true });
+    scheduleRibbonElevation();
     gamesGrid.addEventListener('dragstart', (event) => event.preventDefault());
     ribbonViewport.addEventListener('wheel', (event) => {
       if (gamesGrid.dataset.view !== 'ribbon' || Math.abs(event.deltaY) < Math.abs(event.deltaX)) return;

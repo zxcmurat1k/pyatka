@@ -13,10 +13,9 @@
       <p class="page-intro">Сначала игра — потом проверенные моды, версии и подкатегории в одном удобном списке.</p>
     </header>
 
-    <section class="games-toolbar" aria-label="Поиск, сортировка и отображение игр">
-      <form class="games-search-form" action="/catalog" method="GET">
-        <label class="sr-only" for="gameSearch">Искать игры или жанры</label>
-        <input id="gameSearch" class="field-control" type="search" name="q" value="<%= searchValue %>" placeholder="Искать игры или жанры..." autocomplete="off">
+    <section class="games-toolbar" aria-label="Сортировка и отображение игр">
+      <form class="games-sort-form" action="/catalog" method="GET">
+        <input type="hidden" name="q" value="<%= searchValue %>">
         <label class="sort-control" for="gameSort"><span>Сортировка</span>
           <select class="field-control" id="gameSort" name="sort">
             <option value="recommended" <%= activeSort === 'recommended' ? 'selected' : '' %>>Рекомендовано</option>
@@ -25,21 +24,20 @@
             <option value="alpha" <%= activeSort === 'alpha' ? 'selected' : '' %>>По алфавиту</option>
           </select>
         </label>
-        <button class="btn btn--hot games-search-submit" type="submit">Найти</button>
       </form>
 
       <div class="catalog-view-switcher" role="group" aria-label="Режим отображения каталога">
         <button class="catalog-view-button" type="button" data-catalog-view-button="ribbon" aria-label="Лента" title="Лента" aria-pressed="false">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h10l4 4v14H5zM15 3v5h5M8 12h8M8 16h6"/></svg><span>Лента</span>
+          <span>Лента</span>
         </button>
         <button class="catalog-view-button" type="button" data-catalog-view-button="grid" aria-label="Плитки" title="Плитки" aria-pressed="false">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg><span>Плитки</span>
+          <span>Плитки</span>
         </button>
         <button class="catalog-view-button" type="button" data-catalog-view-button="large" aria-label="Крупные плитки" title="Крупные плитки" aria-pressed="false">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg><span>Крупные плитки</span>
+          <span>Крупные плитки</span>
         </button>
         <button class="catalog-view-button" type="button" data-catalog-view-button="rows" aria-label="Строками" title="Строками" aria-pressed="false">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h3v3H4zM9 6.5h11M4 11h3v3H4zM9 12.5h11M4 17h3v3H4zM9 18.5h11"/></svg><span>Строками</span>
+          <span>Строками</span>
         </button>
       </div>
     </section>

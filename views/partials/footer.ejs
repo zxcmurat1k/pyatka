@@ -1,34 +1,20 @@
   <footer class="site-footer" id="community">
-    <div class="container footer-grid">
-      <div class="footer-brand">
-        <a href="/" class="nav-brand"><span class="nav-brand-mark">HH</span><span class="nav-brand-name">Horny<span>Ho</span></span></a>
-        <p>Игровой мод-хаб и конструктор сборок — быстро, понятно и без лишней мишуры.</p>
-      </div>
-      <div>
-        <h3>Разделы</h3>
-        <a href="/catalog">Каталог игр</a>
-        <a href="/modpack">Сборщик модпаков</a>
-        <a href="/contacts">Предложить игру</a>
-      </div>
-      <div>
-        <h3>Информация</h3>
-        <a href="/about">О проекте</a>
+    <div class="container footer-bar">
+      <a href="/" class="footer-brand"><span class="nav-brand-mark">HH</span><span>HornyHo</span></a>
+      <nav class="footer-links" aria-label="Ссылки сайта">
+        <a href="/catalog">Каталог</a>
+        <a href="/modpack">Сборщик</a>
         <a href="/faq">FAQ</a>
-        <a href="/privacy">Конфиденциальность</a>
-      </div>
-      <div>
-        <h3>Сообщество</h3>
-        <a href="/login">Вход и регистрация</a>
-        <%- include('social_links', { className: 'footer-social-links', linkClass: '' }) %>
-        <p class="footer-social-note">Discord и Telegram скоро появятся</p>
-      </div>
-    </div>
-    <div class="container footer-bottom">
-      <span>© 2026 HornyHo · Mods & Builds only</span>
+        <a href="/contacts">Контакты</a>
+        <a href="https://github.com/zxcmurat1k/pyatka" target="_blank" rel="noopener noreferrer"><img src="/images/icons/github.svg" alt="" aria-hidden="true">GitHub</a>
+        <a href="#" title="Скоро" data-placeholder="true"><img src="/images/icons/discord.svg" alt="" aria-hidden="true">Discord</a>
+        <a href="#" title="Скоро" data-placeholder="true"><img src="/images/icons/telegram.svg" alt="" aria-hidden="true">Telegram</a>
+      </nav>
+      <span class="footer-copyright">© 2026 HornyHo</span>
     </div>
   </footer>
 </div>
 <button type="button" id="backToTop" class="back-top" aria-label="Наверх">↑</button>
-<script src="/js/script.js?v=10"></script>
+<script src="/js/script.js?v=11"></script>
 </body>
 </html>
