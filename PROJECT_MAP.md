@@ -15,7 +15,7 @@
 - `contacts.ejs`, `generic.ejs`, `error.ejs`
 - `admin/dashboard.ejs`, `partials/header.ejs`, `partials/footer.ejs`
 
-На ветке `redisign` navbar и homepage реализованы внутри `views/index.ejs`; отдельного `views/partials/header.ejs` на диске нет.
+Общий navbar/footer вынесены в `views/partials/header.ejs` и `views/partials/footer.ejs`; домашняя страница и все остальные шаблоны подключают эти partials.
 
 ## SQLite таблицы (`db/modforge.db`)
 Всего: 9 (`schema.sql` + runtime `email_codes`).
@@ -65,13 +65,21 @@
 - Скелет e-mail доставки до настройки SMTP через `.env`.
 
 ## Frontend redesign
-- `views/index.ejs`: красновато-фиолетовый neobrutalist homepage с fixed/multi-page navbar, hero-превью, mascot slot, marquee и карточными секциями.
-- `public/css/style.css`: palette и токены `#120422`, `#380845`, `#6B0F38`, `#8F127B`, `#C20A62`, `#161218`, `#F7E6EC`, `#7EF9E5`, `#FF7EB6`; sticky header, hard shadows, tilt/hovers и mobile overrides.
-- `public/js/script.js`: smart-hide/show fixed header, mobile drawer, фильтры витрины и back-to-top.
+- `views/index.ejs`: neobrutalist homepage with hero previews, mascot placeholder, crossed marquee ribbons, game strip and content sections.
+- `views/partials/header.ejs` / `views/partials/footer.ejs`: shared responsive navigation, auth/cart state, registration-closed indicator and footer.
+- `views/catalog.ejs`: search, game/category/version/NSFW filters, sorting, mod cards and favorite/build actions.
+- `views/mod_details.ejs`: mod metadata, installation steps, related mods, favorites and reviews.
+- `views/modpack_builder.ejs`: session cart, size summary, removal and authenticated checkout.
+- `views/login.ejs`, `views/register.ejs`, `views/forgot_password.ejs`: login and OTP-based account flows.
+- `views/profile.ejs`: saved modpacks and favorite mods.
+- `views/contacts.ejs`, `views/generic.ejs`, `views/error.ejs`: feedback form, information pages and error screen.
+- `views/admin/dashboard.ejs`: mod management, review moderation and feedback actions.
+- `public/css/style.css`: Palette #4791, responsive internal-page layouts, wireframe image fallbacks, hard shadows and hover treatments.
+- `public/js/script.js`: smart-hide/show navbar, mobile drawer, homepage interactions and back-to-top.
 
 ## Текущая структура файлов ветки `redisign`
-- `views/`: `index.ejs`
-- `public/css/`: `style.css`, `style.css.bak`
+- `views/`: все перечисленные выше страницы и `admin/dashboard.ejs`, `partials/header.ejs`, `partials/footer.ejs`
+- `public/css/`: `style.css`
 - `public/js/`: `script.js`
 - `public/images/`: `games/` и корневые изображения сайта
 - `public/uploads/`: runtime-файлы загрузок

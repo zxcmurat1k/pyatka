@@ -1,0 +1,136 @@
+<%- include('partials/header', { pageTitle: mod.title }) %>
+<%
+  const installSteps = String(mod.install_instructions || '')
+    .replace(/\\n/g, '\n')
+    .split(/\r?\n/)
+    .map(function(step) { return step.replace(/^\s*\d+[\.)]\s*/, '').trim(); })
+    .filter(Boolean);
+%>
+<main class="interior-main">
+  <div class="container page-stack">
+    <a class="text-back" href="/catalog">← Назад в каталог</a>
+    <div class="detail-layout">
+      <article class="detail-main">
+        <div class="detail-cover">
+          <% if (mod.image_url) { %>
+            <img src="<%= mod.image_url %>" alt="<%= mod.title %>">
+          <% } else { %>
+            <div class="wireframe-placeholder wireframe-placeholder--large" role="img" aria-label="Изображение мода не загружено">
+              <b>MOD SCREENSHOT</b><span>16:9 · ДОБАВЬ СВОЁ ИЗОБРАЖЕНИЕ</span>
+            </div>
+          <% } %>
+          <% if (mod.is_nsfw) { %><span class="media-nsfw">18+</span><% } %>
+        </div>
+        <div class="detail-tags">
+          <span class="tag-pill"><%= mod.game_title %></span>
+          <% if (mod.cat_name) { %><span class="tag-pill tag-pill--light"><%= mod.cat_name %></span><% } %>
+          <% if (mod.game_version) { %><span class="tag-pill tag-pill--light">Версия <%= mod.game_version %></span><% } %>
+          <% if (mod.is_nsfw) { %><span class="tag-pill tag-pill--hot">18+</span><% } %>
+        </div>
+        <p class="eyebrow">Проверенный мод · <%= Number(mod.downloads_count || 0).toLocaleString('ru-RU') %> загрузок</p>
+        <h1 class="page-title"><%= mod.title %></h1>
+        <p class="detail-description"><%= mod.description %></p>
+
+        <section class="content-panel">
+          <p class="eyebrow">Установка</p>
+          <h2>Как установить</h2>
+          <% if (installSteps.length) { %>
+            <ol class="install-list">
+              <% installSteps.forEach(function(step) { %>
+                <li><span><%= step %></span></li>
+              <% }); %>
+            </ol>
+          <% } else { %>
+            <p>Инструкция пока не добавлена.</p>
+          <% } %>
+          <% if (mod.source_url) { %>
+            <a class="text-back" href="<%= mod.source_url %>" target="_blank" rel="noopener noreferrer">Открыть источник ↗</a>
+          <% } %>
+        </section>
+
+        <section class="content-panel reviews-panel">
+          <div class="section-title-row">
+            <div><p class="eyebrow">Сообщество</p><h2>Отзывы (<%= Array.isArray(reviews) ? reviews.length : 0 %>)</h2></div>
+          </div>
+          <% if (Array.isArray(reviews) && reviews.length) { %>
+            <div class="review-list">
+              <% reviews.forEach(function(review) { %>
+                <article class="review-card">
+                  <div class="review-heading"><strong><%= review.user_name || 'Игрок' %></strong><span><%= '★'.repeat(Math.max(0, Math.min(5, Number(review.rating) || 0))) %></span></div>
+                  <p><%= review.comment %></p>
+                  <small><%= review.created_at || '' %></small>
+                </article>
+              <% }); %>
+            </div>
+          <% } else { %>
+            <p>Отзывов пока нет — будь первым.</p>
+          <% } %>
+          <% if (typeof reviewSubmitted !== 'undefined' && reviewSubmitted) { %>
+            <p class="notice notice--success">Отзыв отправлен на модерацию.</p>
+          <% } %>
+          <div class="review-form">
+            <% if (typeof user !== 'undefined' && user) { %>
+              <h3>Оставить отзыв</h3>
+              <form action="/mods/<%= mod.id %>/reviews" method="POST" class="form-stack">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <div class="field">
+                  <label for="review-rating">Оценка</label>
+                  <select class="field-control" id="review-rating" name="rating" required>
+                    <option value="5">5 — Отлично</option><option value="4">4 — Хорошо</option>
+                    <option value="3">3 — Нормально</option><option value="2">2 — Слабо</option><option value="1">1 — Не работает</option>
+                  </select>
+                </div>
+                <div class="field"><label for="review-comment">Комментарий</label><textarea class="field-control" id="review-comment" name="comment" rows="4" required></textarea></div>
+                <button class="btn btn--hot" type="submit">Отправить отзыв</button>
+              </form>
+            <% } else { %>
+              <p>Войди, чтобы оставить отзыв или добавить мод в избранное.</p>
+              <a class="btn btn--outline" href="/login">Войти</a>
+            <% } %>
+          </div>
+        </section>
+
+        <% if (Array.isArray(relatedMods) && relatedMods.length) { %>
+          <section class="related-section">
+            <p class="eyebrow">Ещё для <%= mod.game_title %></p>
+            <h2>Похожие моды</h2>
+            <div class="related-grid">
+              <% relatedMods.forEach(function(related) { %>
+                <a class="surface-card related-card" href="/mods/<%= related.id %>">
+                  <% if (related.image_url) { %><img src="<%= related.image_url %>" alt="" loading="lazy"><% } else { %><span class="wireframe-placeholder"><b>MOD PREVIEW</b><span>SCREENSHOT SLOT</span></span><% } %>
+                  <strong><%= related.title %></strong>
+                  <small><%= related.game_title %> · <%= related.file_size_mb || 0 %> МБ</small>
+                </a>
+              <% }); %>
+            </div>
+          </section>
+        <% } %>
+      </article>
+
+      <aside class="surface-card detail-sidebar">
+        <p class="eyebrow">Карточка мода</p>
+        <h2>Информация</h2>
+        <dl class="detail-facts">
+          <div><dt>Игра</dt><dd><%= mod.game_title %></dd></div>
+          <div><dt>Версия</dt><dd><%= mod.game_version || 'Latest' %></dd></div>
+          <div><dt>Категория</dt><dd><%= mod.cat_name || 'Без категории' %></dd></div>
+          <div><dt>Размер</dt><dd><%= mod.file_size_mb || 0 %> МБ</dd></div>
+          <div><dt>Загрузки</dt><dd><%= Number(mod.downloads_count || 0).toLocaleString('ru-RU') %></dd></div>
+        </dl>
+        <form action="/modpack/add/<%= mod.id %>" method="POST">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <button class="btn btn--hot btn--full" type="submit">＋ Добавить в сборку</button>
+        </form>
+        <% if (typeof user !== 'undefined' && user) { %>
+          <form action="/favorites/toggle/<%= mod.id %>" method="POST">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <button class="btn btn--outline btn--full" type="submit"><%= isFavorited ? '♥ В избранном' : '♡ В избранное' %></button>
+          </form>
+        <% } else { %>
+          <a class="btn btn--outline btn--full" href="/login">♡ В избранное · Войти</a>
+        <% } %>
+      </aside>
+    </div>
+  </div>
+</main>
+<%- include('partials/footer') %>

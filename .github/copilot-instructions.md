@@ -27,7 +27,9 @@ Current ticket branch: `redisign`. Never commit homepage redesign work directly 
 - `utils/mailer.js`: OTP mail transport.
 - `public/css/style.css`, `public/js/script.js`: static CSS/JS.
 - `views/`: EJS templates; `public/uploads/`: runtime covers.
-- Homepage redesign scope: `views/index.ejs`, shared navbar markup, `public/css/style.css`, `public/js/script.js`.
+- Frontend redesign scope: `views/index.ejs`, page templates in `views/`, shared `views/partials/header.ejs` and `views/partials/footer.ejs`, `public/css/style.css`, and `public/js/script.js`.
+- Page templates: `catalog.ejs`, `mod_details.ejs`, `modpack_builder.ejs`, `login.ejs`, `register.ejs`, `forgot_password.ejs`, `profile.ejs`, `contacts.ejs`, `generic.ejs`, `error.ejs`, and `admin/dashboard.ejs`.
+- Keep form actions, field names, `_csrf` values, upload encodings, and `res.locals` aligned with `server.js`; use the shared partials for site chrome.
 
 ## SQLite tables
 `users`, `categories`, `mods`, `modpacks`, `modpack_items`, `reviews`, `feedback`, `favorites`, `email_codes`.

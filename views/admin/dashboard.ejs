@@ -1,0 +1,101 @@
+<%- include('../partials/header', { pageTitle: 'Администрирование' }) %>
+<main class="interior-main">
+  <div class="container page-stack">
+    <header class="page-heading">
+      <p class="eyebrow">Панель управления</p>
+      <h1 class="page-title">Администрирование</h1>
+      <p class="page-intro">Моды, отзывы и обратная связь сообщества.</p>
+    </header>
+
+    <section class="admin-stats" aria-label="Статистика сайта">
+      <article class="surface-card stat-card"><span class="eyebrow">Аккаунты</span><strong><%= stats.users %></strong></article>
+      <article class="surface-card stat-card"><span class="eyebrow">Моды</span><strong><%= stats.mods %></strong></article>
+      <article class="surface-card stat-card"><span class="eyebrow">Сборки</span><strong><%= stats.modpacks %></strong></article>
+      <article class="surface-card stat-card"><span class="eyebrow">Отзывы</span><strong><%= stats.reviews %></strong></article>
+    </section>
+
+    <section class="admin-section">
+      <div class="section-title-row"><div><p class="eyebrow">Модерация</p><h2>Ожидают проверки</h2></div><span class="tag-pill"><%= Array.isArray(pendingReviews) ? pendingReviews.length : 0 %></span></div>
+      <% if (Array.isArray(pendingReviews) && pendingReviews.length) { %>
+        <div class="admin-list">
+          <% pendingReviews.forEach(function(review) { %>
+            <article class="surface-card admin-row">
+              <div class="admin-row-main">
+                <strong><%= review.rating %>/5 · <%= review.mod_title || ('Мод #' + review.mod_id) %></strong>
+                <p><%= review.comment || 'Без комментария' %></p>
+                <small><%= review.user_name || ('Пользователь #' + review.user_id) %> · <%= review.created_at || '' %></small>
+              </div>
+              <div class="admin-actions">
+                <form action="/admin/reviews/<%= review.id %>/approve" method="POST"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn--hot" type="submit">Одобрить</button></form>
+                <form action="/admin/reviews/<%= review.id %>/delete" method="POST"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn--remove" type="submit">Удалить</button></form>
+              </div>
+            </article>
+          <% }); %>
+        </div>
+      <% } else { %><p class="surface-card admin-empty">Новых отзывов на модерации нет.</p><% } %>
+    </section>
+
+    <section class="surface-card admin-form-card">
+      <p class="eyebrow">Новая запись</p>
+      <h2>Добавить мод</h2>
+      <form action="/admin/mods" method="POST" enctype="multipart/form-data" class="form-stack">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <div class="form-grid">
+          <div class="field"><label for="mod-title">Название</label><input class="field-control" id="mod-title" name="title" required></div>
+          <div class="field"><label for="mod-game">Игра</label><input class="field-control" id="mod-game" name="game_title" required></div>
+          <div class="field"><label for="mod-version">Версия игры</label><input class="field-control" id="mod-version" name="game_version" value="Latest"></div>
+          <div class="field"><label for="mod-category">Категория</label><select class="field-control" id="mod-category" name="category_id" required><% if (Array.isArray(categories)) { categories.forEach(function(category) { %><option value="<%= category.id %>"><%= category.name %></option><% }); } %></select></div>
+          <div class="field"><label for="mod-size">Размер · МБ</label><input class="field-control" id="mod-size" type="number" name="file_size_mb" min="0" step="0.1" value="1"></div>
+          <div class="field"><label for="mod-cover">Обложка</label><input class="field-control file-control" id="mod-cover" type="file" name="cover" accept=".jpg,.jpeg,.png,.webp"></div>
+        </div>
+        <div class="field"><label for="mod-description">Описание</label><textarea class="field-control" id="mod-description" name="description" rows="4" required></textarea></div>
+        <div class="field"><label for="mod-instructions">Инструкция по установке</label><textarea class="field-control" id="mod-instructions" name="install_instructions" rows="5"></textarea></div>
+        <div class="field"><label for="mod-source">Ссылка на источник</label><input class="field-control" id="mod-source" type="url" name="source_url"></div>
+        <label class="check-field"><input type="checkbox" name="is_nsfw" value="1"><span>Контент 18+</span></label>
+        <button class="btn btn--hot" type="submit">Добавить в каталог</button>
+      </form>
+    </section>
+
+    <section class="admin-section">
+      <div class="section-title-row"><div><p class="eyebrow">Каталог</p><h2>Управление модами</h2></div><span class="tag-pill"><%= Array.isArray(allMods) ? allMods.length : 0 %></span></div>
+      <% if (Array.isArray(allMods) && allMods.length) { %>
+        <div class="admin-list">
+          <% allMods.forEach(function(mod) { %>
+            <article class="surface-card admin-row">
+              <div class="admin-row-main">
+                <strong><a href="/mods/<%= mod.id %>"><%= mod.title %></a><% if (mod.is_nsfw) { %> <span class="media-nsfw media-nsfw--inline">18+</span><% } %></strong>
+                <small>#<%= mod.id %> · <%= mod.game_title %> · <%= mod.cat_name || 'Без категории' %> · <%= mod.file_size_mb %> МБ</small>
+              </div>
+              <form action="/admin/mods/delete/<%= mod.id %>" method="POST" onsubmit="return confirm('Удалить этот мод?');">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <button class="btn btn--remove" type="submit">Удалить</button>
+              </form>
+            </article>
+          <% }); %>
+        </div>
+      <% } else { %><p class="surface-card admin-empty">Модов пока нет.</p><% } %>
+    </section>
+
+    <section class="admin-section">
+      <div class="section-title-row"><div><p class="eyebrow">Сообщения</p><h2>Обращения</h2></div><span class="tag-pill"><%= Array.isArray(feedbackList) ? feedbackList.length : 0 %></span></div>
+      <% if (Array.isArray(feedbackList) && feedbackList.length) { %>
+        <div class="admin-list">
+          <% feedbackList.forEach(function(feedback) { %>
+            <article class="surface-card admin-row admin-row--feedback">
+              <div class="admin-row-main">
+                <strong><%= feedback.subject %> <span class="tag-pill tag-pill--light"><%= feedback.status === 'processed' ? 'Обработано' : 'Новое' %></span></strong>
+                <small><%= feedback.name %> · <%= feedback.email %> · <%= feedback.created_at || '' %></small>
+                <p><%= feedback.message %></p>
+              </div>
+              <div class="admin-actions">
+                <form action="/admin/feedback/<%= feedback.id %>/process" method="POST"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn--outline" type="submit"><%= feedback.status === 'processed' ? 'Вернуть' : 'Обработано' %></button></form>
+                <form action="/admin/feedback/<%= feedback.id %>/delete" method="POST"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn--remove" type="submit">Удалить</button></form>
+              </div>
+            </article>
+          <% }); %>
+        </div>
+      <% } else { %><p class="surface-card admin-empty">Обращений пока нет.</p><% } %>
+    </section>
+  </div>
+</main>
+<%- include('../partials/footer') %>

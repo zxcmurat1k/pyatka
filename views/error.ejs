@@ -1,0 +1,21 @@
+<%- include('partials/header', { pageTitle: 'Ошибка' }) %>
+<%
+  const errorMessage = typeof msg !== 'undefined' && msg ? msg : 'Не удалось открыть страницу.';
+  const match = String(errorMessage).match(/\b(404|500)\b/);
+  const errorCode = match ? match[1] : /not found/i.test(errorMessage) ? '404' : 'Упс';
+%>
+<main class="interior-main">
+  <div class="container error-layout">
+    <section class="surface-card error-card">
+      <p class="eyebrow">Что-то пошло не так</p>
+      <div class="error-code"><%= errorCode %></div>
+      <h1 class="page-title"><%= errorMessage %></h1>
+      <p class="page-intro">Вернись на главную или продолжи поиск в каталоге.</p>
+      <div class="error-actions">
+        <a class="btn btn--hot" href="/">На главную</a>
+        <a class="btn btn--outline" href="/catalog">В каталог</a>
+      </div>
+    </section>
+  </div>
+</main>
+<%- include('partials/footer') %>
