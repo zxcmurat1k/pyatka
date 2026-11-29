@@ -1,312 +1,598 @@
-<%- include('partials/header') %>
-</div><!-- закрываем .container из header.ejs для полноэкранного Hero-баннера -->
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= typeof appName !== 'undefined' ? appName : 'HornyHo' %> — Игровые моды, сборки и гайды</title>
+  <link rel="icon" type="image/png" href="/images/logo.png">
 
+  <!-- Google Fonts: Unbounded (Display), Inter (Body), JetBrains Mono (Meta) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700;800&family=Unbounded:wght@700;800;900&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
 <%
-  var defaultGames = [
-    { game_title: 'Deadlock', mods_count: 42, total_downloads: 12800 },
-    { game_title: 'Minecraft', mods_count: 156, total_downloads: 89400 },
-    { game_title: 'The Elder Scrolls V: Skyrim SE', mods_count: 98, total_downloads: 45200 },
-    { game_title: 'Cyberpunk 2077', mods_count: 67, total_downloads: 31500 },
-    { game_title: 'Terraria', mods_count: 83, total_downloads: 27600 }
+  const brandName = typeof appName !== 'undefined' ? appName : 'HornyHo';
+  const safeGames = (typeof games !== 'undefined' && Array.isArray(games) && games.length > 0)
+    ? games
+    : [
+        { game_title: 'Deadlock', mods_count: 4, total_downloads: 11560 },
+        { game_title: 'Minecraft', mods_count: 4, total_downloads: 19840 },
+        { game_title: 'The Elder Scrolls V: Skyrim SE', mods_count: 4, total_downloads: 18850 },
+        { game_title: 'Cyberpunk 2077', mods_count: 4, total_downloads: 12100 },
+        { game_title: 'Terraria', mods_count: 4, total_downloads: 13800 }
+      ];
+
+  const fallbackMods = [
+    {
+      id: 17,
+      title: 'Calamity Content Expansion',
+      game_title: 'Terraria',
+      cat_name: 'Сборки',
+      filter_key: 'builds',
+      description: 'Глобальный контентный аддон: десятки новых боссов, биомов и оружия.',
+      image_url: '/images/mods/calamity_content_expansion.jpg',
+      downloads_count: 4400,
+      file_size_mb: 140
+    },
+    {
+      id: 5,
+      title: 'Create',
+      game_title: 'Minecraft',
+      cat_name: 'Утилиты',
+      filter_key: 'utils',
+      description: 'Инженерный мод: шестерёнки, кинетическая энергия, поезда и автоматизация.',
+      image_url: '/images/mods/create.jpg',
+      downloads_count: 5200,
+      file_size_mb: 12.4
+    },
+    {
+      id: 9,
+      title: 'SkyUI Modern Inventory',
+      game_title: 'Skyrim SE',
+      cat_name: 'Русификаторы',
+      filter_key: 'locales',
+      description: 'Удобный ПК-интерфейс инвентаря, магии и торговли с полной локализацией.',
+      image_url: '/images/mods/skyui_modern_inventory.jpg',
+      downloads_count: 4300,
+      file_size_mb: 3.4
+    },
+    {
+      id: 13,
+      title: 'Cyber Engine Tweaks',
+      game_title: 'Cyberpunk 2077',
+      cat_name: 'Утилиты',
+      filter_key: 'utils',
+      description: 'Технический фреймворк, консоль разработчика и фиксы производительности.',
+      image_url: '/images/mods/cyber_engine_tweaks.jpg',
+      downloads_count: 3700,
+      file_size_mb: 5.6
+    },
+    {
+      id: 1,
+      title: 'Custom Hero Skins Pack',
+      game_title: 'Deadlock',
+      cat_name: 'Сборки',
+      filter_key: 'builds',
+      description: 'Пак кастомных скинов и реколоров героев Deadlock.',
+      image_url: '/images/mods/custom_hero_skins_pack.jpg',
+      downloads_count: 2450,
+      file_size_mb: 15.5
+    },
+    {
+      id: 18,
+      title: 'Recipe Browser In-Game Wiki',
+      game_title: 'Terraria',
+      cat_name: 'Русификаторы',
+      filter_key: 'locales',
+      description: 'Удобный внутриигровой справочник всех рецептов крафта и дропа.',
+      image_url: '/images/mods/recipe_browser_in-game_wiki.jpg',
+      downloads_count: 3300,
+      file_size_mb: 2.3
+    }
   ];
-  var displayGames = (typeof games !== 'undefined' && games && games.length > 0) ? games : defaultGames;
 
-  var gameSlugs = {
-    'Deadlock': 'deadlock',
-    'Minecraft': 'minecraft',
-    'The Elder Scrolls V: Skyrim': 'skyrim',
-    'The Elder Scrolls V: Skyrim SE': 'skyrim',
-    'Cyberpunk 2077': 'cyberpunk-2077',
-    'Terraria': 'terraria'
-  };
-
-  var gameOnlineCovers = {
-    'Deadlock': 'https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1422450/header.jpg',
-    'Minecraft': '/images/games/minecraft.jpg',
-    'The Elder Scrolls V: Skyrim': 'https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/489830/header.jpg',
-    'The Elder Scrolls V: Skyrim SE': 'https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/489830/header.jpg',
-    'Cyberpunk 2077': 'https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1091500/header.jpg',
-    'Terraria': 'https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/105600/header.jpg',
-    'The Witcher 3: Wild Hunt': 'https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/292030/header.jpg',
-    'Baldur\'s Gate 3': 'https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1086940/header.jpg',
-    'Cities: Skylines': 'https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/255710/header.jpg',
-    'Grand Theft Auto V': 'https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/271590/header.jpg',
-    'S.T.A.L.K.E.R.: Call of Pripyat': 'https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/41700/header.jpg',
-    'Stardew Valley': 'https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/413150/header.jpg'
-  };
+  const sourceMods = (typeof popularMods !== 'undefined' && Array.isArray(popularMods) && popularMods.length > 0)
+    ? popularMods.map((m, idx) => {
+        const cat = (m.cat_name || '').toLowerCase();
+        let fk = 'builds';
+        if (cat.includes('оптимиз') || cat.includes('техн') || cat.includes('утилит')) fk = 'utils';
+        else if (cat.includes('интерфейс') || cat.includes('hud') || cat.includes('русиф')) fk = 'locales';
+        else if (idx % 3 === 2) fk = 'locales';
+        return Object.assign({}, m, { filter_key: fk });
+      })
+    : fallbackMods;
 %>
 
-<!-- ==================== 1. FULLSCREEN HERO BANNER (RIOT GAMES STYLE) ==================== -->
-<section class="portal-hero" id="portalHero">
-  <div class="portal-hero-scrim"></div>
-  <div class="portal-hero-wrap">
-    <div class="portal-hero-content">
-      <div class="portal-hero-badge" id="heroBadge">HORNYHO • КАТАЛОГ МОДОВ</div>
-      <h1 class="portal-hero-title" id="heroTitle">Меняй мир под себя, а не себя под мир</h1>
-      <p class="portal-hero-desc" id="heroDesc">
-        Проверенные модификации для любимых игр, сборка модпаков в пару кликов и честные оценки сообщества.
-      </p>
-      <div class="portal-hero-actions">
-        <a href="/catalog" class="btn btn-primary btn-pill">
-          <span class="btn-pill-icon">
-            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <line x1="5" y1="12" x2="19" y2="12"></line>
-              <polyline points="12 5 19 12 12 19"></polyline>
-            </svg>
-          </span>
-          <span>Открыть каталог</span>
-        </a>
-        <a href="/modpack" class="btn btn-outline btn-pill">
-          <span>Собрать модпак</span>
-        </a>
+<div class="page-wrapper">
+
+  <!-- ==================== 1. FLOATING PILL NAVBAR ==================== -->
+  <header class="pill-navbar-wrap">
+    <nav class="pill-navbar" aria-label="Основная навигация">
+      <a href="/" class="nav-brand">
+        <img src="/images/logo.png" alt="<%= brandName %>" class="nav-brand-icon" onerror="this.style.display='none'">
+        <span><span class="brand-white">Horny</span><span class="brand-red">Ho</span></span>
+      </a>
+
+      <div class="nav-links">
+        <a href="#overview" class="nav-link active">Обзор</a>
+        <a href="#mods-showcase" class="nav-link">Моды</a>
+        <a href="#games-strip" class="nav-link">Игры</a>
+        <a href="#bento-features" class="nav-link">Гайды</a>
+        <a href="#community" class="nav-link">Сообщество</a>
       </div>
-    </div>
-  </div>
-</section>
 
-<!-- Открываем .container обратно для каталожных секций -->
-<div class="container">
-
-<!-- ==================== 2. СЕКЦИЯ «ИГРЫ В КАТАЛОГЕ» (НАКЛОННАЯ КАРУСЕЛЬ) ==================== -->
-<section class="games-carousel-section" data-fade>
-  <div class="carousel-header">
-    <div class="carousel-title-group">
-      <h2 class="section-title">ИГРЫ В КАТАЛОГЕ</h2>
-      <span class="carousel-subtitle">Тяни ленту мышью или листай стрелками</span>
-    </div>
-    <div class="carousel-nav-btns">
-      <button type="button" class="carousel-arrow-btn" id="carouselPrev" aria-label="Предыдущие игры">
-        <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <line x1="19" y1="12" x2="5" y2="12"></line>
-          <polyline points="12 19 5 12 12 5"></polyline>
-        </svg>
-      </button>
-      <button type="button" class="carousel-arrow-btn" id="carouselNext" aria-label="Следующие игры">
-        <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <line x1="5" y1="12" x2="19" y2="12"></line>
-          <polyline points="12 5 19 12 12 19"></polyline>
-        </svg>
-      </button>
-    </div>
-  </div>
-
-  <!-- DRAG-TO-SCROLL TRACK -->
-  <div class="skew-carousel-viewport" id="skewViewport">
-    <div class="skew-carousel-track" id="skewTrack">
-      <% displayGames.forEach(function(g, i) { 
-           var slug = gameSlugs[g.game_title] || 'game';
-           var onlineCover = gameOnlineCovers[g.game_title] || '';
-      %>
-        <div class="skew-card" 
-             data-game="<%= g.game_title %>" 
-             data-slug="<%= slug %>"
-             data-mods="<%= g.mods_count %>"
-             tabindex="0"
-             role="button"
-             aria-haspopup="dialog"
-             aria-label="Открыть подкатегории для <%= g.game_title %>">
-          
-          <div class="skew-card-inner">
-            <!-- Фоновое изображение игры с цепочкой фоллбэков -->
-            <img src="/images/games/<%= slug %>.jpg" 
-                 alt="<%= g.game_title %>" 
-                 class="skew-card-img" 
-                 loading="lazy"
-                 onerror="this.onerror=null; this.src='<%= onlineCover %>'; this.onerror=function(){ this.style.display='none'; };">
-
-            <div class="skew-card-gradient"></div>
-
-            <div class="skew-card-badges">
-              <% if (i === 0) { %><span class="badge badge-hot">#1 HOT</span><% } %>
-              <% if (i < 3 && i !== 0) { %><span class="badge badge-top">TOP</span><% } %>
-            </div>
-
-            <div class="skew-card-footer">
-              <h3 class="skew-card-title"><%= g.game_title %></h3>
-              <div class="skew-card-meta">
-                <span class="skew-card-count">
-                  <svg class="ui-icon" style="width:14px;height:14px;vertical-align:-1px;margin-right:4px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                    <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
-                    <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
-                    <line x1="12" y1="22.08" x2="12" y2="12"></line>
-                  </svg>
-                  <%= g.mods_count %> модов
-                </span>
-                <div class="skew-card-tags">
-                  <svg class="skew-tag-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" title="PC Game">
-                    <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
-                    <line x1="8" y1="21" x2="16" y2="21"></line>
-                    <line x1="12" y1="17" x2="12" y2="21"></line>
-                  </svg>
-                  <svg class="skew-tag-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" title="Mods Supported">
-                    <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
-                  </svg>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      <% }); %>
-    </div>
-  </div>
-</section>
-
-<!-- ==================== 3. ПОПОВЕР ПОДКАТЕГОРИЙ (ПОЗИЦИОНИРУЕТСЯ СПРАВА/СЛЕВА ОТ ИГРЫ) ==================== -->
-<div class="game-popover" id="gamePopover" role="dialog" aria-modal="false" aria-hidden="true">
-  <div class="game-popover-header">
-    <h4 class="game-popover-title" id="popoverTitle">Игра</h4>
-    <button type="button" class="game-popover-close" id="popoverClose" aria-label="Закрыть меню">
-      <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <line x1="18" y1="6" x2="6" y2="18"></line>
-        <line x1="6" y1="6" x2="18" y2="18"></line>
-      </svg>
-    </button>
-  </div>
-  <div class="game-popover-body">
-    <a href="/catalog" class="game-popover-all" id="popoverAllMods">
-      <span>Все моды игры</span>
-      <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <line x1="5" y1="12" x2="19" y2="12"></line>
-        <polyline points="12 5 19 12 12 19"></polyline>
-      </svg>
-    </a>
-
-    <!-- Список подкатегорий с РЕАЛЬНЫМИ slugs из views/catalog.ejs -->
-    <div class="game-popover-list" id="popoverCatList">
-      <a href="/catalog?category=graphics" class="game-popover-cat" data-slug="graphics">
-        <span class="popover-cat-icon">
-          <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+      <div class="nav-actions">
+        <a href="/catalog" class="nav-cta-mint">
+          <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
           </svg>
-        </span>
-        <span>Графика и текстуры</span>
-      </a>
-
-      <a href="/catalog?category=gameplay" class="game-popover-cat" data-slug="gameplay">
-        <span class="popover-cat-icon">
-          <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-            <circle cx="12" cy="12" r="3"></circle>
-            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-          </svg>
-        </span>
-        <span>Геймплей и механики</span>
-      </a>
-
-      <a href="/catalog?category=ui-hud" class="game-popover-cat" data-slug="ui-hud">
-        <span class="popover-cat-icon">
-          <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-            <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
-            <line x1="8" y1="21" x2="16" y2="21"></line>
-            <line x1="12" y1="17" x2="12" y2="21"></line>
-          </svg>
-        </span>
-        <span>Интерфейс (HUD)</span>
-      </a>
-
-      <a href="/catalog?category=optimization" class="game-popover-cat" data-slug="optimization">
-        <span class="popover-cat-icon">
-          <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
-          </svg>
-        </span>
-        <span>Оптимизация и фиксы</span>
-      </a>
-
-      <a href="/catalog?category=quests" class="game-popover-cat" data-slug="quests">
-        <span class="popover-cat-icon">
-          <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <span>Каталог</span>
+        </a>
+        <a href="<%= (typeof user !== 'undefined' && user) ? '/profile' : '/login' %>" class="nav-lang-pill" title="Язык и профиль">
+          <svg class="ui-icon" style="width:14px;height:14px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <circle cx="12" cy="12" r="10"></circle>
-            <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon>
+            <line x1="2" y1="12" x2="22" y2="12"></line>
+            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
           </svg>
-        </span>
-        <span>Квесты и локации</span>
-      </a>
+          <span>RU</span>
+        </a>
+        <button type="button" class="nav-burger" id="navBurger" aria-label="Открыть меню" aria-expanded="false">
+          <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <line x1="4" y1="7" x2="20" y2="7"></line>
+            <line x1="4" y1="12" x2="20" y2="12"></line>
+            <line x1="4" y1="17" x2="20" y2="17"></line>
+          </svg>
+        </button>
+      </div>
+    </nav>
+
+    <div class="mobile-nav-drawer" id="mobileDrawer">
+      <a href="#overview" class="nav-link active">Обзор</a>
+      <a href="#mods-showcase" class="nav-link">Моды</a>
+      <a href="#games-strip" class="nav-link">Игры</a>
+      <a href="#bento-features" class="nav-link">Гайды</a>
+      <a href="#community" class="nav-link">Сообщество</a>
+      <a href="/modpack" class="nav-link">Конструктор сборок</a>
     </div>
+  </header>
 
-    <a href="/catalog?nsfw=1" class="game-popover-nsfw" id="popoverNsfwLink">
-      <span>18+ Контент игры</span>
-      <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <circle cx="12" cy="12" r="10"></circle>
-        <path d="M8.5 8.5v7"></path>
-        <path d="M15.5 8.5a2.5 2.5 0 0 1 0 5 2.5 2.5 0 0 1 0-5z"></path>
-        <path d="M11 12h3"></path>
-      </svg>
-    </a>
-  </div>
-</div>
+  <!-- ==================== 2. DIAGONAL SPLIT HERO ==================== -->
+  <section class="hero-section">
+    <div class="hero-dots-bg" aria-hidden="true"></div>
+    <div class="hero-crimson-panel" aria-hidden="true"></div>
+    <svg class="hero-divider-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+      <line x1="58" y1="0" x2="42" y2="100" stroke="#F4F0EA" stroke-width="0.32" vector-effect="non-scaling-stroke" style="stroke-width: 3px;" />
+    </svg>
 
-<!-- ==================== 4. ПОПУЛЯРНЫЕ МОДИФИКАЦИИ ==================== -->
-<% if (typeof popularMods !== 'undefined' && popularMods && popularMods.length > 0) { %>
-<section style="padding: 20px 0 60px;" data-fade>
-  <h2 class="section-title">ПОПУЛЯРНЫЕ МОДИФИКАЦИИ</h2>
-  <p class="section-subtitle">Самые скачиваемые моды прямо сейчас</p>
-
-  <div class="catalog-grid" style="margin-top:20px;">
-    <% popularMods.forEach(function(mod) { %>
-      <div class="card mod-card">
-        <div class="mod-card-media<%= mod.is_nsfw ? ' nsfw-media' : '' %>">
-          <a href="/mods/<%= mod.id %>" class="mod-card-media-link" aria-label="<%= mod.title %>">
-            <% if (mod.image_url) { %>
-              <img src="<%= mod.image_url %>" alt="<%= mod.title %>" class="card-img" loading="lazy">
-            <% } else { %>
-              <div class="card-img mod-card-placeholder">
-                <svg class="ui-icon" style="width:36px;height:36px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                  <rect x="2" y="6" width="20" height="12" rx="2"></rect>
-                  <path d="M6 12h4m-2-2v4m7-3h.01m3 0h.01"></path>
-                </svg>
-              </div>
-            <% } %>
-          </a>
-
-          <span class="media-badge-left"><%= mod.game_title %></span>
-          <% if (mod.is_nsfw) { %>
-            <span class="media-badge-right">18+</span>
-          <% } %>
-          <% if (mod.file_size_mb) { %>
-            <span class="media-badge-size"><%= mod.file_size_mb %> МБ</span>
-          <% } %>
-
-          <% if (mod.is_nsfw) { %>
-            <div class="nsfw-overlay-cover" title="Нажмите, чтобы показать">
-              <span class="nsfw-overlay-tag">18+ • Скрыто</span>
-              <span class="nsfw-overlay-hint">Нажмите, чтобы открыть</span>
-            </div>
-          <% } %>
-        </div>
-
-        <div class="card-body">
-          <div style="display:flex; gap:6px; margin-bottom:8px; flex-wrap:wrap;">
-            <% if (mod.cat_name) { %>
-              <span class="badge badge-cat"><%= mod.cat_name %></span>
-            <% } %>
+    <div class="container">
+      <div class="hero-grid">
+        <!-- Left Column -->
+        <div class="hero-left">
+          <div class="hero-version-badge">
+            <span class="hero-version-dot"></span>
+            <span>Каталог · v1.0</span>
           </div>
-          <a href="/mods/<%= mod.id %>" style="text-decoration:none; color:inherit;">
-            <h3 class="card-title"><%= mod.title %></h3>
-          </a>
-          <p class="card-desc"><%= mod.description %></p>
-          <div class="card-meta">
-            <span class="mod-meta-item">
-              <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+
+          <h1 class="hero-title">
+            <span class="brand-white">Horny</span><span class="brand-red">Ho</span>
+          </h1>
+
+          <p class="hero-desc">
+            Твой игровой мод-хаб и конструктор сборок. Проверенные моды для Deadlock, Terraria, Skyrim SE, Minecraft и Cyberpunk 2077. Понятные инструкции по установке и ноль лишнего мусора.
+          </p>
+
+          <div class="hero-btn-cluster">
+            <a href="/catalog" class="btn-brutal btn-mint">
+              <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
                 <polyline points="7 10 12 15 17 10"></polyline>
                 <line x1="12" y1="15" x2="12" y2="3"></line>
               </svg>
-              <%= (mod.downloads_count || 0).toLocaleString('ru-RU') %>
-            </span>
-            <span class="mod-meta-item">
-              <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
-                <polyline points="17 21 17 13 7 13 7 21"></polyline>
-                <polyline points="7 3 7 8 15 8"></polyline>
+              <span>Перейти к модам</span>
+            </a>
+
+            <a href="/contacts" class="btn-brutal btn-pink">
+              <svg class="ui-icon" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994.021-.041.001-.09-.041-.106a13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.061 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028z"/>
               </svg>
-              <%= mod.file_size_mb %> МБ
-            </span>
+              <span>Discord</span>
+            </a>
+
+            <!-- Telegram -->
+            <a href="/contacts" class="btn-icon-square" aria-label="Telegram" title="Telegram">
+              <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="22" y1="2" x2="11" y2="13"></line>
+                <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+              </svg>
+            </a>
+
+            <!-- GitHub -->
+            <a href="/about" class="btn-icon-square" aria-label="GitHub" title="GitHub">
+              <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path>
+              </svg>
+            </a>
+
+            <!-- YouTube -->
+            <a href="#overview" class="btn-icon-square" aria-label="YouTube" title="YouTube обзор">
+              <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.25 29 29 0 0 0-.46-5.33z"></path>
+                <polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02"></polygon>
+              </svg>
+            </a>
+          </div>
+
+          <p class="hero-caption">Бесплатно · Без вирусов · Прямые ссылки</p>
+        </div>
+
+        <!-- Right Column: Cascading Mac Windows + Sticker + Ambassador Slot -->
+        <div class="hero-right">
+          <div class="hero-cards-stage">
+
+            <!-- Back Window (Pink border) -->
+            <div class="mac-window cascade-card-back">
+              <div class="mac-titlebar">
+                <div class="mac-dots">
+                  <span class="mac-dot red"></span>
+                  <span class="mac-dot yellow"></span>
+                  <span class="mac-dot green"></span>
+                </div>
+                <span class="mac-title">Гайды установки</span>
+              </div>
+              <div class="mac-body">
+                <img src="/images/games/terraria.jpg" alt="Terraria моды" onerror="this.onerror=null;this.src='/images/hero-sfw.jpg';">
+              </div>
+            </div>
+
+            <!-- Center Main Window (Mint border) -->
+            <div class="mac-window cascade-card-center">
+              <div class="mac-titlebar">
+                <div class="mac-dots">
+                  <span class="mac-dot red"></span>
+                  <span class="mac-dot yellow"></span>
+                  <span class="mac-dot green"></span>
+                </div>
+                <span class="mac-title">HornyHo · Mod Showcase</span>
+              </div>
+              <div class="mac-body">
+                <img src="/images/games/deadlock.jpg" alt="Deadlock модификации" onerror="this.onerror=null;this.src='/images/hero-sfw.jpg';">
+              </div>
+            </div>
+
+            <!-- Front Left Window (Yellow border) -->
+            <div class="mac-window cascade-card-front">
+              <div class="mac-titlebar">
+                <div class="mac-dots">
+                  <span class="mac-dot red"></span>
+                  <span class="mac-dot yellow"></span>
+                  <span class="mac-dot green"></span>
+                </div>
+                <span class="mac-title">Сборщик</span>
+              </div>
+              <div class="mac-body">
+                <img src="/images/games/cyberpunk-2077.jpg" alt="Cyberpunk 2077 сборки" onerror="this.onerror=null;this.src='/images/hero-sfw.jpg';">
+              </div>
+            </div>
+
+            <!-- Tilted White Sticker Badge -->
+            <div class="sticker-badge">Mods &amp; Builds only.</div>
+
+            <!-- FUTURE GAME CHARACTER AMBASSADOR SLOT -->
+            <div id="site-ambassador" aria-label="Слот под амбассадора сайта">
+              <div class="ambassador-placeholder-box">
+                <svg class="ambassador-silhouette" viewBox="0 0 140 165" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <!-- Stylized character sticker silhouette placeholder -->
+                  <path d="M70 18C52 18 39 31 39 49C39 59 44 68 51 74C36 81 26 98 25 122L22 155H118L115 122C114 98 104 81 89 74C96 68 101 59 101 49C101 31 88 18 70 18Z" fill="#241C21" stroke="#F4F0EA" stroke-width="3"/>
+                  <path d="M44 33L34 12L56 24" fill="#241C21" stroke="#F4F0EA" stroke-width="3" stroke-linejoin="round"/>
+                  <path d="M96 33L106 12L84 24" fill="#241C21" stroke="#F4F0EA" stroke-width="3" stroke-linejoin="round"/>
+                  <circle cx="57" cy="48" r="4" fill="#7CE8D6"/>
+                  <circle cx="83" cy="48" r="4" fill="#7CE8D6"/>
+                  <path d="M62 59C66 63 74 63 78 59" stroke="#F5A3B7" stroke-width="3" stroke-linecap="round"/>
+                </svg>
+                <span class="ambassador-slot-tag">Маскот · Slot</span>
+              </div>
+            </div>
+
           </div>
         </div>
       </div>
-    <% }); %>
-  </div>
-</section>
-<% } %>
+    </div>
+  </section>
 
-<%- include('partials/footer') %>
+  <!-- ==================== 3. CRISS-CROSSED TILTED DUAL-ROW MARQUEE ==================== -->
+  <div class="marquee-divider-wrap" aria-hidden="true">
+    <div class="marquee-strip marquee-strip--mint">
+      <div class="marquee-track marquee-track--left">
+        <span>Calamity Content Expansion</span><span>✦</span>
+        <span>ULTRAKILL Mods</span><span>✦</span>
+        <span>Scrap Mechanic</span><span>✦</span>
+        <span>Terraria</span><span>✦</span>
+        <span>Cyberpunk 2077</span><span>✦</span>
+        <span>Skyrim SE</span><span>✦</span>
+        <span>Custom Shaders</span><span>✦</span>
+        <span>Русификаторы</span><span>✦</span>
+        <span>Сборки модов</span><span>✦</span>
+        <span>Без рекламы</span><span>✦</span>
+      </div>
+      <div class="marquee-track marquee-track--left">
+        <span>Calamity Content Expansion</span><span>✦</span>
+        <span>ULTRAKILL Mods</span><span>✦</span>
+        <span>Scrap Mechanic</span><span>✦</span>
+        <span>Terraria</span><span>✦</span>
+        <span>Cyberpunk 2077</span><span>✦</span>
+        <span>Skyrim SE</span><span>✦</span>
+        <span>Custom Shaders</span><span>✦</span>
+        <span>Русификаторы</span><span>✦</span>
+        <span>Сборки модов</span><span>✦</span>
+        <span>Без рекламы</span><span>✦</span>
+      </div>
+    </div>
+
+    <div class="marquee-strip marquee-strip--pink">
+      <div class="marquee-track marquee-track--right">
+        <span>Deadlock Skins</span><span>✦</span>
+        <span>Create Modpack</span><span>✦</span>
+        <span>Sodium FPS Boost</span><span>✦</span>
+        <span>SKSE64 Extender</span><span>✦</span>
+        <span>Прямые ссылки</span><span>✦</span>
+        <span>Mods &amp; Builds Only</span><span>✦</span>
+        <span>Конструктор сборок</span><span>✦</span>
+        <span>Гайды без воды</span><span>✦</span>
+      </div>
+      <div class="marquee-track marquee-track--right">
+        <span>Deadlock Skins</span><span>✦</span>
+        <span>Create Modpack</span><span>✦</span>
+        <span>Sodium FPS Boost</span><span>✦</span>
+        <span>SKSE64 Extender</span><span>✦</span>
+        <span>Прямые ссылки</span><span>✦</span>
+        <span>Mods &amp; Builds Only</span><span>✦</span>
+        <span>Конструктор сборок</span><span>✦</span>
+        <span>Гайды без воды</span><span>✦</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 4. SECTION 2: VIDEO / SHOWCASE SPLIT BLOCK ==================== -->
+  <section class="showcase-section" id="overview">
+    <div class="container">
+      <div class="showcase-grid">
+        <!-- Left Column -->
+        <div>
+          <span class="pill-eyebrow pill-eyebrow--pink">Обзор</span>
+
+          <h2 class="stacked-headline">
+            <span class="brand-white">HornyHo</span><br>
+            <span class="hl-mint">за пару</span><br>
+            <span class="hl-mint">кликов</span>
+          </h2>
+
+          <div class="showcase-desc-card">
+            Всё, что нужно для комфортного моддинга: от одиночных ретекстур до готовых сборок. Удобный поиск, проверка версий, конструктор паков и честные инструкции по установке без воды.
+          </div>
+
+          <a href="/catalog" class="subtle-ext-link">
+            <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="6" width="20" height="12" rx="2"></rect>
+              <path d="M6 12h4m-2-2v4m7-3h.01m3 0h.01"></path>
+            </svg>
+            <span>Открыть полный каталог</span>
+          </a>
+        </div>
+
+        <!-- Right Column: Large Tilted Mac-Style Dark Preview Window -->
+        <div class="showcase-window">
+          <div class="showcase-window-bar">
+            <div class="mac-dots">
+              <span class="mac-dot red"></span>
+              <span class="mac-dot yellow"></span>
+              <span class="mac-dot green"></span>
+            </div>
+            <span class="mac-title">HornyHo — обзор платформы и сборок</span>
+          </div>
+
+          <div class="showcase-window-body">
+            <div class="showcase-logo">
+              <span class="brand-white">Horny</span><span class="brand-red">Ho</span>
+            </div>
+            <div class="showcase-sub">MODS &amp; BUILDS ONLY</div>
+            <p class="showcase-tagline">Единый хаб модификаций с конструктором сборок</p>
+
+            <div class="showcase-play-row">
+              <a href="/catalog" class="btn-brutal btn-coral">
+                <span>▷ Смотреть обзор · 1:21</span>
+              </a>
+            </div>
+
+            <!-- FUTURE GAME CHARACTER AMBASSADOR SLOT -->
+            <div class="showcase-ambassador-mini" aria-hidden="true">
+              <svg viewBox="0 0 140 165" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M70 18C52 18 39 31 39 49C39 59 44 68 51 74C36 81 26 98 25 122L22 155H118L115 122C114 98 104 81 89 74C96 68 101 59 101 49C101 31 88 18 70 18Z" fill="#241C21" stroke="#F4F0EA" stroke-width="3"/>
+                <path d="M44 33L34 12L56 24" fill="#241C21" stroke="#F4F0EA" stroke-width="3" stroke-linejoin="round"/>
+                <path d="M96 33L106 12L84 24" fill="#241C21" stroke="#F4F0EA" stroke-width="3" stroke-linejoin="round"/>
+                <circle cx="57" cy="48" r="4" fill="#7CE8D6"/>
+                <circle cx="83" cy="48" r="4" fill="#7CE8D6"/>
+                <path d="M62 59C66 63 74 63 78 59" stroke="#F5A3B7" stroke-width="3" stroke-linecap="round"/>
+              </svg>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 5. BENTO FEATURE GRID ==================== -->
+  <section class="bento-section" id="bento-features">
+    <div class="container">
+      <div class="section-header">
+        <div>
+          <span class="pill-eyebrow pill-eyebrow--mint">Возможности</span>
+          <h2 class="section-title">Что внутри <span class="brand-red">HornyHo</span></h2>
+        </div>
+        <p class="section-subtitle">
+          Никаких фейковых архивов и битых ссылок — только структурированный каталог, гайды и сборщик.
+        </p>
+      </div>
+
+      <div class="bento-grid">
+        <div class="bento-card bento-card--dark bento-span-7">
+          <span class="bento-tag">01 · Каталог</span>
+          <h3>Проверенные моды с тегами версий</h3>
+          <p>
+            Фильтруй моды по игре, категории, размеру и совместимости. Вся ключевая информация — от версии игры до размера архива — видна сразу на карточке.
+          </p>
+          <div>
+            <a href="/catalog" class="btn-brutal btn-mint" style="padding: 9px 16px; font-size: 0.85rem;">Открыть каталог →</a>
+          </div>
+        </div>
+
+        <div class="bento-card bento-card--pink bento-span-5">
+          <span class="bento-tag">02 · Сборщик</span>
+          <h3>Конструктор сборок</h3>
+          <p>
+            Собирай свой собственный пак модов в один клик, сохраняй его в профиль и делись ссылкой с друзьями.
+          </p>
+          <div>
+            <a href="/modpack" class="btn-brutal btn-cream" style="padding: 9px 16px; font-size: 0.85rem;">
+              Собрать пак <%= (typeof cartCount !== 'undefined' && cartCount > 0) ? `(${cartCount})` : '' %> →
+            </a>
+          </div>
+        </div>
+
+        <div class="bento-card bento-card--mint bento-span-6">
+          <span class="bento-tag">03 · Гайды</span>
+          <h3>Пошаговые инструкции без воды</h3>
+          <p>
+            У каждого мода есть точный путь установки: куда закинуть <code>.vpk</code>, <code>.jar</code> или <code>.esp</code>, какие зависимости нужны и как всё запустить.
+          </p>
+        </div>
+
+        <div class="bento-card bento-card--cream bento-span-6">
+          <span class="bento-tag">04 · Комьюнити</span>
+          <h3>Честные оценки и отзывы</h3>
+          <p>
+            Реальные отзывы игроков, рейтинги по 5-балльной шкале и модерация, чтобы не тратить время на сломанные или устаревшие файлы.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 6. INTERACTIVE MOD / GAME FILTER SHOWCASE ==================== -->
+  <section class="mods-showcase-section" id="mods-showcase">
+    <div class="container">
+      <div class="section-header">
+        <div>
+          <span class="pill-eyebrow pill-eyebrow--yellow">Витрина</span>
+          <h2 class="section-title">Популярные моды</h2>
+        </div>
+        <a href="/catalog" class="btn-brutal btn-cream" style="padding: 10px 18px; font-size: 0.85rem;">Весь каталог →</a>
+      </div>
+
+      <div class="filter-tabs-row" id="modFilterTabs">
+        <button type="button" class="filter-tab-btn active" data-filter="all">Все моды</button>
+        <button type="button" class="filter-tab-btn" data-filter="builds">Сборки</button>
+        <button type="button" class="filter-tab-btn" data-filter="locales">Русификаторы</button>
+        <button type="button" class="filter-tab-btn" data-filter="utils">Утилиты</button>
+      </div>
+
+      <div class="mods-grid" id="modsShowcaseGrid">
+        <% sourceMods.forEach(function(mod) { %>
+          <a href="/mods/<%= mod.id %>" class="mod-brutal-card" data-category="<%= mod.filter_key %>">
+            <div class="mod-card-cover-wrap">
+              <img
+                src="<%= mod.image_url || '/images/hero-sfw.jpg' %>"
+                alt="<%= mod.title %>"
+                loading="lazy"
+                onerror="this.onerror=null;this.src='/images/hero-sfw.jpg';"
+              >
+              <span class="mod-game-chip"><%= mod.game_title %></span>
+              <% if (mod.cat_name) { %>
+                <span class="mod-cat-chip"><%= mod.cat_name %></span>
+              <% } %>
+            </div>
+            <div class="mod-card-content">
+              <h3 class="mod-card-title"><%= mod.title %></h3>
+              <p class="mod-card-desc"><%= mod.description %></p>
+              <div class="mod-card-footer">
+                <span>↓ <%= (mod.downloads_count || 0).toLocaleString('ru-RU') %></span>
+                <span><%= mod.file_size_mb ? mod.file_size_mb + ' МБ' : 'Archive' %></span>
+              </div>
+            </div>
+          </a>
+        <% }); %>
+      </div>
+
+      <!-- Games Strip -->
+      <div id="games-strip" style="padding-top: 24px;">
+        <div class="games-strip">
+          <% safeGames.forEach(function(g) { %>
+            <a href="/catalog?game=<%= encodeURIComponent(g.game_title) %>" class="game-tile">
+              <div class="game-tile-name"><%= g.game_title %></div>
+              <div class="game-tile-meta"><%= g.mods_count %> модов</div>
+            </a>
+          <% }); %>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 7. FOOTER ==================== -->
+  <footer class="site-footer" id="community">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-col">
+          <div class="nav-brand" style="margin-bottom: 12px; font-size: 1.25rem;">
+            <span><span class="brand-white">Horny</span><span class="brand-red">Ho</span></span>
+          </div>
+          <p style="color: var(--text-muted); font-size: 0.9rem; max-width: 300px;">
+            Игровой мод-хаб и конструктор сборок в дерзком нео-брутализме. Бесплатно, быстро и без лишней мишуры.
+          </p>
+        </div>
+
+        <div class="footer-col">
+          <h4>Разделы</h4>
+          <ul class="footer-links-list">
+            <li><a href="/catalog">Каталог модов</a></li>
+            <li><a href="/modpack">Конструктор сборок</a></li>
+            <li><a href="/profile">Личный кабинет</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h4>Информация</h4>
+          <ul class="footer-links-list">
+            <li><a href="/about">О проекте</a></li>
+            <li><a href="/faq">FAQ</a></li>
+            <li><a href="/privacy">Конфиденциальность</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h4>Сообщество</h4>
+          <ul class="footer-links-list">
+            <li><a href="/contacts">Связаться / Discord</a></li>
+            <li><a href="/login">Вход и регистрация</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>© 2026 <%= brandName %> · Mods &amp; Builds only</span>
+        <button type="button" id="backToTop" class="btn-brutal btn-mint" style="padding: 8px 14px; font-size: 0.8rem;">
+          ↑ Наверх
+        </button>
+      </div>
+    </div>
+  </footer>
+
+</div>
+
+<script src="/js/script.js"></script>
+</body>
+</html>
