@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700;800&family=Unbounded:wght@700;800;900&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/style.css?v=3">
 </head>
 <body>
 <%
@@ -127,7 +127,7 @@
 
       <div class="nav-actions">
         <% if (typeof user !== 'undefined' && user) { %>
-          <a href="/profile" class="nav-cta-mint">Профиль</a>
+          <a href="/profile" class="nav-cta-primary">Профиль</a>
           <% if (user.role === 'admin') { %><a href="/admin" class="nav-lang-pill">Админ</a><% } %>
           <a href="/logout" class="nav-lang-pill">Выход</a>
         <% } else { %>
@@ -135,7 +135,7 @@
           <% if (typeof registrationClosed !== 'undefined' && registrationClosed) { %>
             <span class="nav-registration-closed" title="Мы пока маленький проект, количество зарегистрированных аккаунтов ограничено :(" aria-label="Регистрация закрыта">✕</span>
           <% } else { %>
-            <a href="/register" class="nav-cta-mint">Регистрация</a>
+            <a href="/register" class="nav-cta-primary">Регистрация</a>
           <% } %>
         <% } %>
         <button type="button" class="nav-burger" id="navBurger" aria-label="Открыть меню" aria-expanded="false">
@@ -174,7 +174,7 @@
     <div class="hero-dots-bg" aria-hidden="true"></div>
     <div class="hero-crimson-panel" aria-hidden="true"></div>
     <svg class="hero-divider-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-      <line x1="58" y1="0" x2="42" y2="100" stroke="#F4F0EA" stroke-width="0.32" vector-effect="non-scaling-stroke" style="stroke-width: 3px;" />
+      <line x1="60" y1="0" x2="40" y2="100" stroke="#F7E6EC" stroke-width="4" vector-effect="non-scaling-stroke" />
     </svg>
 
     <div class="container">
@@ -183,7 +183,7 @@
         <div class="hero-left">
           <div class="hero-version-badge">
             <span class="hero-version-dot"></span>
-            <span>Каталог · v1.0</span>
+            <span>• Бета • v1.0</span>
           </div>
 
           <h1 class="hero-title">
@@ -195,20 +195,20 @@
           </p>
 
           <div class="hero-btn-cluster">
-            <a href="/catalog" class="btn-brutal btn-mint">
+            <a href="/catalog" class="btn-brutal btn-primary-light">
               <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
                 <polyline points="7 10 12 15 17 10"></polyline>
                 <line x1="12" y1="15" x2="12" y2="3"></line>
               </svg>
-              <span>Перейти к модам</span>
+              <span>Каталог модов</span>
             </a>
 
-            <a href="/contacts" class="btn-brutal btn-pink">
+            <a href="/modpack" class="btn-brutal btn-hot">
               <svg class="ui-icon" viewBox="0 0 24 24" fill="currentColor">
                 <path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994.021-.041.001-.09-.041-.106a13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.061 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028z"/>
               </svg>
-              <span>Discord</span>
+              <span>Сборщик</span>
             </a>
 
             <!-- Telegram -->
@@ -235,55 +235,55 @@
             </a>
           </div>
 
-          <p class="hero-caption">Бесплатно · Без вирусов · Прямые ссылки</p>
+          <p class="hero-caption">• Без лишнего • Локальная сборка • Бесплатно</p>
         </div>
 
         <!-- Right Column: Cascading Mac Windows + Sticker + Ambassador Slot -->
         <div class="hero-right">
           <div class="hero-cards-stage">
 
-            <!-- Back Window (Pink border) -->
+            <!-- Back Window (Crimson border) -->
             <div class="mac-window cascade-card-back">
               <div class="mac-titlebar">
                 <div class="mac-dots">
-                  <span class="mac-dot red"></span>
-                  <span class="mac-dot yellow"></span>
-                  <span class="mac-dot green"></span>
+                  <span class="mac-dot crimson"></span>
+                  <span class="mac-dot magenta"></span>
+                  <span class="mac-dot cream"></span>
                 </div>
-                <span class="mac-title">Гайды установки</span>
+                <span class="mac-title">Гайды и каталог</span>
               </div>
               <div class="mac-body">
-                <img src="/images/games/terraria.jpg" alt="Terraria моды" onerror="this.onerror=null;this.src='/images/hero-sfw.jpg';">
+                <img src="/images/hero-sfw.jpg" alt="Каталог модификаций" onerror="this.onerror=null;this.src='/images/logo.png';">
               </div>
             </div>
 
-            <!-- Center Main Window (Mint border) -->
+            <!-- Center Main Window (Magenta border) -->
             <div class="mac-window cascade-card-center">
               <div class="mac-titlebar">
                 <div class="mac-dots">
-                  <span class="mac-dot red"></span>
-                  <span class="mac-dot yellow"></span>
-                  <span class="mac-dot green"></span>
+                  <span class="mac-dot crimson"></span>
+                  <span class="mac-dot magenta"></span>
+                  <span class="mac-dot cream"></span>
                 </div>
                 <span class="mac-title">HornyHo · Mod Showcase</span>
               </div>
               <div class="mac-body">
-                <img src="/images/games/deadlock.jpg" alt="Deadlock модификации" onerror="this.onerror=null;this.src='/images/hero-sfw.jpg';">
+                <img src="/images/hero-nsfw.jpg" alt="Моды HornyHo" onerror="this.onerror=null;this.src='/images/hero-sfw.jpg';">
               </div>
             </div>
 
-            <!-- Front Left Window (Yellow border) -->
+            <!-- Front Left Window (Cream border) -->
             <div class="mac-window cascade-card-front">
               <div class="mac-titlebar">
                 <div class="mac-dots">
-                  <span class="mac-dot red"></span>
-                  <span class="mac-dot yellow"></span>
-                  <span class="mac-dot green"></span>
+                  <span class="mac-dot crimson"></span>
+                  <span class="mac-dot magenta"></span>
+                  <span class="mac-dot cream"></span>
                 </div>
-                <span class="mac-title">Сборщик</span>
+                <span class="mac-title">Сборщик модпаков</span>
               </div>
               <div class="mac-body">
-                <img src="/images/games/cyberpunk-2077.jpg" alt="Cyberpunk 2077 сборки" onerror="this.onerror=null;this.src='/images/hero-sfw.jpg';">
+                <img src="/images/hero-sfw.jpg" alt="Сборщик модпаков" onerror="this.onerror=null;this.src='/images/logo.png';">
               </div>
             </div>
 
@@ -298,12 +298,12 @@
                 </picture>
                 <svg class="ambassador-silhouette" viewBox="0 0 140 165" fill="none" xmlns="http://www.w3.org/2000/svg">
                   <!-- Stylized character sticker silhouette placeholder -->
-                  <path d="M70 18C52 18 39 31 39 49C39 59 44 68 51 74C36 81 26 98 25 122L22 155H118L115 122C114 98 104 81 89 74C96 68 101 59 101 49C101 31 88 18 70 18Z" fill="#241C21" stroke="#F4F0EA" stroke-width="3"/>
-                  <path d="M44 33L34 12L56 24" fill="#241C21" stroke="#F4F0EA" stroke-width="3" stroke-linejoin="round"/>
-                  <path d="M96 33L106 12L84 24" fill="#241C21" stroke="#F4F0EA" stroke-width="3" stroke-linejoin="round"/>
-                  <circle cx="57" cy="48" r="4" fill="#7CE8D6"/>
-                  <circle cx="83" cy="48" r="4" fill="#7CE8D6"/>
-                  <path d="M62 59C66 63 74 63 78 59" stroke="#F5A3B7" stroke-width="3" stroke-linecap="round"/>
+                  <path d="M70 18C52 18 39 31 39 49C39 59 44 68 51 74C36 81 26 98 25 122L22 155H118L115 122C114 98 104 81 89 74C96 68 101 59 101 49C101 31 88 18 70 18Z" fill="#120422" stroke="#F7E6EC" stroke-width="3"/>
+                  <path d="M44 33L34 12L56 24M96 33L106 12L84 24" fill="#120422" stroke="#F7E6EC" stroke-width="3" stroke-linejoin="round"/>
+                  <path d="M45 42L57 38L67 42L73 42L83 38L95 42L91 53L82 57L72 53L68 53L58 57L49 53Z" fill="#C20A62" stroke="#F7E6EC" stroke-width="2"/>
+                  <circle cx="57" cy="48" r="3" fill="#FFFFFF"/>
+                  <circle cx="83" cy="48" r="3" fill="#FFFFFF"/>
+                  <path d="M62 64C66 68 74 68 78 64" stroke="#8F127B" stroke-width="3" stroke-linecap="round"/>
                 </svg>
                 <span class="ambassador-slot-tag">Маскот · Slot</span>
               </div>
@@ -313,60 +313,57 @@
         </div>
       </div>
     </div>
+    <div class="marquee-divider-wrap" aria-hidden="true">
+      <div class="marquee-strip marquee-strip--rose">
+        <div class="marquee-track marquee-track--left">
+          <span>Calamity Content Expansion</span><span>✦</span>
+          <span>ULTRAKILL Mods</span><span>✦</span>
+          <span>Scrap Mechanic</span><span>✦</span>
+          <span>Terraria</span><span>✦</span>
+          <span>Cyberpunk 2077</span><span>✦</span>
+          <span>Skyrim SE</span><span>✦</span>
+          <span>Custom Shaders</span><span>✦</span>
+          <span>Русификаторы</span><span>✦</span>
+          <span>Сборки модов</span><span>✦</span>
+          <span>Без рекламы</span><span>✦</span>
+        </div>
+        <div class="marquee-track marquee-track--left" aria-hidden="true">
+          <span>Calamity Content Expansion</span><span>✦</span>
+          <span>ULTRAKILL Mods</span><span>✦</span>
+          <span>Scrap Mechanic</span><span>✦</span>
+          <span>Terraria</span><span>✦</span>
+          <span>Cyberpunk 2077</span><span>✦</span>
+          <span>Skyrim SE</span><span>✦</span>
+          <span>Custom Shaders</span><span>✦</span>
+          <span>Русификаторы</span><span>✦</span>
+          <span>Сборки модов</span><span>✦</span>
+          <span>Без рекламы</span><span>✦</span>
+        </div>
+      </div>
+      <div class="marquee-strip marquee-strip--cream">
+        <div class="marquee-track marquee-track--right">
+          <span>Deadlock Skins</span><span>✦</span>
+          <span>Create Modpack</span><span>✦</span>
+          <span>Sodium FPS Boost</span><span>✦</span>
+          <span>SKSE64 Extender</span><span>✦</span>
+          <span>Прямые ссылки</span><span>✦</span>
+          <span>Mods &amp; Builds Only</span><span>✦</span>
+          <span>Конструктор сборок</span><span>✦</span>
+          <span>Гайды без воды</span><span>✦</span>
+        </div>
+        <div class="marquee-track marquee-track--right" aria-hidden="true">
+          <span>Deadlock Skins</span><span>✦</span>
+          <span>Create Modpack</span><span>✦</span>
+          <span>Sodium FPS Boost</span><span>✦</span>
+          <span>SKSE64 Extender</span><span>✦</span>
+          <span>Прямые ссылки</span><span>✦</span>
+          <span>Mods &amp; Builds Only</span><span>✦</span>
+          <span>Конструктор сборок</span><span>✦</span>
+          <span>Гайды без воды</span><span>✦</span>
+        </div>
+      </div>
+    </div>
   </section>
-
-  <!-- ==================== 3. CRISS-CROSSED TILTED DUAL-ROW MARQUEE ==================== -->
-  <div class="marquee-divider-wrap" aria-hidden="true">
-    <div class="marquee-strip marquee-strip--mint">
-      <div class="marquee-track marquee-track--left">
-        <span>Calamity Content Expansion</span><span>✦</span>
-        <span>ULTRAKILL Mods</span><span>✦</span>
-        <span>Scrap Mechanic</span><span>✦</span>
-        <span>Terraria</span><span>✦</span>
-        <span>Cyberpunk 2077</span><span>✦</span>
-        <span>Skyrim SE</span><span>✦</span>
-        <span>Custom Shaders</span><span>✦</span>
-        <span>Русификаторы</span><span>✦</span>
-        <span>Сборки модов</span><span>✦</span>
-        <span>Без рекламы</span><span>✦</span>
-      </div>
-      <div class="marquee-track marquee-track--left">
-        <span>Calamity Content Expansion</span><span>✦</span>
-        <span>ULTRAKILL Mods</span><span>✦</span>
-        <span>Scrap Mechanic</span><span>✦</span>
-        <span>Terraria</span><span>✦</span>
-        <span>Cyberpunk 2077</span><span>✦</span>
-        <span>Skyrim SE</span><span>✦</span>
-        <span>Custom Shaders</span><span>✦</span>
-        <span>Русификаторы</span><span>✦</span>
-        <span>Сборки модов</span><span>✦</span>
-        <span>Без рекламы</span><span>✦</span>
-      </div>
-    </div>
-
-    <div class="marquee-strip marquee-strip--pink">
-      <div class="marquee-track marquee-track--right">
-        <span>Deadlock Skins</span><span>✦</span>
-        <span>Create Modpack</span><span>✦</span>
-        <span>Sodium FPS Boost</span><span>✦</span>
-        <span>SKSE64 Extender</span><span>✦</span>
-        <span>Прямые ссылки</span><span>✦</span>
-        <span>Mods &amp; Builds Only</span><span>✦</span>
-        <span>Конструктор сборок</span><span>✦</span>
-        <span>Гайды без воды</span><span>✦</span>
-      </div>
-      <div class="marquee-track marquee-track--right">
-        <span>Deadlock Skins</span><span>✦</span>
-        <span>Create Modpack</span><span>✦</span>
-        <span>Sodium FPS Boost</span><span>✦</span>
-        <span>SKSE64 Extender</span><span>✦</span>
-        <span>Прямые ссылки</span><span>✦</span>
-        <span>Mods &amp; Builds Only</span><span>✦</span>
-        <span>Конструктор сборок</span><span>✦</span>
-        <span>Гайды без воды</span><span>✦</span>
-      </div>
-    </div>
-  </div>
 
   <!-- ==================== 4. SECTION 2: VIDEO / SHOWCASE SPLIT BLOCK ==================== -->
   <section class="showcase-section" id="overview">
@@ -374,12 +371,12 @@
       <div class="showcase-grid">
         <!-- Left Column -->
         <div>
-          <span class="pill-eyebrow pill-eyebrow--pink">Обзор</span>
+          <span class="pill-eyebrow pill-eyebrow--hot">Обзор</span>
 
           <h2 class="stacked-headline">
             <span class="brand-white">HornyHo</span><br>
-            <span class="hl-mint">за пару</span><br>
-            <span class="hl-mint">кликов</span>
+            <span class="hl-magenta">за пару</span><br>
+            <span class="hl-magenta">кликов</span>
           </h2>
 
           <div class="showcase-desc-card">
@@ -399,9 +396,9 @@
         <div class="showcase-window">
           <div class="showcase-window-bar">
             <div class="mac-dots">
-              <span class="mac-dot red"></span>
-              <span class="mac-dot yellow"></span>
-              <span class="mac-dot green"></span>
+              <span class="mac-dot crimson"></span>
+              <span class="mac-dot magenta"></span>
+              <span class="mac-dot cream"></span>
             </div>
             <span class="mac-title">HornyHo — обзор платформы и сборок</span>
           </div>
@@ -414,7 +411,7 @@
             <p class="showcase-tagline">Единый хаб модификаций с конструктором сборок</p>
 
             <div class="showcase-play-row">
-              <a href="/catalog" class="btn-brutal btn-coral">
+              <a href="/catalog" class="btn-brutal btn-magenta">
                 <span>▷ Смотреть обзор · 1:21</span>
               </a>
             </div>
@@ -422,12 +419,12 @@
             <!-- FUTURE GAME CHARACTER AMBASSADOR SLOT -->
             <div class="showcase-ambassador-mini" aria-hidden="true">
               <svg viewBox="0 0 140 165" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <path d="M70 18C52 18 39 31 39 49C39 59 44 68 51 74C36 81 26 98 25 122L22 155H118L115 122C114 98 104 81 89 74C96 68 101 59 101 49C101 31 88 18 70 18Z" fill="#241C21" stroke="#F4F0EA" stroke-width="3"/>
-                <path d="M44 33L34 12L56 24" fill="#241C21" stroke="#F4F0EA" stroke-width="3" stroke-linejoin="round"/>
-                <path d="M96 33L106 12L84 24" fill="#241C21" stroke="#F4F0EA" stroke-width="3" stroke-linejoin="round"/>
-                <circle cx="57" cy="48" r="4" fill="#7CE8D6"/>
-                <circle cx="83" cy="48" r="4" fill="#7CE8D6"/>
-                <path d="M62 59C66 63 74 63 78 59" stroke="#F5A3B7" stroke-width="3" stroke-linecap="round"/>
+                <path d="M70 18C52 18 39 31 39 49C39 59 44 68 51 74C36 81 26 98 25 122L22 155H118L115 122C114 98 104 81 89 74C96 68 101 59 101 49C101 31 88 18 70 18Z" fill="#120422" stroke="#F7E6EC" stroke-width="3"/>
+                <path d="M44 33L34 12L56 24M96 33L106 12L84 24" fill="#120422" stroke="#F7E6EC" stroke-width="3" stroke-linejoin="round"/>
+                <path d="M45 42L57 38L67 42L73 42L83 38L95 42L91 53L82 57L72 53L68 53L58 57L49 53Z" fill="#C20A62" stroke="#F7E6EC" stroke-width="2"/>
+                <circle cx="57" cy="48" r="3" fill="#FFFFFF"/>
+                <circle cx="83" cy="48" r="3" fill="#FFFFFF"/>
+                <path d="M62 64C66 68 74 68 78 64" stroke="#8F127B" stroke-width="3" stroke-linecap="round"/>
               </svg>
             </div>
           </div>
@@ -441,7 +438,7 @@
     <div class="container">
       <div class="section-header">
         <div>
-          <span class="pill-eyebrow pill-eyebrow--mint">Возможности</span>
+          <span class="pill-eyebrow pill-eyebrow--violet">Возможности</span>
           <h2 class="section-title">Что внутри <span class="brand-red">HornyHo</span></h2>
         </div>
         <p class="section-subtitle">
@@ -457,11 +454,11 @@
             Фильтруй моды по игре, категории, размеру и совместимости. Вся ключевая информация — от версии игры до размера архива — видна сразу на карточке.
           </p>
           <div>
-            <a href="/catalog" class="btn-brutal btn-mint" style="padding: 9px 16px; font-size: 0.85rem;">Открыть каталог →</a>
+            <a href="/catalog" class="btn-brutal btn-primary-light" style="padding: 9px 16px; font-size: 0.85rem;">Открыть каталог →</a>
           </div>
         </div>
 
-        <div class="bento-card bento-card--pink bento-span-5">
+        <div class="bento-card bento-card--hot bento-span-5">
           <span class="bento-tag">02 · Сборщик</span>
           <h3>Конструктор сборок</h3>
           <p>
@@ -474,7 +471,7 @@
           </div>
         </div>
 
-        <div class="bento-card bento-card--mint bento-span-6">
+        <div class="bento-card bento-card--violet bento-span-6">
           <span class="bento-tag">03 · Гайды</span>
           <h3>Пошаговые инструкции без воды</h3>
           <p>
@@ -498,7 +495,7 @@
     <div class="container">
       <div class="section-header">
         <div>
-          <span class="pill-eyebrow pill-eyebrow--yellow">Витрина</span>
+          <span class="pill-eyebrow pill-eyebrow--cream">Витрина</span>
           <h2 class="section-title">Популярные моды</h2>
         </div>
         <a href="/catalog" class="btn-brutal btn-cream" style="padding: 10px 18px; font-size: 0.85rem;">Весь каталог →</a>
@@ -594,7 +591,7 @@
 
       <div class="footer-bottom">
         <span>© 2026 <%= brandName %> · Mods &amp; Builds only</span>
-        <button type="button" id="backToTop" class="btn-brutal btn-mint" style="padding: 8px 14px; font-size: 0.8rem;">
+        <button type="button" id="backToTop" class="btn-brutal btn-primary-light" style="padding: 8px 14px; font-size: 0.8rem;">
           ↑ Наверх
         </button>
       </div>
@@ -603,6 +600,6 @@
 
 </div>
 
-<script src="/js/script.js"></script>
+<script src="/js/script.js?v=3"></script>
 </body>
 </html>
