@@ -3,6 +3,30 @@
    ========================================================================== */
 
 document.addEventListener('DOMContentLoaded', () => {
+  // Smart fixed navbar: hide while scrolling down, reveal while scrolling up
+  const header = document.querySelector('.pill-navbar-wrap');
+  let lastScrollY = window.scrollY;
+  let ticking = false;
+
+  const updateHeader = () => {
+    if (!header) return;
+    const currentScrollY = window.scrollY;
+    if (currentScrollY > 80 && currentScrollY > lastScrollY + 2) {
+      header.classList.add('header-hidden');
+    } else if (currentScrollY < lastScrollY - 2) {
+      header.classList.remove('header-hidden');
+    }
+    lastScrollY = Math.max(currentScrollY, 0);
+    ticking = false;
+  };
+
+  window.addEventListener('scroll', () => {
+    if (!ticking) {
+      window.requestAnimationFrame(updateHeader);
+      ticking = true;
+    }
+  }, { passive: true });
+
   // 1. Mobile Navigation Toggle
   const navBurger = document.getElementById('navBurger');
   const mobileDrawer = document.getElementById('mobileDrawer');
@@ -11,6 +35,13 @@ document.addEventListener('DOMContentLoaded', () => {
     navBurger.addEventListener('click', () => {
       const isOpen = mobileDrawer.classList.toggle('open');
       navBurger.setAttribute('aria-expanded', String(isOpen));
+    });
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') {
+        mobileDrawer.classList.remove('open');
+        navBurger.setAttribute('aria-expanded', 'false');
+      }
     });
 
     mobileDrawer.querySelectorAll('a').forEach((link) => {

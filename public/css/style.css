@@ -3,17 +3,22 @@
    ========================================================================== */
 
 :root {
-  --bg-dark: #141013;
-  --bg-surface: #1B1519;
+  --violet-dark: #120422;
+  --violet: #380845;
+  --crimson: #6B0F38;
+  --magenta: #8F127B;
+  --hot-crimson: #C20A62;
+  --bg-dark: #120422;
+  --bg-surface: #161218;
   --bg-elevated: #241C21;
-  --bg-crimson: #7E1E2B;
-  --ink: #0B090A;
-  --cream: #F4F0EA;
-  --text-muted: #B8AEB4;
-  --mint: #7CE8D6;
-  --pink: #F5A3B7;
+  --bg-crimson: #6B0F38;
+  --ink: #000000;
+  --cream: #F7E6EC;
+  --text-muted: #CDBBC4;
+  --mint: #7EF9E5;
+  --pink: #FF7EB6;
   --yellow: #F6D365;
-  --coral: #E63946;
+  --coral: #C20A62;
 
   --border-ink: 2px solid #0B090A;
   --border-cream: 2px solid #F4F0EA;
@@ -1290,5 +1295,352 @@ button {
 
   .footer-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+/* ==========================================================================
+   9. REDESIGN OVERRIDES — FIXED MULTI-PAGE NAV & HERO FINISH
+   ========================================================================== */
+.pill-navbar-wrap {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  z-index: 1000;
+  padding: 12px 16px 0;
+  transition: transform 0.28s ease;
+  transform: translateY(0);
+  pointer-events: none;
+}
+
+.pill-navbar-wrap.header-hidden {
+  transform: translateY(-100%);
+}
+
+.pill-navbar {
+  border: 2px solid rgba(247, 230, 236, 0.28);
+  box-shadow: 4px 4px 0 #000;
+}
+
+.nav-cart-badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  margin-left: 5px;
+  padding: 0 5px;
+  border: 1.5px solid #000;
+  border-radius: 999px;
+  background: var(--pink);
+  color: #000;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  line-height: 1;
+}
+
+.nav-registration-closed {
+  display: inline-grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 2px solid #000;
+  border-radius: 50%;
+  background: #d7185f;
+  color: #fff;
+  box-shadow: 3px 3px 0 #000;
+  font-size: 1.1rem;
+  font-weight: 900;
+  cursor: help;
+}
+
+.mobile-nav-drawer {
+  max-height: calc(100vh - 72px);
+  overflow-y: auto;
+  position: relative;
+  z-index: 1001;
+}
+
+.mac-window {
+  transition: transform 0.28s cubic-bezier(.2,.8,.2,1), box-shadow 0.28s ease;
+  will-change: transform;
+  animation: heroFloat 5.2s ease-in-out infinite;
+}
+
+.cascade-card-back {
+  animation-delay: -1.2s;
+  transform-origin: 70% 80%;
+}
+
+.cascade-card-center {
+  animation-delay: -2.4s;
+  transform-origin: 50% 50%;
+}
+
+.cascade-card-front {
+  animation-delay: -3.6s;
+  transform-origin: 30% 70%;
+}
+
+.mac-window:hover {
+  animation-play-state: paused;
+  transform: rotate(0deg) translate(-3px, -5px);
+  box-shadow: 8px 9px 0 #000;
+  z-index: 15;
+}
+
+@keyframes heroFloat {
+  0%, 100% { margin-top: 0; }
+  50% { margin-top: -7px; }
+}
+
+.sticker-badge {
+  background: var(--cream);
+  box-shadow: 4px 4px 0 #000;
+  animation: badgePop 3.8s ease-in-out infinite;
+}
+
+@keyframes badgePop {
+  0%, 100% { transform: rotate(-5deg) translateY(0); }
+  50% { transform: rotate(-2deg) translateY(-5px); }
+}
+
+#site-ambassador {
+  filter: drop-shadow(4px 4px 0 #000);
+  animation: mascotFloat 3.2s ease-in-out infinite;
+}
+
+.ambassador-placeholder-box picture {
+  display: block;
+  width: 136px;
+  height: 138px;
+}
+
+.ambassador-png {
+  width: 136px;
+  height: 138px;
+  object-fit: contain;
+  object-position: center bottom;
+  filter: drop-shadow(3px 3px 0 #000);
+}
+
+.ambassador-placeholder-box picture + .ambassador-silhouette {
+  margin-top: -138px;
+}
+
+.ambassador-silhouette {
+  position: relative;
+  z-index: 1;
+}
+
+@keyframes mascotFloat {
+  0%, 100% { transform: translateY(0) rotate(-1deg); }
+  50% { transform: translateY(-8px) rotate(2deg); }
+}
+
+.bento-card:nth-child(1),
+.game-tile:nth-child(odd),
+.mod-brutal-card:nth-child(odd) {
+  transform: rotate(-1.5deg);
+}
+
+.bento-card:nth-child(2),
+.game-tile:nth-child(even),
+.mod-brutal-card:nth-child(even) {
+  transform: rotate(1.2deg);
+}
+
+.bento-card,
+.mod-brutal-card,
+.game-tile {
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.bento-card:hover,
+.mod-brutal-card:hover,
+.game-tile:hover {
+  transform: rotate(0deg) translate(-2px, -2px);
+}
+
+.showcase-section,
+.bento-section,
+.mods-showcase-section {
+  position: relative;
+}
+
+.showcase-section::before {
+  content: '';
+  position: absolute;
+  top: -38px;
+  left: -5%;
+  width: 110%;
+  height: 76px;
+  background: var(--violet);
+  clip-path: polygon(0 58%, 100% 18%, 100% 100%, 0 100%);
+  z-index: -1;
+}
+
+.bento-section {
+  background: linear-gradient(135deg, var(--violet-dark), var(--crimson));
+  clip-path: polygon(0 18px, 100% 0, 100% 100%, 0 calc(100% - 18px));
+  overflow-x: hidden;
+}
+
+.bento-section .container {
+  padding-top: 24px;
+  padding-bottom: 24px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mac-window,
+  #site-ambassador,
+  .sticker-badge,
+  .marquee-track {
+    animation: none !important;
+  }
+}
+
+@media (max-width: 390px) {
+  .pill-navbar-wrap {
+    padding: 8px 8px 0;
+  }
+
+  .pill-navbar {
+    min-height: 54px;
+    gap: 6px;
+    padding: 7px 8px 7px 10px;
+  }
+
+  .nav-brand {
+    min-width: 0;
+    font-size: clamp(0.86rem, 4vw, 1rem);
+  }
+
+  .nav-brand-icon {
+    width: 24px;
+    height: 24px;
+  }
+
+  .nav-actions {
+    margin-left: auto;
+  }
+
+  .nav-burger {
+    width: 38px;
+    height: 38px;
+    min-width: 38px;
+    margin: 0 auto;
+  }
+
+  .hero-section {
+    min-height: auto;
+    padding: 86px 0 58px;
+  }
+
+  .container {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .hero-title,
+  .section-title,
+  .stacked-headline {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  .hero-title {
+    font-size: clamp(2.45rem, 13vw, 3.15rem);
+  }
+
+  .hero-desc {
+    font-size: 0.95rem;
+  }
+
+  .hero-btn-cluster {
+    gap: 8px;
+  }
+
+  .hero-btn-cluster .btn-mint,
+  .hero-btn-cluster .btn-pink {
+    width: 100%;
+  }
+
+  .hero-cards-stage {
+    width: 100%;
+    max-width: 358px;
+    height: 330px;
+  }
+
+  .cascade-card-center {
+    width: 238px;
+    height: 170px;
+    left: 38px;
+  }
+
+  .cascade-card-back {
+    width: 155px;
+    height: 118px;
+  }
+
+  .cascade-card-front {
+    width: 150px;
+    height: 112px;
+  }
+
+  .sticker-badge {
+    top: 188px;
+    right: 8px;
+    max-width: calc(100% - 90px);
+    font-size: 0.76rem;
+  }
+
+  #site-ambassador {
+    width: 96px;
+    right: 2px;
+  }
+
+  .ambassador-placeholder-box picture,
+  .ambassador-png,
+  .ambassador-silhouette {
+    width: 104px;
+  }
+
+  .ambassador-placeholder-box picture {
+    height: 112px;
+  }
+
+  .ambassador-placeholder-box picture + .ambassador-silhouette {
+    margin-top: -112px;
+  }
+
+  .showcase-window {
+    width: 100%;
+  }
+
+  .showcase-window-body {
+    min-height: 280px;
+    padding: 28px 16px;
+  }
+
+  .bento-card {
+    padding: 22px 18px;
+  }
+
+  .section-header {
+    align-items: flex-start;
+  }
+
+  .filter-tabs-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .filter-tab-btn {
+    width: 100%;
+    padding-inline: 8px;
+  }
+
+  .footer-bottom {
+    align-items: flex-start;
   }
 }

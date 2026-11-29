@@ -1,6 +1,6 @@
 # PROJECT_MAP — HornyHo (`/var/www/pyatka`)
 
-Актуальная ветка аудита: `audit-main-sync`, создана от `main`. Production-сайт также работает с unified `main`; рабочее дерево не меняет данные БД.
+Активная рабочая ветка: `redisign`, создана от `main`. Production-сайт должен обновляться только после merge и restart `hornyho`.
 
 ## Стек и структура
 - Node.js + Express 4 + EJS 7 + better-sqlite3.
@@ -14,6 +14,8 @@
 - `login.ejs`, `register.ejs`, `forgot_password.ejs`, `profile.ejs`
 - `contacts.ejs`, `generic.ejs`, `error.ejs`
 - `admin/dashboard.ejs`, `partials/header.ejs`, `partials/footer.ejs`
+
+На ветке `redisign` navbar и homepage реализованы внутри `views/index.ejs`; отдельного `views/partials/header.ejs` на диске нет.
 
 ## SQLite таблицы (`db/modforge.db`)
 Всего: 9 (`schema.sql` + runtime `email_codes`).
@@ -61,3 +63,15 @@
 - Сессии корзины сборщика, избранное и сохранённые модпаки.
 - Отзывы с премодерацией и админ-управление модами/отзывами/обращениями.
 - Скелет e-mail доставки до настройки SMTP через `.env`.
+
+## Frontend redesign
+- `views/index.ejs`: красновато-фиолетовый neobrutalist homepage с fixed/multi-page navbar, hero-превью, mascot slot, marquee и карточными секциями.
+- `public/css/style.css`: palette и токены `#120422`, `#380845`, `#6B0F38`, `#8F127B`, `#C20A62`, `#161218`, `#F7E6EC`, `#7EF9E5`, `#FF7EB6`; sticky header, hard shadows, tilt/hovers и mobile overrides.
+- `public/js/script.js`: smart-hide/show fixed header, mobile drawer, фильтры витрины и back-to-top.
+
+## Текущая структура файлов ветки `redisign`
+- `views/`: `index.ejs`
+- `public/css/`: `style.css`, `style.css.bak`
+- `public/js/`: `script.js`
+- `public/images/`: `games/` и корневые изображения сайта
+- `public/uploads/`: runtime-файлы загрузок
