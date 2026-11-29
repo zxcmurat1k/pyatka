@@ -702,9 +702,12 @@ textarea.field-control{min-height:110px;resize:vertical}
 .games-sort-form{min-width:0}
 .games-sort-form .sort-control{width:fit-content}
 .catalog-view-button{min-width:70px}
+.catalog-view-button img{width:16px;height:16px;object-fit:contain;filter:brightness(0) invert(1)}
+.catalog-view-button[aria-pressed=true] img{filter:brightness(0)}
 .games-grid[data-view=rows]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;width:min(calc(100vw - 32px),1180px);max-width:1180px;margin-inline:auto;padding:8px 0 20px}
 .games-grid[data-view=rows] .game-directory-card{min-width:0}
 .games-grid[data-view=ribbon]{padding-top:52px}
+.catalog-view-button img{width:17px;height:17px}
 .games-grid[data-view=ribbon] .game-directory-card{transform-origin:center bottom;will-change:transform}
 .games-grid[data-view=ribbon] .game-directory-card:hover .game-poster{transform:none}
 
