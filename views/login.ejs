@@ -1,26 +1,72 @@
-<%- include('partials/header', { pageTitle: 'Вход' }) %>
+<%
+  const selectedAuthTab = typeof authTab === 'string' ? authTab : 'login';
+  const currentStep = typeof step !== 'undefined' ? step : 'form';
+  const formValues = typeof formData !== 'undefined' && formData ? formData : {};
+  const registrationLockMessage = 'Мы пока маленький проект, количество зарегистрированных аккаунтов ограничено :(';
+%>
+<%- include('partials/header', { pageTitle: selectedAuthTab === 'register' ? 'Регистрация' : 'Вход', authTab: selectedAuthTab }) %>
 <main class="interior-main">
   <div class="container auth-layout">
-    <section class="surface-card auth-card">
-      <p class="eyebrow">Аккаунт · Вход</p>
-      <h1 class="page-title">С возвращением</h1>
-      <p class="page-intro">Войди, чтобы сохранять сборки, отзывы и избранное.</p>
-      <% if (typeof successMsg !== 'undefined' && successMsg) { %><div class="notice notice--success"><%= successMsg %></div><% } %>
-      <% if (typeof error !== 'undefined' && error) { %><div class="notice notice--error"><%= error %></div><% } %>
-      <form action="/login" method="POST" class="form-stack">
-        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-        <div class="field"><label for="login-email">Email</label><input class="field-control" id="login-email" type="email" name="email" autocomplete="email" required></div>
-        <div class="field"><label for="login-password">Пароль</label><input class="field-control" id="login-password" type="password" name="password" autocomplete="current-password" required></div>
-        <button class="btn btn--hot btn--full" type="submit">Войти</button>
-      </form>
-      <div class="auth-links">
+    <section class="surface-card auth-card" data-active-tab="<%= selectedAuthTab %>">
+      <nav class="auth-tabs" role="tablist" aria-label="Вход или регистрация">
+        <a class="auth-tab <%= selectedAuthTab === 'login' ? 'active' : '' %>" href="/login" role="tab" aria-selected="<%= selectedAuthTab === 'login' %>">Вход</a>
+        <a class="auth-tab <%= selectedAuthTab === 'register' ? 'active' : '' %>" href="/register" role="tab" aria-selected="<%= selectedAuthTab === 'register' %>" <% if (typeof registrationClosed !== 'undefined' && registrationClosed) { %>title="<%= registrationLockMessage %>" aria-label="Регистрация закрыта: <%= registrationLockMessage %>"<% } %>>
+          Регистрация
+          <% if (typeof registrationClosed !== 'undefined' && registrationClosed) { %><span class="auth-tab-closed" aria-hidden="true">✕</span><% } %>
+        </a>
+      </nav>
+
+      <section class="auth-panel auth-panel--login" role="tabpanel">
+        <p class="eyebrow">Аккаунт · Вход</p>
+        <h1 class="page-title">С возвращением</h1>
+        <p class="page-intro">Войди, чтобы сохранять сборки, отзывы и избранное.</p>
+        <% if (typeof successMsg !== 'undefined' && successMsg) { %><div class="notice notice--success"><%= successMsg %></div><% } %>
+        <% if (selectedAuthTab === 'login' && typeof error !== 'undefined' && error) { %><div class="notice notice--error"><%= error %></div><% } %>
+        <form action="/login" method="POST" class="form-stack">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <div class="field"><label for="login-email">Email</label><input class="field-control" id="login-email" type="email" name="email" autocomplete="email" required></div>
+          <div class="field"><label for="login-password">Пароль</label><input class="field-control" id="login-password" type="password" name="password" autocomplete="current-password" required></div>
+          <button class="btn btn--hot btn--full" type="submit">Войти</button>
+        </form>
+        <p class="auth-footnote"><a href="/forgot-password">Забыли пароль?</a></p>
+      </section>
+
+      <section class="auth-panel auth-panel--register" role="tabpanel">
         <% if (typeof registrationClosed !== 'undefined' && registrationClosed) { %>
-          <span class="registration-locked" title="Мы пока маленький проект, количество зарегистрированных аккаунтов ограничено :("><b>✕</b> Регистрация закрыта</span>
+          <div class="registration-locked-panel" role="status">
+            <span class="locked-cross" aria-hidden="true">✕</span>
+            <p class="eyebrow">Регистрация временно закрыта</p>
+            <h1 class="page-title">Аккаунт пока недоступен</h1>
+            <p><%= registrationLockMessage %></p>
+          </div>
         <% } else { %>
-          <a href="/register">Создать аккаунт</a>
+          <p class="eyebrow">Аккаунт · Шаг <%= currentStep === 'verify' ? '2 из 2' : '1 из 2' %></p>
+          <h1 class="page-title"><%= currentStep === 'verify' ? 'Подтверди почту' : 'Создай аккаунт' %></h1>
+          <p class="page-intro"><%= currentStep === 'verify' ? 'Введи шестизначный код из письма.' : 'Регистрация откроет сохранение модпаков и отзывов.' %></p>
+          <% if (selectedAuthTab === 'register' && typeof error !== 'undefined' && error) { %><div class="notice notice--error"><%= error %></div><% } %>
+          <% if (typeof info !== 'undefined' && info) { %><div class="notice"><%= info %></div><% } %>
+          <% if (typeof devCode !== 'undefined' && devCode) { %><div class="notice notice--dev">Код подтверждения: <strong><%= devCode %></strong></div><% } %>
+          <% if (currentStep === 'verify') { %>
+            <form action="/register/verify" method="POST" class="form-stack">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <input type="hidden" name="email" value="<%= formValues.email || '' %>">
+              <div class="field"><label for="register-code">6-значный код</label><input class="field-control otp-input" id="register-code" type="text" name="code" maxlength="6" inputmode="numeric" pattern="[0-9]{6}" autocomplete="one-time-code" required></div>
+              <button class="btn btn--hot btn--full" type="submit">Подтвердить и создать аккаунт</button>
+            </form>
+            <a class="text-back" href="/register">Изменить данные или запросить код повторно</a>
+          <% } else { %>
+            <form action="/register" method="POST" class="form-stack">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <div class="field"><label for="register-name">Имя</label><input class="field-control" id="register-name" type="text" name="name" value="<%= formValues.name || '' %>" minlength="2" required></div>
+              <div class="field"><label for="register-email">Email</label><input class="field-control" id="register-email" type="email" name="email" value="<%= formValues.email || '' %>" autocomplete="email" required></div>
+              <div class="field"><label for="register-phone">Телефон · необязательно</label><input class="field-control" id="register-phone" type="tel" name="phone" value="<%= formValues.phone || '' %>"></div>
+              <div class="field"><label for="register-password">Пароль · от 6 символов</label><input class="field-control" id="register-password" type="password" name="password" minlength="6" autocomplete="new-password" required></div>
+              <div class="field"><label for="register-confirm">Повтори пароль</label><input class="field-control" id="register-confirm" type="password" name="password_confirm" minlength="6" autocomplete="new-password" required></div>
+              <button class="btn btn--hot btn--full" type="submit">Отправить код на почту</button>
+            </form>
+          <% } %>
         <% } %>
-        <a href="/forgot-password">Забыли пароль?</a>
-      </div>
+      </section>
     </section>
   </div>
 </main>

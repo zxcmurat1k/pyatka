@@ -8,13 +8,22 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700;800&family=Unbounded:wght@700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/css/style.css?v=9">
+  <link rel="stylesheet" href="/css/style.css?v=10">
 </head>
-<body>
+<%
+  const isInfoPage = typeof title !== 'undefined' && ['ABOUT', 'FAQ', 'PRIVACY'].includes(title);
+  const pagePattern = currentPage === 'catalog' ? 'page-pattern-catalog'
+    : currentPage === 'builder' ? 'page-pattern-builder'
+      : currentPage === 'contacts' ? 'page-pattern-contacts'
+        : currentPage === 'login' || currentPage === 'profile' || currentPage === 'admin' ? 'page-pattern-account'
+          : isInfoPage ? 'page-pattern-info' : 'page-pattern-default';
+%>
+<body class="<%= pagePattern %>">
 <div class="page-shell">
   <header class="pill-navbar-wrap" id="siteHeader">
     <nav class="pill-navbar" aria-label="Основная навигация">
-      <a href="/" class="nav-brand" aria-label="HornyHo, на главную">
+      <span class="nav-active-indicator" id="navActiveIndicator" aria-hidden="true"></span>
+      <a href="/" class="nav-brand <%= currentPage === 'index' ? 'active' : '' %>" aria-label="HornyHo, на главную">
         <span class="nav-brand-mark">HH</span>
         <span class="nav-brand-name">Horny<span>Ho</span></span>
       </a>
@@ -32,12 +41,7 @@
           <% if (user.role === 'admin') { %><a href="/admin" class="nav-button nav-button--ghost <%= currentPage === 'admin' ? 'active' : '' %>">Админ</a><% } %>
           <a href="/logout" class="nav-button nav-button--ghost">Выход</a>
         <% } else { %>
-          <a href="/login" class="nav-button nav-button--ghost <%= currentPage === 'login' && pageTitle !== 'Регистрация' ? 'active' : '' %>">Вход</a>
-          <% if (typeof registrationClosed !== 'undefined' && registrationClosed) { %>
-            <span class="nav-registration-closed" title="Регистрация закрыта: лимит аккаунтов достигнут" aria-label="Регистрация закрыта">✕</span>
-          <% } else { %>
-            <a href="/register" class="nav-button nav-button--light nav-button--register <%= currentPage === 'login' && pageTitle === 'Регистрация' ? 'active' : '' %>">Регистрация</a>
-          <% } %>
+          <a href="/login" class="nav-button nav-button--ghost nav-button--login <%= currentPage === 'login' ? 'active' : '' %>">Вход</a>
         <% } %>
         <button type="button" class="nav-burger" id="navBurger" aria-label="Открыть меню" aria-expanded="false">
           <span></span><span></span><span></span>

@@ -15,7 +15,7 @@
 - `contacts.ejs`, `generic.ejs`, `error.ejs`, `game_mods.ejs`
 - `admin/dashboard.ejs`, `partials/header.ejs`, `partials/footer.ejs`, `partials/social_links.ejs`
 
-Общий navbar/footer вынесены в `views/partials/header.ejs` и `views/partials/footer.ejs`; ссылки на сообщества вынесены в `views/partials/social_links.ejs`. Домашняя страница и все остальные шаблоны подключают shared partials.
+Общий navbar/footer вынесены в `views/partials/header.ejs` и `views/partials/footer.ejs`; ссылки на сообщества вынесены в `views/partials/social_links.ejs`. Navbar показывает вход либо профильные действия и скользящий активный индикатор; регистрация доступна во вкладке auth-экрана. Footer компактный, кнопка «Наверх» плавающая. Домашняя страница и остальные шаблоны подключают shared partials.
 
 ## SQLite таблицы (`db/modforge.db`)
 Всего: 11 (`schema.sql` + runtime `email_codes`, `games`, `game_subcategories`).
@@ -70,16 +70,16 @@
 ## Frontend redesign
 - `views/index.ejs`: компактная главная с hero, placeholder-превью, скрещёнными marquee-лентами и витриной популярных модов.
 - `views/partials/header.ejs` / `views/partials/footer.ejs` / `views/partials/social_links.ejs`: общая адаптивная навигация, auth/cart state, закрытая регистрация, footer и SVG-ссылки сообщества.
-- `views/catalog.ejs`: каталог игр с поиском, фильтром жанров, сортировкой, карточками и меню подкатегорий.
+- `views/catalog.ejs`: edge-to-edge каталог игр с поиском, сортировкой, четырьмя режимами отображения (лента, плитки, крупные плитки, строки), сохранением режима в `localStorage` и меню подкатегорий.
 - `views/game_mods.ejs`: моды выбранной игры, подкатегории, фильтры и действия добавления в сборку/избранное без превью изображений.
 - `views/mod_details.ejs`: mod metadata, installation steps, related mods, favorites and reviews.
 - `views/modpack_builder.ejs`: session cart, size summary, removal and authenticated checkout.
-- `views/login.ejs`, `views/register.ejs`, `views/forgot_password.ejs`: login and OTP-based account flows.
+- `views/login.ejs` и `views/register.ejs`: единый экран с вкладками входа/регистрации и сохранённым OTP-потоком; `views/forgot_password.ejs` обслуживает OTP-сброс пароля.
 - `views/profile.ejs`: saved modpacks and favorite mods.
 - `views/contacts.ejs`, `views/generic.ejs`, `views/error.ejs`: feedback form, information pages and error screen.
 - `views/admin/dashboard.ejs`: mod management, review moderation and feedback actions.
-- `public/css/style.css`: Palette #4791, responsive internal-page layouts, wireframe image fallbacks, hard shadows and hover treatments.
-- `public/js/script.js`: smart-hide/show navbar, mobile drawer, переключатель пяти шагов сборщика, живой поиск игр, подкатегорийные popover-меню и homepage interactions.
+- `public/css/style.css`: Palette #4791, адаптивные внутренние страницы, route-specific фоновые паттерны, wireframe image fallbacks, hard shadows и hover treatments.
+- `public/js/script.js`: smart-hide/show navbar, мобильное меню, sliding nav indicator, переключатель пяти шагов сборщика, четыре режима каталога, горизонтальная лента и popover-меню подкатегорий, плавающая кнопка «Наверх» и homepage interactions.
 
 ## Текущая структура файлов ветки `redisign`
 - `views/`: все перечисленные выше страницы, `game_mods.ejs`, `admin/dashboard.ejs` и общие `partials/`
