@@ -203,6 +203,17 @@ button {
   box-shadow: 1px 1px 0 var(--ink);
 }
 
+.nav-cta-primary.nav-registration {
+  background: #F7E6EC;
+  color: #120422;
+  border: 2px solid #0B0214;
+  box-shadow: 3px 3px 0 #C20A62;
+}
+
+.nav-cta-primary.nav-registration:hover {
+  box-shadow: 2px 2px 0 #C20A62;
+}
+
 .nav-lang-pill {
   display: inline-flex;
   align-items: center;
@@ -373,7 +384,14 @@ button {
   align-items: center;
   gap: 14px;
   margin-top: 24px;
-  margin-bottom: 18px;
+  margin-bottom: 0;
+}
+
+.hero-social-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
 }
 
 .btn-brutal {
@@ -448,6 +466,7 @@ button {
   font-size: 0.78rem;
   color: #F7E6EC;
   letter-spacing: 0.01em;
+  margin-top: 18px;
 }
 
 /* Right Column: Layered Cascading Mac-Style Preview Cards */
@@ -1659,12 +1678,12 @@ button {
 }
 
 .hero-desc {
-  padding: 14px 16px;
-  border: 2px solid var(--cream);
-  border-radius: var(--radius-sm);
-  background: #0B0214;
-  color: var(--cream);
-  box-shadow: 4px 4px 0 var(--hot-crimson);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #F7E6EC;
+  box-shadow: none;
 }
 
 .showcase-desc-card {
@@ -1744,7 +1763,7 @@ button {
 
 .sticker-badge {
   top: 365px;
-  right: 14px;
+  right: 205px;
   padding: 10px 18px;
   border: 3px solid #0B0214;
   border-radius: 10px;
@@ -1755,18 +1774,27 @@ button {
 }
 
 #site-ambassador {
-  right: 0;
-  bottom: -6px;
-  width: 172px;
-  filter: drop-shadow(0 0 3px #F7E6EC) drop-shadow(5px 6px 0 #0B0214);
+  right: -10px;
+  bottom: -14px;
+  width: clamp(150px, 13.5vw, 190px);
+  filter: none;
 }
 
-.ambassador-png {
-  filter: drop-shadow(0 0 3px #F7E6EC) drop-shadow(5px 6px 0 #0B0214);
+.ambassador-png,
+.ambassador-silhouette {
+  filter: drop-shadow(0 0 2px #F7E6EC) drop-shadow(0 0 2px #F7E6EC) drop-shadow(5px 5px 0 #0B0214);
+}
+
+@media (min-width: 391px) {
+  .ambassador-placeholder-box picture,
+  .ambassador-png {
+    width: clamp(150px, 13.5vw, 190px);
+    height: clamp(150px, 13.5vw, 190px);
+  }
 }
 
 .marquee-divider-wrap {
-  bottom: 12px;
+  bottom: 44px;
 }
 
 .marquee-strip--rose {
@@ -1886,7 +1914,7 @@ button {
 
   .sticker-badge {
     top: 215px;
-    right: 8px;
+    right: 100px;
     max-width: calc(100% - 90px);
     font-size: 0.76rem;
   }

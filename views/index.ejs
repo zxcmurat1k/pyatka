@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700;800&family=Unbounded:wght@700;800;900&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="/css/style.css?v=4">
+  <link rel="stylesheet" href="/css/style.css?v=5">
 </head>
 <body>
 <%
@@ -135,7 +135,7 @@
           <% if (typeof registrationClosed !== 'undefined' && registrationClosed) { %>
             <span class="nav-registration-closed" title="Мы пока маленький проект, количество зарегистрированных аккаунтов ограничено :(" aria-label="Регистрация закрыта">✕</span>
           <% } else { %>
-            <a href="/register" class="nav-cta-primary">Регистрация</a>
+            <a href="/register" class="nav-cta-primary nav-registration">Регистрация</a>
           <% } %>
         <% } %>
         <button type="button" class="nav-burger" id="navBurger" aria-label="Открыть меню" aria-expanded="false">
@@ -163,7 +163,7 @@
         <% if (typeof registrationClosed !== 'undefined' && registrationClosed) { %>
           <span class="nav-registration-closed" title="Мы пока маленький проект, количество зарегистрированных аккаунтов ограничено :(" aria-label="Регистрация закрыта">✕</span>
         <% } else { %>
-          <a href="/register" class="nav-link">Регистрация</a>
+          <a href="/register" class="nav-link nav-registration">Регистрация</a>
         <% } %>
       <% } %>
     </div>
@@ -210,7 +210,9 @@
               </svg>
               <span>Сборщик</span>
             </a>
+          </div>
 
+          <div class="hero-social-links">
             <!-- Telegram -->
             <a href="/contacts" class="btn-icon-square" aria-label="Telegram" title="Telegram">
               <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -600,6 +602,6 @@
 
 </div>
 
-<script src="/js/script.js?v=4"></script>
+<script src="/js/script.js?v=5"></script>
 </body>
 </html>
