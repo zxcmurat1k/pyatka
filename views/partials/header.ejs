@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700;800&family=Unbounded:wght@700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/css/style.css?v=8">
+  <link rel="stylesheet" href="/css/style.css?v=9">
 </head>
 <body>
 <div class="page-shell">
@@ -19,8 +19,7 @@
         <span class="nav-brand-name">Horny<span>Ho</span></span>
       </a>
       <div class="nav-links" id="navLinks">
-        <a href="/" class="<%= currentPage === 'index' ? 'active' : '' %>">Главная</a>
-        <a href="/catalog" class="<%= currentPage === 'catalog' ? 'active' : '' %>">Каталог модов</a>
+        <a href="/catalog" class="<%= currentPage === 'catalog' ? 'active' : '' %>">Каталог игр</a>
         <a href="/modpack" class="<%= currentPage === 'builder' ? 'active' : '' %>">Сборщик <% if (typeof cartCount !== 'undefined' && cartCount > 0) { %><b class="nav-count"><%= cartCount %></b><% } %></a>
         <a href="/faq" class="<%= currentPage === 'faq' || (typeof title !== 'undefined' && title === 'FAQ') ? 'active' : '' %>">Гайды</a>
         <a href="/about" class="<%= typeof title !== 'undefined' && title === 'ABOUT' ? 'active' : '' %>">О проекте</a>
@@ -37,7 +36,7 @@
           <% if (typeof registrationClosed !== 'undefined' && registrationClosed) { %>
             <span class="nav-registration-closed" title="Регистрация закрыта: лимит аккаунтов достигнут" aria-label="Регистрация закрыта">✕</span>
           <% } else { %>
-            <a href="/register" class="nav-button nav-button--light <%= currentPage === 'login' && pageTitle === 'Регистрация' ? 'active' : '' %>">Регистрация</a>
+            <a href="/register" class="nav-button nav-button--light nav-button--register <%= currentPage === 'login' && pageTitle === 'Регистрация' ? 'active' : '' %>">Регистрация</a>
           <% } %>
         <% } %>
         <button type="button" class="nav-burger" id="navBurger" aria-label="Открыть меню" aria-expanded="false">

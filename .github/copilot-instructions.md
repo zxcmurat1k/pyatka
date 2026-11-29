@@ -29,16 +29,19 @@ Current ticket branch: `redisign`. Never commit homepage redesign work directly 
 - `views/`: EJS templates; `public/uploads/`: runtime covers.
 - Frontend redesign scope: `views/index.ejs`, page templates in `views/`, shared `views/partials/header.ejs` and `views/partials/footer.ejs`, `public/css/style.css`, and `public/js/script.js`.
 - Page templates: `catalog.ejs`, `mod_details.ejs`, `modpack_builder.ejs`, `login.ejs`, `register.ejs`, `forgot_password.ejs`, `profile.ejs`, `contacts.ejs`, `generic.ejs`, `error.ejs`, and `admin/dashboard.ejs`.
+- The two-level game catalog uses `views/game_mods.ejs`; shared social SVG links use `views/partials/social_links.ejs`.
 - Keep form actions, field names, `_csrf` values, upload encodings, and `res.locals` aligned with `server.js`; use the shared partials for site chrome.
 
 ## SQLite tables
-`users`, `categories`, `mods`, `modpacks`, `modpack_items`, `reviews`, `feedback`, `favorites`, `email_codes`.
+`users`, `categories`, `mods`, `modpacks`, `modpack_items`, `reviews`, `feedback`, `favorites`, `email_codes`, `games`, `game_subcategories`.
+
+The startup migration in `db/database.js` only adds columns/tables and seeds the 50-game catalog. Back up `db/modforge.db` before schema/data changes; never drop, wipe, or recreate it. The game catalog uses `mods.game_title`, `mods.is_nsfw`, and `mods.subcategory_slug`.
 
 ## Global res.locals
 `csrfToken`, `user`, `cartCount`, `appName`, `categories`, `currentPage`, `registrationClosed`.
 
 ## Main HTTP routes
-- Public: `GET /`, `/catalog`, `/mods/:id`, `/about`, `/faq`, `/privacy`.
+- Public: `GET /`, `/catalog`, `/catalog/:gameSlug`, `/mods/:id`, `/about`, `/faq`, `/privacy`.
 - Account: `GET/POST /login`, `GET/POST /register`, `POST /register/verify`, `GET/POST /forgot-password`, `POST /forgot-password/verify`, `GET /logout`, `GET /profile`.
 - Catalog/actions: `POST /mods/:id/reviews`, `POST /favorites/toggle/:id`, `GET/POST /contacts`.
 - Modpack: `GET /modpack`; `POST /modpack/add/:id`, `/modpack/remove/:id`, `/modpack/checkout`.
