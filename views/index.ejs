@@ -26,15 +26,24 @@
         <div class="hero-stack">
           <div class="preview-window win-back-left">
             <div class="preview-bar"><i></i><i></i><i></i><span>КАТАЛОГ ИГР</span></div>
-            <div class="placeholder-placeholder"><b>50 GAMES</b><span>GAME DIRECTORY</span></div>
+            <div class="placeholder-placeholder">
+              <img src="/images/hero/window-catalog.webp" alt="Предпросмотр каталога игр" loading="lazy" onload="this.parentElement.classList.add('has-image')" onerror="this.remove()">
+              <b>50 GAMES</b><span>GAME DIRECTORY</span>
+            </div>
           </div>
           <div class="preview-window win-main">
             <div class="preview-bar"><i></i><i></i><i></i><span>HORNYHO · MOD SHOWCASE</span></div>
-            <div class="placeholder-placeholder"><b>PREVIEW 16:9</b><span>VERIFIED MODS</span></div>
+            <div class="placeholder-placeholder">
+              <img src="/images/hero/window-showcase.webp" alt="Предпросмотр витрины модов" loading="lazy" onload="this.parentElement.classList.add('has-image')" onerror="this.remove()">
+              <b>PREVIEW 16:9</b><span>VERIFIED MODS</span>
+            </div>
           </div>
           <div class="preview-window win-back-right">
             <div class="preview-bar"><i></i><i></i><i></i><span>КОНСТРУКТОР СБОРОК</span></div>
-            <div class="placeholder-placeholder"><b>BUILDER UI</b><span>WHITE TEMPLATE</span></div>
+            <div class="placeholder-placeholder">
+              <img src="/images/hero/window-builder.webp" alt="Предпросмотр сборщика модпаков" loading="lazy" onload="this.parentElement.classList.add('has-image')" onerror="this.remove()">
+              <b>BUILDER UI</b><span>WHITE TEMPLATE</span>
+            </div>
           </div>
         </div>
         <div class="mascot-slot" aria-label="MASCOT SLOT · PNG/SVG"><span>MASCOT SLOT</span><small>PNG / SVG</small></div>
@@ -68,6 +77,7 @@
         <% sourceMods.slice(0, 6).forEach(function(mod) { %>
           <article class="mod-card" data-category="<%= mod.cat_name || '' %>">
             <a href="/mods/<%= mod.id %>" class="mod-placeholder" aria-label="Открыть мод «<%= mod.title %>»">
+              <% if (mod.image_url) { %><img class="mod-placeholder-image" src="<%= mod.image_url %>" alt="<%= mod.title %>" loading="lazy" onload="this.parentElement.classList.add('has-image')" onerror="this.remove()"><% } %>
               <span class="mod-placeholder-top"><b>MOD SCREENSHOT</b><span>16:9</span></span>
               <span class="mod-placeholder-grid"></span>
             </a>

@@ -214,4 +214,13 @@ const seedCatalog = db.transaction(() => {
 });
 seedCatalog();
 
+const updateGameCover = db.prepare('UPDATE games SET cover_url = ? WHERE slug = ? AND cover_url IS NOT ?');
+for (const game of db.prepare('SELECT slug, cover_url FROM games').all()) {
+    const coverFile = path.join(__dirname, '..', 'public', 'images', 'games', `${game.slug}.webp`);
+    const coverUrl = `/images/games/${game.slug}.webp`;
+    if (fs.existsSync(coverFile) && game.cover_url !== coverUrl) {
+        updateGameCover.run(coverUrl, game.slug);
+    }
+}
+
 module.exports = db;

@@ -5,7 +5,7 @@
 ## Стек и структура
 - Node.js + Express 4 + EJS 7 + better-sqlite3.
 - `server.js`: порт 3000, Helmet, express-session, rate-limit, CSRF, multer, auth, OTP и все HTTP-маршруты.
-- `db/database.js`: открывает `db/modforge.db`, применяет `db/schema.sql`, добавляет недостающие поля `mods.is_nsfw` и `mods.subcategory_slug` через `ALTER TABLE`, создаёт `email_codes`, `games` и `game_subcategories` через `CREATE TABLE IF NOT EXISTS`, заполняет каталог 50 играми и гарантирует админа.
+- `db/database.js`: открывает `db/modforge.db`, применяет `db/schema.sql`, добавляет недостающие поля `mods.is_nsfw` и `mods.subcategory_slug` через `ALTER TABLE`, создаёт `email_codes`, `games` и `game_subcategories` через `CREATE TABLE IF NOT EXISTS`, заполняет каталог 50 играми, гарантирует админа и задаёт `games.cover_url` для обложек `.webp`, файл которых существует.
 - `utils/mailer.js`: Nodemailer; skeleton/fallback/smtp режимы для OTP-писем.
 - Статика только в `public/`: `public/css/style.css`, `public/js/script.js`, `public/images/`, `public/uploads/`. Legacy-папка `assets/` удалена; не добавлять ссылки на неё и не восстанавливать её.
 
@@ -48,7 +48,7 @@
 - `GET /catalog`: поиск `q`, фильтры по жанру, сортировка игр (`recommended`, `downloads`, `mods`, `alpha`) и обратная совместимость со старым `?game=...` через redirect.
 - `GET /catalog/:gameSlug`: фильтры модов `q`, `sub`, `category`, `version`, `nsfw=0|1`; сортировки `recommended`, `downloads`, `newest`, `size`, `alpha`.
 - Старое имя `The Elder Scrolls V: Skyrim SE` связывается с каталоговой игрой `Skyrim SE`.
-- Каталог использует `games` и `game_subcategories`; карточки каталога игр используют белые типографские постеры вместо игровых изображений.
+- Каталог использует `games` и `game_subcategories`; `games.cover_url` может задавать изображение карточки, а при пустом URL или ошибке загрузки сохраняется типографская заглушка.
 
 ## Res.locals
 Глобально доступны:
@@ -68,12 +68,12 @@
 - Скелет e-mail доставки до настройки SMTP через `.env`.
 
 ## Frontend redesign
-- `views/index.ejs`: компактная главная с hero, placeholder-превью, скрещёнными marquee-лентами и витриной популярных модов.
+- `views/index.ejs`: компактная главная с hero, превью-скриншотами с CSS fallback, скрещёнными marquee-лентами и витриной популярных модов с динамическими изображениями `mods.image_url`.
 - `views/partials/header.ejs` / `views/partials/footer.ejs` / `views/partials/social_links.ejs`: общая адаптивная навигация, auth/cart state, закрытая регистрация, footer и SVG-ссылки сообщества.
-- `views/catalog.ejs`: edge-to-edge каталог игр с поиском, сортировкой, четырьмя режимами отображения (лента, плитки, крупные плитки, строки), сохранением режима в `localStorage` и меню подкатегорий.
+- `views/catalog.ejs`: edge-to-edge каталог игр с поиском, сортировкой, четырьмя режимами отображения (лента, плитки, крупные плитки, строки), обложками `games.cover_url` и типографским fallback, сохранением режима в `localStorage` и меню подкатегорий.
 - `views/game_mods.ejs`: моды выбранной игры, подкатегории, фильтры и действия добавления в сборку/избранное без превью изображений.
 - `views/mod_details.ejs`: mod metadata, installation steps, related mods, favorites and reviews.
-- `views/modpack_builder.ejs`: session cart, size summary, removal and authenticated checkout.
+- `views/modpack_builder.ejs`: session cart, size summary, removal, authenticated checkout and five step-specific preview screenshots with placeholder fallback.
 - `views/login.ejs` и `views/register.ejs`: единый экран с вкладками входа/регистрации и сохранённым OTP-потоком; `views/forgot_password.ejs` обслуживает OTP-сброс пароля.
 - `views/profile.ejs`: saved modpacks and favorite mods.
 - `views/contacts.ejs`, `views/generic.ejs`, `views/error.ejs`: feedback form, information pages and error screen.
@@ -85,5 +85,5 @@
 - `views/`: все перечисленные выше страницы, `game_mods.ejs`, `admin/dashboard.ejs` и общие `partials/`
 - `public/css/`: `style.css`
 - `public/js/`: `script.js`
-- `public/images/`: `games/` и корневые изображения сайта
+- `public/images/`: `brand/`, `games/`, `hero/`, `ui/`, `icons/` и корневые изображения сайта
 - `public/uploads/`: runtime-файлы загрузок
