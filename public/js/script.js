@@ -227,6 +227,19 @@ document.addEventListener('DOMContentLoaded', () => {
     emptyGames.hidden = false;
   }
 
+  const nsfwToggle = document.getElementById('navNsfwToggle');
+  if (nsfwToggle) {
+    const nsfwStorageKey = 'hornyho_nsfw_toggle';
+    const setNsfwToggle = (enabled, persist) => {
+      nsfwToggle.setAttribute('aria-pressed', String(enabled));
+      if (persist) window.localStorage.setItem(nsfwStorageKey, String(enabled));
+    };
+    setNsfwToggle(window.localStorage.getItem(nsfwStorageKey) === 'true', false);
+    nsfwToggle.addEventListener('click', () => {
+      setNsfwToggle(nsfwToggle.getAttribute('aria-pressed') !== 'true', true);
+    });
+  }
+
   const gamesGrid = document.querySelector('[data-games-grid]');
   const ribbonViewport = document.querySelector('[data-ribbon-viewport]');
   const catalogViewButtons = Array.from(document.querySelectorAll('[data-catalog-view-button]'));
