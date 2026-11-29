@@ -1,129 +1,80 @@
-<%- include('partials/header', { pageTitle: 'Каталог модов' }) %>
+<%- include('partials/header', { pageTitle: 'Каталог игр' }) %>
 <%
-  const filters = typeof query !== 'undefined' && query ? query : {};
-  const currentSearch = typeof filters === 'string' ? filters : filters.q || '';
-  const currentGame = typeof filters === 'object' ? filters.game || '' : '';
-  const currentCategory = typeof filters === 'object' ? filters.category || '' : '';
-  const currentVersion = typeof filters === 'object' ? filters.version || '' : '';
-  const currentNsfw = typeof filters === 'object' ? filters.nsfw || '' : '';
-  const currentSort = typeof filters === 'object' ? filters.sort || '' : '';
+  const gameList = Array.isArray(games) ? games : [];
+  const genreList = Array.isArray(genres) ? genres : [];
+  const searchValue = typeof query.q === 'string' ? query.q : '';
+  const activeGenre = typeof selectedGenre === 'string' ? selectedGenre : '';
+  const activeSort = typeof sort === 'string' ? sort : 'recommended';
+  const numberFormat = new Intl.NumberFormat('ru-RU');
 %>
-<main class="interior-main">
+<main class="interior-main game-directory-main">
   <div class="container page-stack">
     <header class="page-heading">
-      <p class="eyebrow">01 · Каталог</p>
-      <h1 class="page-title">Найди свой следующий <mark>мод</mark></h1>
-      <p class="page-intro">Проверенные файлы, понятные категории и совместимость по версиям.</p>
+      <p class="eyebrow">Каталог · 50 игр</p>
+      <h1 class="page-title">Выбери свою <mark>игру</mark></h1>
+      <p class="page-intro">Сначала игра — потом проверенные моды, версии и подкатегории в одном удобном списке.</p>
     </header>
 
-    <div class="catalog-layout">
-      <aside class="surface-card catalog-filters">
-        <form action="/catalog" method="GET" class="form-stack">
-          <div class="field">
-            <label for="catalog-q">Поиск</label>
-            <input id="catalog-q" class="field-control" type="search" name="q" value="<%= currentSearch %>" placeholder="Название или описание">
-          </div>
-          <div class="field">
-            <label for="catalog-game">Игра</label>
-            <select id="catalog-game" class="field-control" name="game">
-              <option value="">Все игры</option>
-              <% if (typeof gamesList !== 'undefined' && Array.isArray(gamesList)) { gamesList.forEach(function(game) { %>
-                <option value="<%= game %>" <%= currentGame === game ? 'selected' : '' %>><%= game %></option>
-              <% }); } %>
-            </select>
-          </div>
-          <div class="field">
-            <label for="catalog-category">Категория</label>
-            <select id="catalog-category" class="field-control" name="category">
-              <option value="">Все категории</option>
-              <% if (typeof categories !== 'undefined' && Array.isArray(categories)) { categories.forEach(function(category) { %>
-                <option value="<%= category.slug %>" <%= currentCategory === category.slug ? 'selected' : '' %>><%= category.name %></option>
-              <% }); } %>
-            </select>
-          </div>
-          <div class="field">
-            <label for="catalog-version">Версия игры</label>
-            <input id="catalog-version" class="field-control" type="text" name="version" value="<%= currentVersion %>" placeholder="Например, 1.21.4">
-          </div>
-          <div class="field">
-            <label for="catalog-nsfw">Контент</label>
-            <select id="catalog-nsfw" class="field-control" name="nsfw">
-              <option value="" <%= currentNsfw === '' ? 'selected' : '' %>>Любой</option>
-              <option value="0" <%= currentNsfw === '0' ? 'selected' : '' %>>Только SFW</option>
-              <option value="1" <%= currentNsfw === '1' ? 'selected' : '' %>>Только 18+</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="catalog-sort">Сортировка</label>
-            <select id="catalog-sort" class="field-control" name="sort">
-              <option value="" <%= currentSort === '' ? 'selected' : '' %>>По умолчанию</option>
-              <option value="popular" <%= currentSort === 'popular' ? 'selected' : '' %>>Популярные</option>
-              <option value="downloads" <%= currentSort === 'downloads' ? 'selected' : '' %>>По загрузкам</option>
-              <option value="size" <%= currentSort === 'size' ? 'selected' : '' %>>По размеру</option>
-              <option value="newest" <%= currentSort === 'newest' ? 'selected' : '' %>>Сначала новые</option>
-            </select>
-          </div>
-          <button class="btn btn--hot" type="submit">Применить фильтры</button>
-          <a class="btn btn--outline" href="/catalog">Сбросить</a>
-        </form>
-      </aside>
+    <section class="games-toolbar" aria-label="Поиск и сортировка игр">
+      <form class="games-search-form" action="/catalog" method="GET">
+        <label class="sr-only" for="gameSearch">Искать игры или жанры</label>
+        <input id="gameSearch" class="field-control" type="search" name="q" value="<%= searchValue %>" placeholder="Искать игры или жанры..." autocomplete="off">
+        <input type="hidden" name="genre" value="<%= activeGenre %>">
+        <label class="sort-control" for="gameSort"><span>Сортировка:</span>
+          <select class="field-control" id="gameSort" name="sort">
+            <option value="recommended" <%= activeSort === 'recommended' ? 'selected' : '' %>>Рекомендовано</option>
+            <option value="downloads" <%= activeSort === 'downloads' ? 'selected' : '' %>>По скачиваниям</option>
+            <option value="mods" <%= activeSort === 'mods' ? 'selected' : '' %>>По кол-ву модов</option>
+            <option value="alpha" <%= activeSort === 'alpha' ? 'selected' : '' %>>По алфавиту</option>
+          </select>
+        </label>
+        <button class="btn btn--hot games-search-submit" type="submit">Найти</button>
+      </form>
 
-      <section class="catalog-results" aria-label="Результаты каталога">
-        <div class="results-bar">
-          <p>Найдено: <strong><%= Array.isArray(mods) ? mods.length : 0 %></strong> модов</p>
-        </div>
-        <% if (Array.isArray(mods) && mods.length) { %>
-          <div class="catalog-cards">
-            <% mods.forEach(function(mod) { %>
-              <article class="surface-card catalog-card<%= mod.is_nsfw ? ' catalog-card--nsfw' : '' %>">
-                <a class="catalog-media" href="/mods/<%= mod.id %>" aria-label="Открыть <%= mod.title %>">
-                  <% if (mod.image_url) { %>
-                    <img src="<%= mod.image_url %>" alt="<%= mod.title %>" loading="lazy">
-                  <% } else { %>
-                    <div class="wireframe-placeholder" role="img" aria-label="Изображение мода не загружено">
-                      <b>MOD PREVIEW</b><span>16:9 · HORNYHO</span>
-                    </div>
-                  <% } %>
-                  <span class="media-game"><%= mod.game_title %></span>
-                  <% if (mod.is_nsfw) { %><span class="media-nsfw">18+</span><% } %>
-                </a>
-                <div class="catalog-card-body">
-                  <div class="card-eyebrow"><span><%= mod.cat_name || mod.cat_slug || 'Мод' %></span><span><%= mod.game_version || 'Latest' %></span></div>
-                  <h2><a href="/mods/<%= mod.id %>"><%= mod.title %></a></h2>
-                  <p class="card-description"><%= mod.description %></p>
-                  <div class="card-metrics">
-                    <span>↓ <%= Number(mod.downloads_count || 0).toLocaleString('ru-RU') %></span>
-                    <span><%= mod.file_size_mb || 0 %> МБ</span>
-                  </div>
-                </div>
-                <div class="catalog-card-actions">
-                  <a class="btn btn--outline" href="/mods/<%= mod.id %>">Подробнее</a>
-                  <form action="/modpack/add/<%= mod.id %>" method="POST">
-                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-                    <button class="btn btn--hot" type="submit">＋ В сборку</button>
-                  </form>
-                  <% if (typeof user !== 'undefined' && user) { %>
-                    <form action="/favorites/toggle/<%= mod.id %>" method="POST">
-                      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-                      <button class="btn btn--icon-light" type="submit" aria-label="Добавить <%= mod.title %> в избранное">♡</button>
-                    </form>
-                  <% } else { %>
-                    <a class="btn btn--icon-light" href="/login" aria-label="Войдите, чтобы добавить в избранное">♡</a>
-                  <% } %>
-                </div>
-              </article>
-            <% }); %>
+      <div class="genre-filter" role="group" aria-label="Фильтр по жанру">
+        <a class="genre-chip <%= activeGenre ? '' : 'active' %>" href="/catalog">Все жанры</a>
+        <% genreList.forEach(function(genre) { %>
+          <a class="genre-chip <%= activeGenre === genre ? 'active' : '' %>" href="/catalog?genre=<%= encodeURIComponent(genre) %>&amp;sort=<%= encodeURIComponent(activeSort) %>"><%= genre %></a>
+        <% }); %>
+      </div>
+    </section>
+
+    <p class="game-results-count" aria-live="polite">Игр: <strong data-game-count><%= gameList.length %></strong> из 50</p>
+    <div class="games-grid" data-games-grid>
+      <% gameList.forEach(function(game) { %>
+        <article class="game-directory-card" data-game-card data-search="<%= `${game.name} ${game.genres.join(' ')}` %>" data-genres="<%= JSON.stringify(game.genres) %>">
+          <a class="game-poster" href="/catalog/<%= game.slug %>" aria-label="Открыть моды для <%= game.name %>">
+            <% if (game.is_new) { %><span class="game-new-badge">НОВОЕ</span><% } %>
+            <span class="game-poster-title"><%= game.name %></span>
+            <span class="game-poster-caption">HORNYHO · MODS</span>
+          </a>
+          <div class="game-card-body">
+            <div class="game-card-title-row">
+              <h2><a href="/catalog/<%= game.slug %>"><%= game.name %></a></h2>
+              <button class="game-menu-trigger" type="button" aria-label="Подкатегории игры <%= game.name %>" aria-expanded="false" aria-controls="game-menu-<%= game.id %>">⋮</button>
+            </div>
+            <p class="game-downloads"><%= numberFormat.format(game.downloads_count) %> скачиваний · <%= numberFormat.format(game.mods_count) %> модов</p>
+            <div class="game-genre-list">
+              <% game.genres.forEach(function(genre) { %>
+                <a class="game-genre-pill" href="/catalog?genre=<%= encodeURIComponent(genre) %>"><%= genre %></a>
+              <% }); %>
+            </div>
           </div>
-        <% } else { %>
-          <div class="surface-card empty-state">
-            <p class="eyebrow">Ничего не найдено</p>
-            <h2>Попробуй изменить фильтры</h2>
-            <p>Очисти запрос или выбери другую игру, категорию и версию.</p>
-            <a class="btn btn--hot" href="/catalog">Показать все моды</a>
-          </div>
-        <% } %>
-      </section>
+          <section class="game-subcategory-popover" id="game-menu-<%= game.id %>" hidden aria-label="Подкатегории <%= game.name %>">
+            <h3>Всего модов: <%= numberFormat.format(game.mods_count) %></h3>
+            <ul>
+              <% game.subcategories.forEach(function(subcategory) { %>
+                <li><a href="/catalog/<%= game.slug %>?sub=<%= encodeURIComponent(subcategory.slug) %>"><span><%= subcategory.name %></span><b><%= numberFormat.format(subcategory.mods_count) %></b></a></li>
+              <% }); %>
+            </ul>
+          </section>
+        </article>
+      <% }); %>
     </div>
+    <p class="surface-card empty-state game-empty-state" data-empty-games hidden>
+      <strong>Игр не найдено</strong>
+      <span>Попробуй изменить поиск или выбрать другой жанр.</span>
+    </p>
   </div>
 </main>
 <%- include('partials/footer') %>

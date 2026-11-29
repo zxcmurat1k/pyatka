@@ -1,236 +1,91 @@
-<%- include('partials/header', { pageTitle: 'Игровые моды, сборки и гайды' }) %>
+<%- include('partials/header', { pageTitle: 'Проверенные игровые моды' }) %>
 <%
-    const safeGames = (typeof games !== 'undefined' && Array.isArray(games)) ? games : [];
-    const sourceMods = (typeof popularMods !== 'undefined' && Array.isArray(popularMods)) ? popularMods : [];
-    const featuredCategories = [...new Set(sourceMods.map(mod => mod.cat_name).filter(Boolean))];
+  const sourceMods = typeof popularMods !== 'undefined' && Array.isArray(popularMods) ? popularMods : [];
+  const featuredCategories = [...new Set(sourceMods.map(mod => mod.cat_name).filter(Boolean))];
 %>
-
-  <main>
-    <section class="hero-section" id="top">
-      <div class="hero-bg" aria-hidden="true"><i class="hero-edge"></i><i class="hero-slab"></i><i class="hero-dots"></i></div>
-      <div class="container hero-grid">
-        <div class="hero-head">
-          <p class="status-pill"><span class="status-dot"></span>Бета · v1.0</p>
-          <h1 class="hero-title">Horny<span>Ho</span></h1>
-        </div>
-        <div class="hero-copy">
-          <p class="hero-lead">Проверенные моды для любимых игр, понятные гайды и конструктор сборок — без вирусов, рекламы и лишнего мусора.</p>
-          <div class="hero-actions">
-            <div class="hero-primary-actions">
-              <a href="/catalog" class="btn btn--cream">
-                <span class="btn-icon">↓</span><span>Каталог модов</span>
-              </a>
-              <a href="/modpack" class="btn btn--hot">
-                <span class="btn-icon">＋</span><span>Собрать модпак</span>
-              </a>
-            </div>
-            <div class="hero-social-actions">
-              <a href="/contacts" class="btn btn--icon" aria-label="Telegram">↗</a>
-              <a href="/about" class="btn btn--icon" aria-label="GitHub">GH</a>
-              <a href="/faq" class="btn btn--icon" aria-label="Видео и гайды">▶</a>
-            </div>
-          </div>
-          <p class="hero-meta">Проверенные релизы · SFW / NSFW фильтр · пошаговые установки</p>
-        </div>
-        <div class="hero-stage" id="heroStage" aria-label="Предпросмотр интерфейса HornyHo">
-          <div class="hero-stack">
-            <div class="preview-window win-back-left">
-              <div class="preview-bar"><i></i><i></i><i></i><span>ГАЙДЫ И ВЕРСИИ</span></div>
-              <div class="placeholder-placeholder"><b>PREVIEW 16:10</b><span>MOD GUIDE · HORNYHO</span></div>
-            </div>
-            <div class="preview-window win-main">
-              <div class="preview-bar"><i></i><i></i><i></i><span>HORNYHO · MOD SHOWCASE</span></div>
-              <div class="placeholder-placeholder"><b>PREVIEW 16:9</b><span>MOD SCREENSHOT</span></div>
-            </div>
-            <div class="preview-window win-back-right">
-              <div class="preview-bar"><i></i><i></i><i></i><span>КОНСТРУКТОР СБОРОК</span></div>
-              <div class="placeholder-placeholder"><b>PREVIEW 16:10</b><span>BUILDER UI</span></div>
-            </div>
-          </div>
-          <div class="mascot-slot" aria-label="MASCOT SLOT · PNG/SVG">
-            <span>MASCOT SLOT</span><small>PNG / SVG</small>
-          </div>
-          <div class="hero-bubble">Моды & сборки только.</div>
-        </div>
+<main>
+  <section class="hero-section" id="top">
+    <div class="hero-bg" aria-hidden="true"><i class="hero-edge"></i><i class="hero-slab"></i><i class="hero-dots"></i></div>
+    <div class="container hero-grid">
+      <div class="hero-head">
+        <p class="status-pill"><span class="status-dot"></span>Бета · v1.0</p>
+        <h1 class="hero-title">Horny<span>Ho</span></h1>
       </div>
-    </section>
-
-    <div class="ribbons" aria-hidden="true">
-      <div class="ribbon ribbon--hot"><div class="ribbon-track ribbon-track-a">
-        <% [0, 1].forEach(function(copy) { %><div class="ribbon-group" <%= copy ? 'aria-hidden="true"' : '' %>><span>Deadlock</span><span>Terraria</span><span>Skyrim SE</span><span>Minecraft</span><span>Cyberpunk 2077</span><span>Проверенные моды</span></div><% }); %>
-      </div></div>
-      <div class="ribbon ribbon--cream"><div class="ribbon-track ribbon-track-b">
-        <% [0, 1].forEach(function(copy) { %><div class="ribbon-group" <%= copy ? 'aria-hidden="true"' : '' %>><span>Конструктор сборок</span><span>Без рекламы</span><span>Гайды установки</span><span>SFW / NSFW</span><span>Локальная сборка</span></div><% }); %>
-      </div></div>
+      <div class="hero-copy">
+        <p class="hero-lead">Проверенные моды, удобный каталог и сборщик модпаков — без вирусов, рекламы и лишнего мусора.</p>
+        <div class="hero-actions">
+          <div class="hero-primary-actions">
+            <a href="/catalog" class="btn btn--cream"><span class="btn-icon">↓</span><span>Каталог игр</span></a>
+            <a href="/modpack" class="btn btn--hot"><span class="btn-icon">＋</span><span>Собрать модпак</span></a>
+          </div>
+          <%- include('partials/social_links', { className: 'hero-social-actions', linkClass: 'btn btn--icon' }) %>
+        </div>
+        <p class="hero-meta">Проверенные релизы · SFW / NSFW · понятные инструкции</p>
+      </div>
+      <div class="hero-stage" id="heroStage" aria-label="Предпросмотр интерфейса HornyHo">
+        <div class="hero-stack">
+          <div class="preview-window win-back-left">
+            <div class="preview-bar"><i></i><i></i><i></i><span>КАТАЛОГ ИГР</span></div>
+            <div class="placeholder-placeholder"><b>50 GAMES</b><span>GAME DIRECTORY</span></div>
+          </div>
+          <div class="preview-window win-main">
+            <div class="preview-bar"><i></i><i></i><i></i><span>HORNYHO · MOD SHOWCASE</span></div>
+            <div class="placeholder-placeholder"><b>PREVIEW 16:9</b><span>VERIFIED MODS</span></div>
+          </div>
+          <div class="preview-window win-back-right">
+            <div class="preview-bar"><i></i><i></i><i></i><span>КОНСТРУКТОР СБОРОК</span></div>
+            <div class="placeholder-placeholder"><b>BUILDER UI</b><span>WHITE TEMPLATE</span></div>
+          </div>
+        </div>
+        <div class="mascot-slot" aria-label="MASCOT SLOT · PNG/SVG"><span>MASCOT SLOT</span><small>PNG / SVG</small></div>
+        <div class="hero-bubble">Моды & сборки только.</div>
+      </div>
     </div>
+  </section>
 
-    <section class="section overview-section" id="overview">
-      <div class="container split-grid">
-        <div class="section-copy">
-          <p class="kicker">01 · Обзор</p>
-          <h2>HornyHo за<br><mark>пару кликов</mark></h2>
-          <p class="lead">Каталог модов, фильтр SFW/NSFW, совместимые версии и пошаговая установка в одном интерфейсе.</p>
-          <a href="/catalog" class="text-link">Открыть полный каталог <span>→</span></a>
-        </div>
-        <div class="video-template" role="img" aria-label="Предпросмотр обзора HornyHo">
-          <div class="preview-bar"><i></i><i></i><i></i><span>HORNYHO · ОБЗОР ПЛАТФОРМЫ</span></div>
-          <div class="placeholder-placeholder placeholder-placeholder--wide">
-            <b>PREVIEW 16:9 • HORNYHO</b>
-            <span>ВИДЕО / ОБЗОР · ВСТАВИТЬ POSTER</span>
-            <a href="/about" class="play-button" aria-label="Подробнее о платформе">▶ Подробнее о платформе</a>
-          </div>
-        </div>
+  <div class="ribbons" aria-hidden="true">
+    <div class="ribbon ribbon--hot"><div class="ribbon-track ribbon-track-a">
+      <% [0, 1].forEach(function(copy) { %><div class="ribbon-group" <%= copy ? 'aria-hidden="true"' : '' %>><span>Deadlock</span><span>Terraria</span><span>Skyrim SE</span><span>Minecraft</span><span>Cyberpunk 2077</span><span>Проверенные моды</span></div><% }); %>
+    </div></div>
+    <div class="ribbon ribbon--cream"><div class="ribbon-track ribbon-track-b">
+      <% [0, 1].forEach(function(copy) { %><div class="ribbon-group" <%= copy ? 'aria-hidden="true"' : '' %>><span>Конструктор сборок</span><span>Без рекламы</span><span>Гайды установки</span><span>SFW / NSFW</span><span>Локальная сборка</span></div><% }); %>
+    </div></div>
+  </div>
+
+  <section class="section mods-section" id="mods-showcase">
+    <div class="container">
+      <div class="section-head mods-head">
+        <div><p class="kicker">Витрина</p><h2>Популярные моды</h2></div>
+        <a class="btn btn--outline" href="/catalog">Открыть каталог</a>
       </div>
-    </section>
-
-    <section class="section paper-section" id="inside">
-      <div class="container">
-        <div class="section-head">
-          <div>
-            <p class="kicker kicker--cream">02 · Возможности</p>
-            <h2>Всё для <span class="headline-stroke">моддинга</span></h2>
-          </div>
-          <p class="section-note">Никаких сомнительных файлов и битых ссылок — только структурированный каталог, гайды и сборщик.</p>
-        </div>
-        <div class="bento-grid">
-          <article class="bento-card bento-card--violet bento-span-7">
-            <p class="card-tag">01 · Каталог</p>
-            <h3>Проверенные моды с тегами версий</h3>
-            <p>Фильтр по игре, категории, размеру и совместимости. Ключевая информация видна сразу.</p>
-            <div class="card-placeholder"><b>MOD SCREENSHOT</b><span>16:9 · 640×360</span></div>
-          </article>
-          <article class="bento-card bento-card--hot bento-span-5">
-            <p class="card-tag">02 · Сборщик</p>
-            <h3>Конструктор сборок</h3>
-            <p>Выбирай моды, проверяй конфликты и сохраняй готовый пак в профиле.</p>
-            <div class="card-placeholder card-placeholder--cream"><b>BUILDER UI</b><span>PREVIEW · 4:3</span></div>
-          </article>
-          <article class="bento-card bento-card--cream bento-span-5">
-            <p class="card-tag">03 · Гайды</p>
-            <h3>Установка без догадок</h3>
-            <p>Точный путь для .jar, .vpk, .esp и список необходимых зависимостей.</p>
-            <div class="card-placeholder"><b>GUIDE PREVIEW</b><span>16:10 · 640×400</span></div>
-          </article>
-          <article class="bento-card bento-card--magenta bento-span-7">
-            <p class="card-tag">04 · Безопасность</p>
-            <h3>SFW / NSFW под контролем</h3>
-            <p>Отдельная фильтрация контента и ясные метки до скачивания.</p>
-            <div class="card-placeholder card-placeholder--cream"><b>CONTENT FILTER</b><span>CHECKBOX UI · 16:9</span></div>
-          </article>
-        </div>
+      <div class="filter-tabs" id="modFilterTabs">
+        <button type="button" class="filter-tab active" data-filter="all">Все моды</button>
+        <% featuredCategories.forEach(function(category) { %>
+          <button type="button" class="filter-tab" data-filter="<%= category %>"><%= category %></button>
+        <% }); %>
       </div>
-    </section>
-
-    <section class="section builder-section" id="builder">
-      <div class="container">
-        <div class="section-head builder-head">
-          <div>
-            <p class="kicker">03 · Сборщик</p>
-            <h2>Модпак за <mark>5 шагов</mark></h2>
-          </div>
-          <p class="section-note">Выбери цель, совместимость и модули — интерфейс соберёт короткую пошаговую инструкцию.</p>
-        </div>
-        <div class="builder-switcher" data-builder>
-          <div class="builder-tabs" role="tablist" aria-label="Шаги сборки модпака">
-            <button type="button" class="builder-tab active" role="tab" aria-selected="true" data-step="1"><b>01</b><span>Игра</span></button>
-            <button type="button" class="builder-tab" role="tab" aria-selected="false" data-step="2"><b>02</b><span>Версия</span></button>
-            <button type="button" class="builder-tab" role="tab" aria-selected="false" data-step="3"><b>03</b><span>Моды</span></button>
-            <button type="button" class="builder-tab" role="tab" aria-selected="false" data-step="4"><b>04</b><span>Проверка</span></button>
-            <button type="button" class="builder-tab" role="tab" aria-selected="false" data-step="5"><b>05</b><span>Сборка</span></button>
-          </div>
-          <div class="builder-preview">
-            <div class="builder-window">
-              <div class="preview-bar"><i></i><i></i><i></i><span id="builderTitle">ШАГ 1 · ВЫБОР ИГРЫ</span></div>
-              <div class="builder-screen">
-                <div class="builder-screen-copy">
-                  <p class="card-tag" id="builderKicker">1 / 5</p>
-                  <h3 id="builderName">Выбери игру</h3>
-                  <p id="builderText">Minecraft, Skyrim SE, Terraria, Cyberpunk 2077 или Deadlock — сборщик сразу покажет доступные версии.</p>
-                </div>
-                <div class="placeholder-placeholder builder-placeholder">
-                  <b id="builderPreviewLabel">GAME SELECTOR</b>
-                  <span>BUILDER UI · WHITE TEMPLATE</span>
-                </div>
-              </div>
-              <a href="/modpack" class="text-link builder-link">Открыть настоящий сборщик <span>→</span></a>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="section mods-section" id="mods-showcase">
-      <div class="container">
-        <div class="section-head mods-head">
-          <div>
-            <p class="kicker">04 · Витрина</p>
-            <h2>Популярные моды</h2>
-          </div>
-          <a href="/catalog" class="btn btn--cream">Весь каталог →</a>
-        </div>
-        <div class="filter-tabs" id="modFilterTabs">
-          <button type="button" class="filter-tab active" data-filter="all">Все моды</button>
-          <% featuredCategories.forEach(function(category) { %>
-            <button type="button" class="filter-tab" data-filter="<%= category %>"><%= category %></button>
-          <% }); %>
-        </div>
-        <div class="mod-grid" id="modsShowcaseGrid">
-          <% sourceMods.slice(0, 6).forEach(function(mod) { %>
-            <a href="/mods/<%= mod.id %>" class="mod-card" data-category="<%= mod.cat_name || '' %>">
-              <div class="mod-placeholder">
-                <div class="mod-placeholder-top"><b>MOD SCREENSHOT</b><span>16:9</span></div>
-                <div class="mod-placeholder-grid"></div>
-              </div>
-              <div class="mod-card-body">
-                <p class="mod-meta"><span><%= mod.game_title %></span><b><%= mod.cat_name || 'Мод' %></b></p>
-                <h3><%= mod.title %></h3>
-                <div class="mod-stats"><span>↓ <%= Number(mod.downloads_count || 0).toLocaleString('ru-RU') %></span><span><%= mod.file_size_mb || 0 %> МБ</span></div>
-              </div>
+      <div class="mod-grid" id="modsShowcaseGrid">
+        <% sourceMods.slice(0, 6).forEach(function(mod) { %>
+          <article class="mod-card" data-category="<%= mod.cat_name || '' %>">
+            <a href="/mods/<%= mod.id %>" class="mod-placeholder" aria-label="Открыть мод «<%= mod.title %>»">
+              <span class="mod-placeholder-top"><b>MOD SCREENSHOT</b><span>16:9</span></span>
+              <span class="mod-placeholder-grid"></span>
             </a>
-          <% }); %>
-          <% if (!sourceMods.length) { %>
-            <p class="empty-showcase">Пока нет опубликованных модов. Загляни в каталог позже.</p>
-          <% } %>
-        </div>
-        <% if (safeGames.length) { %>
-          <div class="games-marquee" aria-label="Игры в каталоге">
-            <div class="games-marquee-track">
-              <% [0, 1].forEach(function(copy) { %>
-                <div class="games-marquee-group" <%= copy ? 'aria-hidden="true"' : '' %>>
-                  <% safeGames.forEach(function(game) { %>
-                    <a class="games-marquee-item" href="/catalog?game=<%= encodeURIComponent(game.game_title) %>" <%= copy ? 'tabindex="-1"' : '' %>>
-                      <b><%= game.game_title %></b><span><%= game.mods_count %> модов</span>
-                    </a>
-                  <% }); %>
-                </div>
-              <% }); %>
+            <div class="mod-card-body">
+              <p class="mod-meta">
+                <% if (mod.game_slug) { %><a href="/catalog/<%= mod.game_slug %>"><%= mod.game_title %></a><% } else { %><span><%= mod.game_title %></span><% } %>
+                <b><%= mod.cat_name || 'Мод' %></b>
+              </p>
+              <h3><a href="/mods/<%= mod.id %>"><%= mod.title %></a></h3>
+              <div class="mod-stats"><span>↓ <%= Number(mod.downloads_count || 0).toLocaleString('ru-RU') %></span><span><%= mod.file_size_mb || 0 %> МБ</span></div>
             </div>
-          </div>
+          </article>
+        <% }); %>
+        <% if (!sourceMods.length) { %>
+          <p class="empty-showcase">Пока нет опубликованных модов. Загляни в каталог позже.</p>
         <% } %>
-        <div class="game-grid">
-          <% safeGames.forEach(function(game) { %>
-            <a href="/catalog?game=<%= encodeURIComponent(game.game_title) %>" class="game-card">
-              <b><%= game.game_title %></b>
-              <span><%= game.mods_count %> модов</span>
-            </a>
-          <% }); %>
-        </div>
       </div>
-    </section>
-
-    <section class="section final-section" id="release">
-      <div class="container final-grid">
-        <div>
-          <p class="kicker kicker--hot">05 · Бета · v1.0</p>
-          <h2>Собери свой<br><mark>идеальный модпак</mark></h2>
-          <p class="lead final-lead">Начни с проверенного каталога и собери совместимый набор за несколько шагов.</p>
-        </div>
-        <div class="final-actions">
-          <a href="/catalog" class="btn btn--cream">Перейти в каталог</a>
-          <a href="/modpack" class="btn btn--hot">Открыть сборщик</a>
-        </div>
-      </div>
-    </section>
-  </main>
-
+    </div>
+  </section>
+</main>
 <%- include('partials/footer') %>

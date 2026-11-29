@@ -2,6 +2,14 @@
 <%
   const cartItems = Array.isArray(cartMods) ? cartMods : [];
   const totalSize = cartItems.reduce(function(total, item) { return total + (Number(item.file_size_mb) || 0); }, 0);
+  const modWord = function(count) {
+    const lastTwo = count % 100;
+    if (lastTwo >= 11 && lastTwo <= 14) return 'модов';
+    const last = count % 10;
+    if (last === 1) return 'мод';
+    if (last >= 2 && last <= 4) return 'мода';
+    return 'модов';
+  };
 %>
 <main class="interior-main">
   <div class="container page-stack">
@@ -11,9 +19,43 @@
       <p class="page-intro">Собери совместимый набор модов и сохрани параметры установки.</p>
     </header>
 
+    <section class="builder-guide" aria-labelledby="builder-guide-title">
+      <header class="builder-guide-heading">
+        <p class="eyebrow">Пять шагов · без лишнего</p>
+        <h2 id="builder-guide-title">Как собрать модпак</h2>
+        <p>Пройди короткий маршрут от выбора игры до сохранённой сборки.</p>
+      </header>
+      <div class="builder-switcher">
+        <div class="builder-tabs" role="tablist" aria-label="Шаги сборки модпака">
+          <button type="button" class="builder-tab active" id="builder-tab-1" role="tab" aria-selected="true" aria-controls="builder-preview-panel" data-step="1"><b>01</b><span>Игра</span></button>
+          <button type="button" class="builder-tab" id="builder-tab-2" role="tab" aria-selected="false" aria-controls="builder-preview-panel" data-step="2"><b>02</b><span>Версия</span></button>
+          <button type="button" class="builder-tab" id="builder-tab-3" role="tab" aria-selected="false" aria-controls="builder-preview-panel" data-step="3"><b>03</b><span>Моды</span></button>
+          <button type="button" class="builder-tab" id="builder-tab-4" role="tab" aria-selected="false" aria-controls="builder-preview-panel" data-step="4"><b>04</b><span>Установка</span></button>
+          <button type="button" class="builder-tab" id="builder-tab-5" role="tab" aria-selected="false" aria-controls="builder-preview-panel" data-step="5"><b>05</b><span>Сохранение</span></button>
+        </div>
+        <div class="builder-preview" id="builder-preview-panel" role="tabpanel" aria-labelledby="builder-tab-1">
+          <div class="builder-window">
+            <div class="preview-bar"><i></i><i></i><i></i><span id="builderTitle">ШАГ 1 · ВЫБОР ИГРЫ</span></div>
+            <div class="builder-screen">
+              <div class="builder-screen-copy">
+                <p class="kicker" id="builderKicker">1 / 5</p>
+                <h3 id="builderName">Выбери игру</h3>
+                <p id="builderText">Найди игру в каталоге и открой её список модов.</p>
+                <a class="btn btn--hot" href="/catalog">Открыть каталог</a>
+              </div>
+              <div class="builder-placeholder" aria-label="Белый шаблон предпросмотра">
+                <span class="builder-placeholder-label" id="builderPreviewLabel">GAME DIRECTORY</span>
+                <span class="builder-placeholder-ratio">BUILDER UI · 16:9</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <% if (cartItems.length) { %>
       <section class="builder-summary">
-        <div><p class="eyebrow">В корзине</p><strong><%= cartItems.length %> модов</strong></div>
+        <div><p class="eyebrow">В корзине</p><strong><%= cartItems.length %> <%= modWord(cartItems.length) %></strong></div>
         <div><p class="eyebrow">Общий размер</p><strong><%= totalSize.toFixed(1) %> МБ</strong></div>
         <a class="btn btn--outline" href="/catalog">＋ Добавить ещё</a>
       </section>

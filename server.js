@@ -106,36 +106,190 @@ const upload = multer({
 });
 
 // --- PUBLIC ROUTES ---
+const GAME_TITLE_ALIASES = {
+    'skyrim-se': ['The Elder Scrolls V: Skyrim SE']
+};
+const GAME_CATALOG_SELECT = `
+    SELECT games.*,
+           COUNT(mods.id) AS mods_count,
+           COALESCE(SUM(mods.downloads_count), 0) AS total_downloads
+    FROM games
+    LEFT JOIN mods ON mods.is_available = 1 AND (
+        mods.game_title = games.name
+        OR (games.slug = 'skyrim-se' AND mods.game_title = 'The Elder Scrolls V: Skyrim SE')
+    )
+`;
+const parseGameGenres = (game) => ({ ...game, genres: JSON.parse(game.genres || '[]') });
+const getGameTitles = (game) => [game.name, ...(GAME_TITLE_ALIASES[game.slug] || [])];
+
 app.get('/', (req, res) => {
-    const games = db.prepare(`
-        SELECT game_title, COUNT(*) as mods_count, SUM(downloads_count) as total_downloads 
-        FROM mods WHERE is_available = 1 
-        GROUP BY game_title 
-        ORDER BY total_downloads DESC
+    const popularMods = db.prepare(`
+        SELECT mods.*, categories.name AS cat_name, games.slug AS game_slug
+        FROM mods
+        LEFT JOIN categories ON mods.category_id = categories.id
+        LEFT JOIN games ON games.name = mods.game_title
+            OR (games.slug = 'skyrim-se' AND mods.game_title = 'The Elder Scrolls V: Skyrim SE')
+        WHERE mods.is_available = 1 AND mods.is_nsfw = 0
+        ORDER BY mods.downloads_count DESC
+        LIMIT 6
     `).all();
-    const popularMods = db.prepare(`SELECT mods.*, categories.name AS cat_name FROM mods LEFT JOIN categories ON mods.category_id = categories.id WHERE is_available = 1 AND is_nsfw = 0 ORDER BY downloads_count DESC LIMIT 6`).all();
-    res.render('index', { games, popularMods });
+    res.render('index', { popularMods });
 });
 
 app.get('/catalog', (req, res) => {
-    let query = `SELECT mods.*, categories.name as cat_name, categories.slug as cat_slug FROM mods LEFT JOIN categories ON mods.category_id = categories.id WHERE is_available = 1`;
-    const params = [];
+    if (typeof req.query.game === 'string' && req.query.game.trim()) {
+        const requestedName = req.query.game.trim();
+        const canonicalName = requestedName.toLowerCase() === 'the elder scrolls v: skyrim se'
+            ? 'Skyrim SE'
+            : requestedName;
+        const game = db.prepare('SELECT slug FROM games WHERE LOWER(name) = LOWER(?)').get(canonicalName);
+        if (!game) return res.status(404).render('error', { msg: '404 - Игра не найдена' });
 
-    if (req.query.q) { query += ` AND (mods.title LIKE ? OR mods.description LIKE ?)`; params.push(`%${req.query.q}%`, `%${req.query.q}%`); }
-    if (req.query.game) { query += ` AND mods.game_title = ?`; params.push(req.query.game); }
-    if (req.query.category) { query += ` AND categories.slug = ?`; params.push(req.query.category); }
-    if (req.query.version) { query += ` AND mods.game_version = ?`; params.push(req.query.version); }
-    if (req.query.nsfw === '1') { query += ` AND mods.is_nsfw = 1`; }
-    else if (req.query.nsfw === '0') { query += ` AND mods.is_nsfw = 0`; }
+        const queryParams = new URLSearchParams();
+        for (const key of ['q', 'sub', 'category', 'version', 'nsfw', 'sort']) {
+            if (typeof req.query[key] === 'string' && req.query[key]) {
+                queryParams.set(key, req.query[key]);
+            }
+        }
+        const suffix = queryParams.toString();
+        return res.redirect(`/catalog/${game.slug}${suffix ? `?${suffix}` : ''}`);
+    }
 
-    const sortMap = { 'popular': 'downloads_count DESC', 'downloads': 'downloads_count DESC', 'size': 'file_size_mb ASC', 'newest': 'created_at DESC' };
-    query += ` ORDER BY ${sortMap[req.query.sort] || 'downloads_count DESC'}`;
+    const orderBy = {
+        recommended: 'mods_count DESC, total_downloads DESC, games.is_new DESC, games.name COLLATE NOCASE ASC',
+        downloads: 'total_downloads DESC, games.name COLLATE NOCASE ASC',
+        mods: 'mods_count DESC, total_downloads DESC, games.name COLLATE NOCASE ASC',
+        alpha: 'games.name COLLATE NOCASE ASC'
+    };
+    const sort = typeof req.query.sort === 'string' && orderBy[req.query.sort] ? req.query.sort : 'recommended';
+    const games = db.prepare(`
+        ${GAME_CATALOG_SELECT}
+        GROUP BY games.id
+        ORDER BY ${orderBy[sort]}
+        LIMIT 50
+    `).all().map(game => ({
+        ...parseGameGenres(game),
+        downloads_count: game.total_downloads
+    }));
+    const subcategoryRows = db.prepare(`
+        SELECT subcategories.game_id, subcategories.slug, subcategories.name, subcategories.sort_order,
+               COUNT(mods.id) AS mods_count
+        FROM game_subcategories AS subcategories
+        JOIN games ON games.id = subcategories.game_id
+        LEFT JOIN mods ON mods.is_available = 1 AND (
+            mods.game_title = games.name
+            OR (games.slug = 'skyrim-se' AND mods.game_title = 'The Elder Scrolls V: Skyrim SE')
+        ) AND (subcategories.slug = 'all' OR COALESCE(mods.subcategory_slug, 'all') = subcategories.slug)
+        GROUP BY subcategories.id
+        ORDER BY subcategories.sort_order, subcategories.name COLLATE NOCASE
+    `).all();
+    const subcategoriesByGame = new Map();
+    for (const subcategory of subcategoryRows) {
+        const gameSubcategories = subcategoriesByGame.get(subcategory.game_id) || [];
+        gameSubcategories.push(subcategory);
+        subcategoriesByGame.set(subcategory.game_id, gameSubcategories);
+    }
+    for (const game of games) {
+        game.subcategories = subcategoriesByGame.get(game.id) || [];
+    }
+    const genres = [...new Set(games.flatMap(game => game.genres))].sort((a, b) => a.localeCompare(b, 'ru'));
+    const search = typeof req.query.q === 'string' ? req.query.q.trim().toLocaleLowerCase('ru') : '';
+    const selectedGenre = typeof req.query.genre === 'string' ? req.query.genre : '';
+    const filteredGames = games.filter(game => {
+        const matchesSearch = !search || `${game.name} ${game.genres.join(' ')}`.toLocaleLowerCase('ru').includes(search);
+        return matchesSearch && (!selectedGenre || game.genres.includes(selectedGenre));
+    });
 
-    const mods = db.prepare(query).all(...params);
-    const gamesList = db.prepare(`SELECT DISTINCT game_title FROM mods`).all().map(r => r.game_title);
-    res.render('catalog', { mods, gamesList, query: req.query });
+    res.render('catalog', { games: filteredGames, genres, query: req.query, selectedGenre, sort });
 });
 
+app.get('/catalog/:gameSlug', (req, res) => {
+    const gameRow = db.prepare(`
+        ${GAME_CATALOG_SELECT}
+        WHERE games.slug = ?
+        GROUP BY games.id
+    `).get(req.params.gameSlug);
+    if (!gameRow) return res.status(404).render('error', { msg: '404 - Игра не найдена' });
+
+    const game = {
+        ...parseGameGenres(gameRow),
+        downloads_count: gameRow.total_downloads
+    };
+    const gameTitles = getGameTitles(game);
+    const placeholders = gameTitles.map(() => '?').join(', ');
+    const subcategories = db.prepare(`
+        SELECT subcategories.id, subcategories.slug, subcategories.name, subcategories.sort_order,
+               COUNT(mods.id) AS mods_count
+        FROM game_subcategories AS subcategories
+        LEFT JOIN mods ON mods.is_available = 1
+            AND mods.game_title IN (${placeholders})
+            AND (subcategories.slug = 'all' OR COALESCE(mods.subcategory_slug, 'all') = subcategories.slug)
+        WHERE subcategories.game_id = ?
+        GROUP BY subcategories.id
+        ORDER BY subcategories.sort_order, subcategories.name COLLATE NOCASE
+    `).all(...gameTitles, game.id);
+    const requestedSubcategory = typeof req.query.sub === 'string' ? req.query.sub : 'all';
+    const selectedSubcategory = subcategories.some(item => item.slug === requestedSubcategory)
+        ? requestedSubcategory
+        : 'all';
+    const conditions = [
+        `mods.is_available = 1`,
+        `mods.game_title IN (${placeholders})`
+    ];
+    const params = [...gameTitles];
+
+    if (selectedSubcategory !== 'all') {
+        conditions.push(`COALESCE(mods.subcategory_slug, 'all') = ?`);
+        params.push(selectedSubcategory);
+    }
+    if (typeof req.query.q === 'string' && req.query.q.trim()) {
+        conditions.push(`(mods.title LIKE ? OR mods.description LIKE ?)`);
+        params.push(`%${req.query.q.trim()}%`, `%${req.query.q.trim()}%`);
+    }
+    if (typeof req.query.category === 'string' && req.query.category) {
+        conditions.push(`categories.slug = ?`);
+        params.push(req.query.category);
+    }
+    if (typeof req.query.version === 'string' && req.query.version) {
+        conditions.push(`mods.game_version = ?`);
+        params.push(req.query.version);
+    }
+    if (req.query.nsfw === '0' || req.query.nsfw === '1') {
+        conditions.push(`mods.is_nsfw = ?`);
+        params.push(Number(req.query.nsfw));
+    }
+
+    const modOrderBy = {
+        recommended: 'mods.downloads_count DESC, mods.created_at DESC',
+        downloads: 'mods.downloads_count DESC, mods.created_at DESC',
+        newest: 'mods.created_at DESC',
+        size: 'mods.file_size_mb ASC, mods.title COLLATE NOCASE ASC',
+        alpha: 'mods.title COLLATE NOCASE ASC'
+    };
+    const sort = typeof req.query.sort === 'string' && modOrderBy[req.query.sort]
+        ? req.query.sort
+        : 'recommended';
+    const mods = db.prepare(`
+        SELECT mods.*, categories.name AS cat_name, categories.slug AS cat_slug,
+               subcategories.name AS subcategory_name
+        FROM mods
+        LEFT JOIN categories ON mods.category_id = categories.id
+        LEFT JOIN game_subcategories AS subcategories
+            ON subcategories.game_id = ? AND subcategories.slug = COALESCE(mods.subcategory_slug, 'all')
+        WHERE ${conditions.join(' AND ')}
+        ORDER BY ${modOrderBy[sort]}
+    `).all(game.id, ...params);
+
+    res.render('game_mods', {
+        game,
+        mods,
+        subcategories,
+        selectedSubcategory,
+        categories: res.locals.categories,
+        query: req.query,
+        sort
+    });
+});
 app.get('/mods/:id', (req, res) => {
     const mod = db.prepare(`SELECT mods.*, categories.name as cat_name, categories.slug as cat_slug FROM mods LEFT JOIN categories ON mods.category_id = categories.id WHERE mods.id = ?`).get(req.params.id);
     if (!mod) return res.status(404).render('error', { msg: 'Mod not found' });

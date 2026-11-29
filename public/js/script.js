@@ -37,28 +37,46 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   const builderSteps = [
-    { title: 'Выбери игру', kicker: '1 / 5', text: 'Minecraft, Skyrim SE, Terraria, Cyberpunk 2077 или Deadlock — сборщик сразу покажет доступные версии.', bar: 'ШАГ 1 · ВЫБОР ИГРЫ', preview: 'GAME SELECTOR' },
-    { title: 'Укажи версию', kicker: '2 / 5', text: 'Выбери лаунчер и версию игры, чтобы исключить несовместимые сборки модов.', bar: 'ШАГ 2 · ВЕРСИЯ ИГРЫ', preview: 'VERSION PICKER' },
-    { title: 'Подобери моды', kicker: '3 / 5', text: 'Добавляй моды по категориям и включай только нужный SFW или NSFW контент.', bar: 'ШАГ 3 · КАТАЛОГ МОДОВ', preview: 'MOD CHECKLIST' },
-    { title: 'Проверь совместимость', kicker: '4 / 5', text: 'Сборщик проверит зависимости, порядок загрузки и конфликтующие списки файлов.', bar: 'ШАГ 4 · ПРОВЕРКА ПАКА', preview: 'CONFLICT CHECK' },
-    { title: 'Сохрани модпак', kicker: '5 / 5', text: 'Получай краткую инструкцию установки и сохраняй готовую сборку в профиль.', bar: 'ШАГ 5 · ГОТОВАЯ СБОРКА', preview: 'BUILD EXPORT' }
+    { title: 'Выбери игру', kicker: '1 / 5', text: 'Найди нужную игру в каталоге и открой её список доступных модов.', bar: 'ШАГ 1 · ВЫБОР ИГРЫ', preview: 'GAME DIRECTORY' },
+    { title: 'Сверь версию', kicker: '2 / 5', text: 'Проверь версию игры и совместимость каждого выбранного релиза перед установкой.', bar: 'ШАГ 2 · ВЕРСИЯ ИГРЫ', preview: 'VERSION CHECK' },
+    { title: 'Подбери моды', kicker: '3 / 5', text: 'Добавляй подходящие моды в сборку. Используй категории и SFW / NSFW фильтр.', bar: 'ШАГ 3 · ВЫБОР МОДОВ', preview: 'MOD CHECKLIST' },
+    { title: 'Изучи установку', kicker: '4 / 5', text: 'Открой страницу каждого мода и сверь зависимости, порядок загрузки и инструкцию.', bar: 'ШАГ 4 · ИНСТРУКЦИИ', preview: 'INSTALL NOTES' },
+    { title: 'Сохрани модпак', kicker: '5 / 5', text: 'Укажи версию и способ установки, затем войди в аккаунт, чтобы сохранить сборку.', bar: 'ШАГ 5 · ГОТОВАЯ СБОРКА', preview: 'BUILD EXPORT' }
   ];
 
-  document.querySelectorAll('.builder-tab').forEach((tab) => {
-    tab.addEventListener('click', () => {
-      document.querySelectorAll('.builder-tab').forEach((item) => {
-        item.classList.remove('active');
-        item.setAttribute('aria-selected', 'false');
-      });
-      tab.classList.add('active');
-      tab.setAttribute('aria-selected', 'true');
-      const step = builderSteps[Number(tab.dataset.step || 1) - 1];
-      if (!step) return;
-      document.getElementById('builderTitle').textContent = step.bar;
-      document.getElementById('builderKicker').textContent = step.kicker;
-      document.getElementById('builderName').textContent = step.title;
-      document.getElementById('builderText').textContent = step.text;
-      document.getElementById('builderPreviewLabel').textContent = step.preview;
+  const builderTabs = Array.from(document.querySelectorAll('.builder-tab'));
+  const updateBuilderStep = (tab) => {
+    builderTabs.forEach((item) => {
+      const active = item === tab;
+      item.classList.toggle('active', active);
+      item.setAttribute('aria-selected', String(active));
+    });
+    const step = builderSteps[Number(tab.dataset.step || 1) - 1];
+    const title = document.getElementById('builderTitle');
+    const kicker = document.getElementById('builderKicker');
+    const name = document.getElementById('builderName');
+    const text = document.getElementById('builderText');
+    const previewLabel = document.getElementById('builderPreviewLabel');
+    const previewPanel = document.getElementById('builder-preview-panel');
+    if (!step || !title || !kicker || !name || !text || !previewLabel || !previewPanel) return;
+    title.textContent = step.bar;
+    kicker.textContent = step.kicker;
+    name.textContent = step.title;
+    text.textContent = step.text;
+    previewLabel.textContent = step.preview;
+    previewPanel.setAttribute('aria-labelledby', tab.id);
+  };
+
+  builderTabs.forEach((tab, index) => {
+    tab.addEventListener('click', () => updateBuilderStep(tab));
+    tab.addEventListener('keydown', (event) => {
+      if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+      event.preventDefault();
+      const nextIndex = event.key === 'Home' ? 0
+        : event.key === 'End' ? builderTabs.length - 1
+          : (index + (event.key === 'ArrowRight' ? 1 : -1) + builderTabs.length) % builderTabs.length;
+      builderTabs[nextIndex]?.focus();
+      if (builderTabs[nextIndex]) updateBuilderStep(builderTabs[nextIndex]);
     });
   });
 
@@ -86,6 +104,60 @@ document.addEventListener('DOMContentLoaded', () => {
       heroStage.style.setProperty('--py', py.toFixed(2));
     });
   }
+
+  const gameSearch = document.getElementById('gameSearch');
+  const gameCards = Array.from(document.querySelectorAll('[data-game-card]'));
+  const gameCount = document.querySelector('[data-game-count]');
+  const emptyGames = document.querySelector('[data-empty-games]');
+  if (gameSearch && gameCards.length) {
+    const filterGames = () => {
+      const search = gameSearch.value.trim().toLocaleLowerCase('ru');
+      let visibleCount = 0;
+      gameCards.forEach((card) => {
+        const content = (card.dataset.search || '').toLocaleLowerCase('ru');
+        const visible = !search || content.includes(search);
+        card.hidden = !visible;
+        if (visible) visibleCount += 1;
+      });
+      if (gameCount) gameCount.textContent = String(visibleCount);
+      if (emptyGames) emptyGames.hidden = visibleCount !== 0;
+    };
+    gameSearch.addEventListener('input', filterGames);
+    filterGames();
+  }
+
+  const gameMenuTriggers = Array.from(document.querySelectorAll('.game-menu-trigger'));
+  const closeGameMenus = () => {
+    gameMenuTriggers.forEach((trigger) => {
+      const menu = document.getElementById(trigger.getAttribute('aria-controls'));
+      trigger.setAttribute('aria-expanded', 'false');
+      if (menu) menu.hidden = true;
+      trigger.closest('.game-directory-card')?.classList.remove('is-menu-open');
+    });
+  };
+  gameMenuTriggers.forEach((trigger) => {
+    trigger.addEventListener('click', () => {
+      const menu = document.getElementById(trigger.getAttribute('aria-controls'));
+      if (!menu) return;
+      const shouldOpen = trigger.getAttribute('aria-expanded') !== 'true';
+      closeGameMenus();
+      if (shouldOpen) {
+        menu.hidden = false;
+        trigger.setAttribute('aria-expanded', 'true');
+        trigger.closest('.game-directory-card')?.classList.add('is-menu-open');
+      }
+    });
+  });
+  document.addEventListener('click', (event) => {
+    if (!(event.target instanceof Element) || !event.target.closest('.game-directory-card')) closeGameMenus();
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') closeGameMenus();
+  });
+
+  document.querySelectorAll('[data-placeholder="true"]').forEach((link) => {
+    link.addEventListener('click', (event) => event.preventDefault());
+  });
 
   const backToTop = document.getElementById('backToTop');
   if (backToTop) backToTop.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));

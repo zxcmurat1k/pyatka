@@ -6,9 +6,9 @@
       </div>
       <div>
         <h3>Разделы</h3>
-        <a href="/catalog">Каталог модов</a>
-        <a href="/modpack">Конструктор сборок</a>
-        <a href="/profile">Личный кабинет</a>
+        <a href="/catalog">Каталог игр</a>
+        <a href="/modpack">Сборщик модпаков</a>
+        <a href="/contacts">Предложить игру</a>
       </div>
       <div>
         <h3>Информация</h3>
@@ -18,8 +18,9 @@
       </div>
       <div>
         <h3>Сообщество</h3>
-        <a href="/contacts">Связаться / Discord</a>
         <a href="/login">Вход и регистрация</a>
+        <%- include('social_links', { className: 'footer-social-links', linkClass: '' }) %>
+        <p class="footer-social-note">Discord и Telegram скоро появятся</p>
       </div>
     </div>
     <div class="container footer-bottom">
@@ -28,6 +29,6 @@
     </div>
   </footer>
 </div>
-<script src="/js/script.js?v=8"></script>
+<script src="/js/script.js?v=9"></script>
 </body>
 </html>

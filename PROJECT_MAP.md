@@ -5,35 +5,37 @@
 ## Стек и структура
 - Node.js + Express 4 + EJS 7 + better-sqlite3.
 - `server.js`: порт 3000, Helmet, express-session, rate-limit, CSRF, multer, auth, OTP и все HTTP-маршруты.
-- `db/database.js`: открывает `db/modforge.db`, применяет `db/schema.sql`, добавляет недостающий `mods.is_nsfw` через `ALTER TABLE`, создаёт `email_codes` через `CREATE TABLE IF NOT EXISTS`, гарантирует админа.
+- `db/database.js`: открывает `db/modforge.db`, применяет `db/schema.sql`, добавляет недостающие поля `mods.is_nsfw` и `mods.subcategory_slug` через `ALTER TABLE`, создаёт `email_codes`, `games` и `game_subcategories` через `CREATE TABLE IF NOT EXISTS`, заполняет каталог 50 играми и гарантирует админа.
 - `utils/mailer.js`: Nodemailer; skeleton/fallback/smtp режимы для OTP-писем.
 - Статика только в `public/`: `public/css/style.css`, `public/js/script.js`, `public/images/`, `public/uploads/`. Legacy-папка `assets/` удалена; не добавлять ссылки на неё и не восстанавливать её.
 
 ## Views
 - `index.ejs`, `catalog.ejs`, `mod_details.ejs`, `modpack_builder.ejs`
 - `login.ejs`, `register.ejs`, `forgot_password.ejs`, `profile.ejs`
-- `contacts.ejs`, `generic.ejs`, `error.ejs`
-- `admin/dashboard.ejs`, `partials/header.ejs`, `partials/footer.ejs`
+- `contacts.ejs`, `generic.ejs`, `error.ejs`, `game_mods.ejs`
+- `admin/dashboard.ejs`, `partials/header.ejs`, `partials/footer.ejs`, `partials/social_links.ejs`
 
-Общий navbar/footer вынесены в `views/partials/header.ejs` и `views/partials/footer.ejs`; домашняя страница и все остальные шаблоны подключают эти partials.
+Общий navbar/footer вынесены в `views/partials/header.ejs` и `views/partials/footer.ejs`; ссылки на сообщества вынесены в `views/partials/social_links.ejs`. Домашняя страница и все остальные шаблоны подключают shared partials.
 
 ## SQLite таблицы (`db/modforge.db`)
-Всего: 9 (`schema.sql` + runtime `email_codes`).
+Всего: 11 (`schema.sql` + runtime `email_codes`, `games`, `game_subcategories`).
 - `users`: аккаунты, хеши, роли, блокировки.
 - `categories`: категории модов (`slug`, описание).
-- `mods`: карточки модов и NSFW-флаг.
+- `mods`: карточки модов, NSFW-флаг и slug подкатегории.
 - `modpacks`: сохранённые сборки пользователя.
 - `modpack_items`: элементы сборки с порядком и размером на момент сохранения.
 - `reviews`: отзывы с премодерацией.
 - `feedback`: обращения из формы контактов.
 - `favorites`: избранное пользователя по паре `user_id/mod_id`.
 - `email_codes`: OTP-регистрация/сброс, payload, попытки и сроки жизни.
+- `games`: каталог игр, slug, жанры, счётчик скачиваний и отметка новинки; базовый каталог содержит 50 записей.
+- `game_subcategories`: подкатегории игр со счётчиками модов, вычисляемыми при запросе.
 
 База содержит 20 исходных модов. Схемные изменения допускаются только с `.bak`, через `ALTER TABLE` или `CREATE TABLE IF NOT EXISTS`.
 
 ## Ключевые маршруты (`server.js`)
-Всего HTTP-endpoints: 31.
-- Публичные: `GET /`, `GET /catalog`, `GET /mods/:id`, `GET /about|/faq|/privacy`.
+Всего HTTP-endpoints: 32.
+- Публичные: `GET /`, `GET /catalog`, `GET /catalog/:gameSlug`, `GET /mods/:id`, `GET /about|/faq|/privacy`.
 - Отзывы и избранное: `POST /mods/:id/reviews`, `POST /favorites/toggle/:id`.
 - Контакты: `GET/POST /contacts`.
 - Auth: `GET/POST /login`, `GET/POST /register`, `POST /register/verify`, `GET/POST /forgot-password`, `POST /forgot-password/verify`, `GET /logout`.
@@ -43,9 +45,10 @@
 - Неизвестные URL и ошибки рендерят `error.ejs`.
 
 ## Каталог
-- Фильтры: `q`, `game`, `category`, `version`, `nsfw=0|1`.
-- Сортировка: `popular`, `downloads`, `size`, `newest`.
-- Данные: моды с названием категории, список игр и связанные моды по той же игре.
+- `GET /catalog`: поиск `q`, фильтры по жанру, сортировка игр (`recommended`, `downloads`, `mods`, `alpha`) и обратная совместимость со старым `?game=...` через redirect.
+- `GET /catalog/:gameSlug`: фильтры модов `q`, `sub`, `category`, `version`, `nsfw=0|1`; сортировки `recommended`, `downloads`, `newest`, `size`, `alpha`.
+- Старое имя `The Elder Scrolls V: Skyrim SE` связывается с каталоговой игрой `Skyrim SE`.
+- Каталог использует `games` и `game_subcategories`; карточки каталога игр используют белые типографские постеры вместо игровых изображений.
 
 ## Res.locals
 Глобально доступны:
@@ -65,9 +68,10 @@
 - Скелет e-mail доставки до настройки SMTP через `.env`.
 
 ## Frontend redesign
-- `views/index.ejs`: neobrutalist homepage with hero previews, mascot placeholder, crossed marquee ribbons, game strip and content sections.
-- `views/partials/header.ejs` / `views/partials/footer.ejs`: shared responsive navigation, auth/cart state, registration-closed indicator and footer.
-- `views/catalog.ejs`: search, game/category/version/NSFW filters, sorting, mod cards and favorite/build actions.
+- `views/index.ejs`: компактная главная с hero, placeholder-превью, скрещёнными marquee-лентами и витриной популярных модов.
+- `views/partials/header.ejs` / `views/partials/footer.ejs` / `views/partials/social_links.ejs`: общая адаптивная навигация, auth/cart state, закрытая регистрация, footer и SVG-ссылки сообщества.
+- `views/catalog.ejs`: каталог игр с поиском, фильтром жанров, сортировкой, карточками и меню подкатегорий.
+- `views/game_mods.ejs`: моды выбранной игры, подкатегории, фильтры и действия добавления в сборку/избранное без превью изображений.
 - `views/mod_details.ejs`: mod metadata, installation steps, related mods, favorites and reviews.
 - `views/modpack_builder.ejs`: session cart, size summary, removal and authenticated checkout.
 - `views/login.ejs`, `views/register.ejs`, `views/forgot_password.ejs`: login and OTP-based account flows.
@@ -75,10 +79,10 @@
 - `views/contacts.ejs`, `views/generic.ejs`, `views/error.ejs`: feedback form, information pages and error screen.
 - `views/admin/dashboard.ejs`: mod management, review moderation and feedback actions.
 - `public/css/style.css`: Palette #4791, responsive internal-page layouts, wireframe image fallbacks, hard shadows and hover treatments.
-- `public/js/script.js`: smart-hide/show navbar, mobile drawer, homepage interactions and back-to-top.
+- `public/js/script.js`: smart-hide/show navbar, mobile drawer, переключатель пяти шагов сборщика, живой поиск игр, подкатегорийные popover-меню и homepage interactions.
 
 ## Текущая структура файлов ветки `redisign`
-- `views/`: все перечисленные выше страницы и `admin/dashboard.ejs`, `partials/header.ejs`, `partials/footer.ejs`
+- `views/`: все перечисленные выше страницы, `game_mods.ejs`, `admin/dashboard.ejs` и общие `partials/`
 - `public/css/`: `style.css`
 - `public/js/`: `script.js`
 - `public/images/`: `games/` и корневые изображения сайта
