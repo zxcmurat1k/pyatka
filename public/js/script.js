@@ -69,14 +69,9 @@ document.addEventListener('DOMContentLoaded', () => {
       filterButtons.forEach((item) => item.classList.remove('active'));
       button.classList.add('active');
       const filter = button.dataset.filter || 'all';
-      modCards.forEach((card, index) => {
+      modCards.forEach((card) => {
         const category = card.dataset.category || '';
-        const normalized = category.toLowerCase();
-        let matches = filter === 'all';
-        if (filter === 'Сборки') matches = normalized.includes('сбор') || [0, 3].includes(index);
-        if (filter === 'Русификаторы') matches = normalized.includes('русиф') || normalized.includes('интерфейс');
-        if (filter === 'Утилиты') matches = normalized.includes('утил') || normalized.includes('техн') || normalized.includes('оптимиз');
-        card.classList.toggle('is-hidden', !matches);
+        card.classList.toggle('is-hidden', filter !== 'all' && category !== filter);
       });
     });
   });

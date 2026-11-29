@@ -7,29 +7,13 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700;800&family=Unbounded:wght@700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/css/style.css?v=6">
+  <link rel="stylesheet" href="/css/style.css?v=7">
 </head>
 <body>
 <%
-  const safeGames = (typeof games !== 'undefined' && Array.isArray(games) && games.length)
-    ? games
-    : [
-      { game_title: 'Deadlock', mods_count: 4, total_downloads: 11560 },
-      { game_title: 'Minecraft', mods_count: 4, total_downloads: 19840 },
-      { game_title: 'The Elder Scrolls V: Skyrim SE', mods_count: 4, total_downloads: 18850 },
-      { game_title: 'Cyberpunk 2077', mods_count: 4, total_downloads: 12100 },
-      { game_title: 'Terraria', mods_count: 4, total_downloads: 13800 }
-    ];
-  const sourceMods = (typeof popularMods !== 'undefined' && Array.isArray(popularMods) && popularMods.length)
-    ? popularMods
-    : [
-      { id: 17, title: 'Calamity Content Expansion', game_title: 'Terraria', cat_name: 'Сборки', downloads_count: 4400, file_size_mb: 140 },
-      { id: 5, title: 'Create', game_title: 'Minecraft', cat_name: 'Техника', downloads_count: 5200, file_size_mb: 12.4 },
-      { id: 9, title: 'SkyUI Modern Inventory', game_title: 'Skyrim SE', cat_name: 'Интерфейс', downloads_count: 4300, file_size_mb: 3.4 },
-      { id: 13, title: 'Cyber Engine Tweaks', game_title: 'Cyberpunk 2077', cat_name: 'Утилиты', downloads_count: 3700, file_size_mb: 5.6 },
-      { id: 1, title: 'Custom Hero Skins Pack', game_title: 'Deadlock', cat_name: 'Сборки', downloads_count: 2450, file_size_mb: 15.5 },
-      { id: 18, title: 'Recipe Browser', game_title: 'Terraria', cat_name: 'Русификаторы', downloads_count: 3300, file_size_mb: 2.3 }
-    ];
+    const safeGames = (typeof games !== 'undefined' && Array.isArray(games)) ? games : [];
+    const sourceMods = (typeof popularMods !== 'undefined' && Array.isArray(popularMods)) ? popularMods : [];
+    const featuredCategories = [...new Set(sourceMods.map(mod => mod.cat_name).filter(Boolean))];
 %>
 
 <div class="page-shell">
@@ -77,15 +61,19 @@
         <div class="hero-copy">
           <p class="hero-lead">Проверенные моды для любимых игр, понятные гайды и конструктор сборок — без вирусов, рекламы и лишнего мусора.</p>
           <div class="hero-actions">
-            <a href="/catalog" class="btn btn--cream">
-              <span class="btn-icon">↓</span><span>Каталог модов</span>
-            </a>
-            <a href="/modpack" class="btn btn--hot">
-              <span class="btn-icon">＋</span><span>Собрать модпак</span>
-            </a>
-            <a href="/contacts" class="btn btn--icon" aria-label="Telegram">↗</a>
-            <a href="/about" class="btn btn--icon" aria-label="GitHub">GH</a>
-            <a href="#builder" class="btn btn--icon" aria-label="YouTube">▶</a>
+            <div class="hero-primary-actions">
+              <a href="/catalog" class="btn btn--cream">
+                <span class="btn-icon">↓</span><span>Каталог модов</span>
+              </a>
+              <a href="/modpack" class="btn btn--hot">
+                <span class="btn-icon">＋</span><span>Собрать модпак</span>
+              </a>
+            </div>
+            <div class="hero-social-actions">
+              <a href="/contacts" class="btn btn--icon" aria-label="Telegram">↗</a>
+              <a href="/about" class="btn btn--icon" aria-label="GitHub">GH</a>
+              <a href="/faq" class="btn btn--icon" aria-label="Видео и гайды">▶</a>
+            </div>
           </div>
           <p class="hero-meta">Проверенные релизы · SFW / NSFW фильтр · пошаговые установки</p>
         </div>
@@ -113,8 +101,12 @@
     </section>
 
     <div class="ribbons" aria-hidden="true">
-      <div class="ribbon ribbon--hot"><div class="ribbon-track ribbon-track-a"><span>Deadlock</span><span>Terraria</span><span>Skyrim SE</span><span>Minecraft</span><span>Cyberpunk 2077</span><span>Проверенные моды</span></div></div>
-      <div class="ribbon ribbon--cream"><div class="ribbon-track ribbon-track-b"><span>Конструктор сборок</span><span>Без рекламы</span><span>Гайды установки</span><span>SFW / NSFW</span><span>Локальная сборка</span></div></div>
+      <div class="ribbon ribbon--hot"><div class="ribbon-track ribbon-track-a">
+        <% [0, 1].forEach(function(copy) { %><div class="ribbon-group" <%= copy ? 'aria-hidden="true"' : '' %>><span>Deadlock</span><span>Terraria</span><span>Skyrim SE</span><span>Minecraft</span><span>Cyberpunk 2077</span><span>Проверенные моды</span></div><% }); %>
+      </div></div>
+      <div class="ribbon ribbon--cream"><div class="ribbon-track ribbon-track-b">
+        <% [0, 1].forEach(function(copy) { %><div class="ribbon-group" <%= copy ? 'aria-hidden="true"' : '' %>><span>Конструктор сборок</span><span>Без рекламы</span><span>Гайды установки</span><span>SFW / NSFW</span><span>Локальная сборка</span></div><% }); %>
+      </div></div>
     </div>
 
     <section class="section overview-section" id="overview">
@@ -130,7 +122,7 @@
           <div class="placeholder-placeholder placeholder-placeholder--wide">
             <b>PREVIEW 16:9 • HORNYHO</b>
             <span>ВИДЕО / ОБЗОР · ВСТАВИТЬ POSTER</span>
-            <button type="button" class="play-button" aria-label="Смотреть обзор">▶ Смотреть обзор · 1:21</button>
+            <a href="/about" class="play-button" aria-label="Подробнее о платформе">▶ Подробнее о платформе</a>
           </div>
         </div>
       </div>
@@ -205,6 +197,7 @@
                   <span>BUILDER UI · WHITE TEMPLATE</span>
                 </div>
               </div>
+              <a href="/modpack" class="text-link builder-link">Открыть настоящий сборщик <span>→</span></a>
             </div>
           </div>
         </div>
@@ -222,12 +215,12 @@
         </div>
         <div class="filter-tabs" id="modFilterTabs">
           <button type="button" class="filter-tab active" data-filter="all">Все моды</button>
-          <button type="button" class="filter-tab" data-filter="Сборки">Сборки</button>
-          <button type="button" class="filter-tab" data-filter="Русификаторы">Русификаторы</button>
-          <button type="button" class="filter-tab" data-filter="Утилиты">Утилиты</button>
+          <% featuredCategories.forEach(function(category) { %>
+            <button type="button" class="filter-tab" data-filter="<%= category %>"><%= category %></button>
+          <% }); %>
         </div>
         <div class="mod-grid" id="modsShowcaseGrid">
-          <% sourceMods.slice(0, 6).forEach(function(mod, index) { %>
+          <% sourceMods.slice(0, 6).forEach(function(mod) { %>
             <a href="/mods/<%= mod.id %>" class="mod-card" data-category="<%= mod.cat_name || '' %>">
               <div class="mod-placeholder">
                 <div class="mod-placeholder-top"><b>MOD SCREENSHOT</b><span>16:9</span></div>
@@ -240,7 +233,25 @@
               </div>
             </a>
           <% }); %>
+          <% if (!sourceMods.length) { %>
+            <p class="empty-showcase">Пока нет опубликованных модов. Загляни в каталог позже.</p>
+          <% } %>
         </div>
+        <% if (safeGames.length) { %>
+          <div class="games-marquee" aria-label="Игры в каталоге">
+            <div class="games-marquee-track">
+              <% [0, 1].forEach(function(copy) { %>
+                <div class="games-marquee-group" <%= copy ? 'aria-hidden="true"' : '' %>>
+                  <% safeGames.forEach(function(game) { %>
+                    <a class="games-marquee-item" href="/catalog?game=<%= encodeURIComponent(game.game_title) %>" <%= copy ? 'tabindex="-1"' : '' %>>
+                      <b><%= game.game_title %></b><span><%= game.mods_count %> модов</span>
+                    </a>
+                  <% }); %>
+                </div>
+              <% }); %>
+            </div>
+          </div>
+        <% } %>
         <div class="game-grid">
           <% safeGames.forEach(function(game) { %>
             <a href="/catalog?game=<%= encodeURIComponent(game.game_title) %>" class="game-card">
@@ -280,6 +291,6 @@
     <div class="container footer-bottom"><span>© 2026 HornyHo · Mods & Builds only</span><button type="button" id="backToTop" class="back-top">↑ Наверх</button></div>
   </footer>
 </div>
-<script src="/js/script.js?v=6"></script>
+<script src="/js/script.js?v=7"></script>
 </body>
 </html>
