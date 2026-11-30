@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" width="1920" height="1080">
+  <rect width="1920" height="1080" fill="#1a0828"/>
+  <rect x="1" y="1" width="1918" height="1078" fill="none" stroke="rgba(244,240,234,0.1)" stroke-width="2"/>
+  <text x="960" y="490" text-anchor="middle" font-family="Arial Black, sans-serif" font-size="80" font-weight="900" fill="rgba(244,240,234,0.15)">CYBERPUNK 2077</text>
+  <text x="960" y="590" text-anchor="middle" font-family="Arial, sans-serif" font-size="28" fill="rgba(244,240,234,0.1)">16:9 · cover placeholder · BUG-041</text>
+</svg>

@@ -15,8 +15,9 @@
           <% if (mod.image_url) { %>
             <img src="<%= mod.image_url %>" alt="<%= mod.title %>">
           <% } else { %>
-            <div class="wireframe-placeholder wireframe-placeholder--large" role="img" aria-label="Изображение мода не загружено">
-              <b>MOD SCREENSHOT</b><span>16:9 · ДОБАВЬ СВОЁ ИЗОБРАЖЕНИЕ</span>
+            <!-- MOD SCREENSHOT SLOT — 16:9 · ivanus поставит ассет, romka599 интегрирует -->
+            <div class="wireframe-placeholder wireframe-placeholder--large" role="img" aria-label="Скриншот мода не загружен">
+              <b>MOD SCREENSHOT</b><span>16:9 · ожидаем ассет</span>
             </div>
           <% } %>
           <% if (mod.is_nsfw) { %><span class="media-nsfw">18+</span><% } %>
@@ -96,11 +97,18 @@
             <h2>Похожие моды</h2>
             <div class="related-grid">
               <% relatedMods.forEach(function(related) { %>
-                <a class="surface-card related-card" href="/mods/<%= related.id %>">
-                  <% if (related.image_url) { %><img src="<%= related.image_url %>" alt="" loading="lazy"><% } else { %><span class="wireframe-placeholder"><b>MOD PREVIEW</b><span>SCREENSHOT SLOT</span></span><% } %>
-                  <strong><%= related.title %></strong>
-                  <small><%= related.game_title %> · <%= related.file_size_mb || 0 %> МБ</small>
-                </a>
+                  <a class="surface-card related-card" href="/mods/<%= related.id %>">
+                    <% if (related.image_url) { %>
+                      <img src="<%= related.image_url %>" alt="<%= related.title %>" loading="lazy">
+                    <% } else { %>
+                      <!-- RELATED MOD SCREENSHOT SLOT — 16:9 · ждём ассет от ivanus -->
+                      <span class="wireframe-placeholder" role="img" aria-label="Скриншот мода «<%= related.title %>» не загружен">
+                        <b>MOD PREVIEW</b><span>SCREENSHOT SLOT</span>
+                      </span>
+                    <% } %>
+                    <strong><%= related.title %></strong>
+                    <small><%= related.game_title %> · <%= related.file_size_mb || 0 %> МБ</small>
+                  </a>
               <% }); %>
             </div>
           </section>

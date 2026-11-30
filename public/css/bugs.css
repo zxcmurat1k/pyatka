@@ -1,0 +1,142 @@
+/*
+ * bugs.css — патчи BUG-036..BUG-041
+ * Подключается в style.css или отдельным <link> (после style.css).
+ */
+
+/* ─── BUG-038: типографический fallback для обложек игр без cover_url ─── */
+.game-poster--text-fallback {
+  background: linear-gradient(135deg, #1e0a2e 0%, #2a0e42 60%, #120422 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-end;
+}
+.game-poster--text-fallback .game-poster-title {
+  font: 900 clamp(14px, 1.6vw, 20px) / 1.2 var(--font-display, 'Arial Black', sans-serif);
+  color: var(--white, #f4f0ea);
+  position: relative;
+  z-index: 3;
+}
+.game-poster--text-fallback .game-poster-caption,
+.game-poster--text-fallback .game-poster-stats {
+  position: relative;
+  z-index: 3;
+  color: rgba(244, 240, 234, 0.6);
+}
+/* Декоративная монограмма-заглушка */
+.game-poster--text-fallback::before {
+  content: attr(data-initials);
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: 900 clamp(32px, 5vw, 64px) / 1 var(--font-display, 'Arial Black', sans-serif);
+  color: rgba(255, 255, 255, 0.07);
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* ─── BUG-039: mascot-slot — видимый, доступный placeholder ─── */
+/* FUTURE GAME CHARACTER AMBASSADOR SLOT */
+.mascot-slot {
+  position: absolute;
+  bottom: -10px;
+  right: 20px;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  pointer-events: none;
+  /* Временный рамочный стиль-заглушка; заменить img-слотом при получении ассета */
+  width: 120px;
+  min-height: 160px;
+  border: 2px dashed rgba(244, 240, 234, 0.25);
+  border-radius: 4px;
+  padding: 8px;
+  background: rgba(18, 4, 34, 0.5);
+}
+.mascot-slot span {
+  font: 700 10px / 1.4 var(--font-mono, monospace);
+  color: rgba(244, 240, 234, 0.4);
+  text-align: center;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.mascot-slot small {
+  font: 400 9px / 1 var(--font-mono, monospace);
+  color: rgba(244, 240, 234, 0.25);
+}
+
+/* ─── BUG-039/040: MOD SCREENSHOT placeholder — 16:9 аспект ─── */
+.mod-placeholder {
+  aspect-ratio: 16 / 9;
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, #1a0828 0%, #250d3a 100%);
+  display: block;
+  border-radius: inherit;
+}
+.mod-placeholder-top {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 10px;
+  background: rgba(11, 2, 20, 0.6);
+  z-index: 2;
+}
+.mod-placeholder-top b {
+  font: 700 10px / 1 var(--font-mono, monospace);
+  color: rgba(244, 240, 234, 0.45);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+.mod-placeholder-top span {
+  font: 400 9px / 1 var(--font-mono, monospace);
+  color: rgba(244, 240, 234, 0.3);
+}
+/* Скрываем placeholder-текст когда изображение загружено */
+.mod-placeholder.has-image .mod-placeholder-top,
+.mod-placeholder.has-image .mod-placeholder-grid {
+  display: none;
+}
+
+/* ─── BUG-040: wireframe-placeholder в mod_details ─── */
+.wireframe-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: linear-gradient(135deg, #1a0828 0%, #250d3a 100%);
+  border: 1px dashed rgba(244, 240, 234, 0.2);
+  border-radius: 4px;
+  color: rgba(244, 240, 234, 0.35);
+  font: 700 11px / 1.4 var(--font-mono, monospace);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.wireframe-placeholder--large {
+  min-height: 280px;
+  aspect-ratio: 16 / 9;
+  width: 100%;
+}
+.wireframe-placeholder b {
+  color: rgba(244, 240, 234, 0.4);
+  font-weight: 800;
+  font-size: 13px;
+}
+.wireframe-placeholder span {
+  font-weight: 400;
+  font-size: 10px;
+  color: rgba(244, 240, 234, 0.25);
+}
+
+/* ─── BUG-041: hero-image fallback (hero-sfw.jpg удалён) ─── */
+.hero-bg {
+  /* Если /images/hero-sfw.jpg выдаёт 404 — фоном служит gradient */
+  background-image: none; /* переопределяет любой hardcoded url() */
+}

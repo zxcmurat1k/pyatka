@@ -227,16 +227,46 @@ document.addEventListener('DOMContentLoaded', () => {
     emptyGames.hidden = false;
   }
 
+  // BUG-036: NSFW toggle — синхронизация nsfw=0|1 в URL при переходах в /catalog и /catalog/:gameSlug
   const nsfwToggle = document.getElementById('navNsfwToggle');
   if (nsfwToggle) {
     const nsfwStorageKey = 'hornyho_nsfw_toggle';
-    const setNsfwToggle = (enabled, persist) => {
-      nsfwToggle.setAttribute('aria-pressed', String(enabled));
-      if (persist) window.localStorage.setItem(nsfwStorageKey, String(enabled));
+
+    /** Читаем текущее состояние из URL, иначе из localStorage */
+    const getNsfwFromUrl = () => {
+      const p = new URLSearchParams(window.location.search).get('nsfw');
+      return p === '1' ? true : p === '0' ? false : null;
     };
-    setNsfwToggle(window.localStorage.getItem(nsfwStorageKey) === 'true', false);
+
+    /** Перестраиваем URL, сохраняя search/sort/view, добавляя nsfw=0|1 */
+    const buildNsfwUrl = (enabled) => {
+      const url = new URL(window.location.href);
+      url.searchParams.set('nsfw', enabled ? '1' : '0');
+      return url.toString();
+    };
+
+    const applyToggleState = (enabled) => {
+      nsfwToggle.setAttribute('aria-pressed', String(enabled));
+      nsfwToggle.setAttribute('aria-label', enabled ? 'Скрыть контент 18+' : 'Показать контент 18+');
+      window.localStorage.setItem(nsfwStorageKey, String(enabled));
+    };
+
+    // Инициализация: URL-параметр имеет приоритет над localStorage
+    const urlState = getNsfwFromUrl();
+    const initEnabled = urlState !== null
+      ? urlState
+      : window.localStorage.getItem(nsfwStorageKey) === 'true';
+    applyToggleState(initEnabled);
+
     nsfwToggle.addEventListener('click', () => {
-      setNsfwToggle(nsfwToggle.getAttribute('aria-pressed') !== 'true', true);
+      const newEnabled = nsfwToggle.getAttribute('aria-pressed') !== 'true';
+      applyToggleState(newEnabled);
+      // Если мы на странице каталога — перезагружаем с новым nsfw-параметром,
+      // сохраняя поиск, сортировку и режим отображения
+      const path = window.location.pathname;
+      if (path === '/catalog' || path.startsWith('/catalog/')) {
+        window.location.href = buildNsfwUrl(newEnabled);
+      }
     });
   }
 

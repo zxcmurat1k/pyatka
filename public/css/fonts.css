@@ -1,0 +1,38 @@
+/*
+ * BUG-037 — Local font fallback
+ * Убрана зависимость от fonts.googleapis.com (ERR_SSL_PROTOCOL_ERROR на prod).
+ *
+ * Когда ivanus поставит .woff2-файлы — добавь @font-face блоки ниже и
+ * замени system-стеки на реальные font-family name.
+ *
+ * Слоты под будущие @font-face:
+ *
+ * @font-face {
+ *   font-family: 'Unbounded';
+ *   src: url('/fonts/Unbounded-Bold.woff2') format('woff2');
+ *   font-weight: 700 900;
+ *   font-display: swap;
+ * }
+ * @font-face {
+ *   font-family: 'Inter';
+ *   src: url('/fonts/Inter-Variable.woff2') format('woff2');
+ *   font-weight: 100 900;
+ *   font-display: swap;
+ * }
+ * @font-face {
+ *   font-family: 'JetBrains Mono';
+ *   src: url('/fonts/JetBrainsMono-Bold.woff2') format('woff2');
+ *   font-weight: 600 800;
+ *   font-display: swap;
+ * }
+ */
+
+/*
+ * System-stack fallback: максимально близкий к дизайн-системе HornyHo.
+ * Используется пока локальные .woff2 не подключены.
+ */
+:root {
+  --font-display:  'Unbounded', 'Montserrat', 'Arial Black', 'Helvetica Neue', Arial, sans-serif;
+  --font-body:     'Inter', 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono:     'JetBrains Mono', 'Cascadia Code', 'Fira Code', 'Consolas', 'Courier New', monospace;
+}
