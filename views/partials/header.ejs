@@ -41,7 +41,7 @@
         <a href="/privacy" class="<%= typeof title !== 'undefined' && title === 'PRIVACY' ? 'active' : '' %>">Данные</a>
         <a href="/contacts" class="<%= currentPage === 'contacts' ? 'active' : '' %>">Контакты</a>
       </div>
-      <button type="button" class="nav-nsfw-toggle" id="navNsfwToggle" aria-pressed="false" aria-label="Визуальный переключатель NSFW, фильтр пока не включён">
+      <button type="button" class="nav-nsfw-toggle" id="navNsfwToggle" aria-pressed="false" aria-label="Показать контент 18+" aria-controls="game-mod-filters">
         <span>NSFW</span>
         <span class="nav-nsfw-switch" aria-hidden="true"><span></span></span>
       </button>
@@ -49,7 +49,10 @@
         <% if (typeof user !== 'undefined' && user) { %>
           <a href="/profile" class="nav-button nav-button--light <%= currentPage === 'profile' ? 'active' : '' %>">Профиль</a>
           <% if (user.role === 'admin') { %><a href="/admin" class="nav-button nav-button--ghost <%= currentPage === 'admin' ? 'active' : '' %>">Админ</a><% } %>
-          <a href="/logout" class="nav-button nav-button--ghost">Выход</a>
+          <form action="/logout" method="POST" style="display:inline;">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <button type="submit" class="nav-button nav-button--ghost">Выход</button>
+          </form>
         <% } else { %>
           <a href="/login" class="nav-button nav-button--ghost nav-button--login <%= currentPage === 'login' ? 'active' : '' %>">Вход</a>
         <% } %>

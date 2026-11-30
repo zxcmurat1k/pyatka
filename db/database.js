@@ -3,7 +3,10 @@ const bcrypt = require('bcryptjs');
 const fs = require('fs');
 const path = require('path');
 
-const db = new Database(path.join(__dirname, 'modforge.db'), { verbose: console.log });
+const dbPath = process.env.HORNYHO_DB_PATH
+    ? path.resolve(process.env.HORNYHO_DB_PATH)
+    : path.join(__dirname, 'modforge.db');
+const db = new Database(dbPath);
 db.pragma('foreign_keys = ON');
 
 const gameSeeds = [
@@ -84,11 +87,21 @@ if (!modCols.includes('subcategory_slug')) {
     db.exec("ALTER TABLE mods ADD COLUMN subcategory_slug TEXT DEFAULT 'all';");
 }
 
+const userCols = db.prepare("PRAGMA table_info(users)").all().map(c => c.name);
+if (!userCols.includes('password_must_reset')) {
+    db.exec("ALTER TABLE users ADD COLUMN password_must_reset INTEGER NOT NULL DEFAULT 0;");
+}
+
 const checkAdmin = db.prepare(`SELECT id FROM users WHERE email = ?`).get('admin@modforge.local');
 if (!checkAdmin) {
-    const hash = bcrypt.hashSync('Admin123!', 10);
-    db.prepare(`INSERT INTO users (name, email, phone, password_hash, role, is_blocked) VALUES (?, ?, ?, ?, 'admin', 0)`)
-      .run('Admin', 'admin@modforge.local', '+00000000000', hash);
+    const bootstrapPassword = process.env.ADMIN_BOOTSTRAP_PASSWORD;
+    if (bootstrapPassword) {
+        const hash = bcrypt.hashSync(bootstrapPassword, 10);
+        db.prepare(`INSERT INTO users (name, email, phone, password_hash, role, is_blocked, password_must_reset) VALUES (?, ?, ?, ?, 'admin', 0, 1)`)
+          .run('Admin', 'admin@modforge.local', '+00000000000', hash);
+    } else {
+        console.warn('[HORNYHO] No admin user seeded; set ADMIN_BOOTSTRAP_PASSWORD to bootstrap.');
+    }
 }
 
 db.exec(`
@@ -101,6 +114,21 @@ CREATE TABLE IF NOT EXISTS email_codes (
     attempts INTEGER NOT NULL DEFAULT 0,
     expires_at INTEGER NOT NULL,
     created_at INTEGER NOT NULL
+);
+`);
+
+db.prepare(`
+    DELETE FROM email_codes
+    WHERE expires_at < ?
+       OR length(code) != 64
+       OR code GLOB '*[^0-9a-f]*'
+`).run(Date.now());
+
+db.exec(`
+CREATE TABLE IF NOT EXISTS sessions (
+    sid TEXT PRIMARY KEY,
+    sess TEXT NOT NULL,
+    expire INTEGER NOT NULL
 );
 `);
 

@@ -4,8 +4,24 @@
     <header class="profile-heading surface-card">
       <span class="profile-avatar"><%= user.name ? user.name.charAt(0).toUpperCase() : '?' %></span>
       <div><p class="eyebrow">Личный кабинет</p><h1 class="page-title"><%= user.name %></h1><p class="page-intro"><%= user.role === 'admin' ? 'Администратор' : 'Участник сообщества' %></p></div>
-      <a class="btn btn--outline" href="/logout">Выйти</a>
+      <form action="/logout" method="POST" style="display:inline;">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <button type="submit" class="btn btn--outline">Выйти</button>
+      </form>
     </header>
+    <% if (typeof passwordResetRequired !== 'undefined' && passwordResetRequired) { %>
+      <section class="surface-card" aria-label="Смена начального пароля">
+        <p class="eyebrow">Безопасность</p>
+        <h2>Смените начальный пароль администратора</h2>
+        <form action="/profile/password" method="POST" class="form-stack">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <% if (typeof passwordError !== 'undefined' && passwordError) { %><p class="form-error"><%= passwordError %></p><% } %>
+          <div class="field"><label for="admin-password">Новый пароль</label><input class="field-control" id="admin-password" type="password" name="password" minlength="12" required></div>
+          <div class="field"><label for="admin-password-confirm">Повторите пароль</label><input class="field-control" id="admin-password-confirm" type="password" name="password_confirm" minlength="12" required></div>
+          <button type="submit" class="btn btn--hot">Сменить пароль</button>
+        </form>
+      </section>
+    <% } %>
 
     <section class="page-section">
       <div class="section-title-row"><div><p class="eyebrow">Сохранённое</p><h2>Мои сборки</h2></div><a class="text-back" href="/modpack">Открыть сборщик →</a></div>
