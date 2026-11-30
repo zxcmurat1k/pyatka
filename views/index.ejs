@@ -46,7 +46,11 @@
             </div>
           </div>
         </div>
-        <div class="mascot-slot" aria-label="MASCOT SLOT · PNG/SVG"><span>MASCOT SLOT</span><small>PNG / SVG</small></div>
+        <!-- FUTURE GAME CHARACTER AMBASSADOR SLOT — заменить img при получении ассета от ivanus -->
+        <div class="mascot-slot" id="site-ambassador" aria-label="Mascot placeholder · PNG/SVG">
+          <!-- <img src="/images/brand/mascot.png" alt="HornyHo mascot" width="120"> -->
+          <span>MASCOT</span><small>PNG / SVG</small>
+        </div>
         <div class="hero-bubble">Моды & сборки только.</div>
       </div>
     </div>
@@ -77,7 +81,12 @@
         <% sourceMods.slice(0, 6).forEach(function(mod) { %>
           <article class="mod-card" data-category="<%= mod.cat_name || '' %>">
             <a href="/mods/<%= mod.id %>" class="mod-placeholder" aria-label="Открыть мод «<%= mod.title %>»">
-              <% if (mod.image_url) { %><img class="mod-placeholder-image" src="<%= mod.image_url %>" alt="<%= mod.title %>" loading="lazy" onload="this.parentElement.classList.add('has-image')" onerror="this.remove()"><% } %>
+              <% if (mod.image_url) { %>
+                <img class="mod-placeholder-image" src="<%= mod.image_url %>" alt="<%= mod.title %>" loading="lazy"
+                  onload="this.parentElement.classList.add('has-image')"
+                  onerror="this.remove()">
+              <% } %>
+              <!-- MOD SCREENSHOT SLOT 16:9 — заменить ассетом от ivanus -->
               <span class="mod-placeholder-top"><b>MOD SCREENSHOT</b><span>16:9</span></span>
               <span class="mod-placeholder-grid"></span>
             </a>

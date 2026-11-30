@@ -5,10 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#120422">
   <title><%= typeof pageTitle !== 'undefined' && pageTitle ? pageTitle + ' | ' : '' %><%= typeof appName !== 'undefined' ? appName : 'HornyHo' %></title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700;800&family=Unbounded:wght@700;800;900&display=swap" rel="stylesheet">
+  <%# BUG-037: Google Fonts заменены на локальный CSS-fallback (ERR_SSL_PROTOCOL_ERROR на живом сервере) %>
+  <%# Когда ivanus подготовит .woff2-файлы — положи их в /public/fonts/ и подключи через @font-face в style.css %>
+  <link rel="stylesheet" href="/css/fonts.css">
   <link rel="stylesheet" href="/css/style.css?v=13">
+  <%# BUG-036..041: патчи UI %>
+  <link rel="stylesheet" href="/css/bugs.css?v=1">
 </head>
 <%
   const isInfoPage = typeof title !== 'undefined' && ['ABOUT', 'FAQ', 'PRIVACY'].includes(title);
