@@ -28,6 +28,7 @@ function createTransporter() {
 }
 
 async function sendCodeEmail(to, code, purpose) {
+    const allowDevPreview = process.env.NODE_ENV !== 'production' && process.env.MAIL_DEV_PREVIEW === '1';
     const isReset = purpose === 'reset';
     const subject = isReset
         ? 'HornyHo — Код для сброса пароля'
@@ -53,11 +54,13 @@ async function sendCodeEmail(to, code, purpose) {
 
     // Режим скелета: SMTP ещё не задан в .env
     if (!isSmtpConfigured()) {
-        console.log(`\n========== [HORNYHO MAIL SKELETON] ==========\nTo: ${to}\nPurpose: ${purpose}\nCode: ${code}\n=============================================\n`);
+        if (allowDevPreview) {
+            console.info(`[HORNYHO DEV MAIL PREVIEW] To: ${to} | Purpose: ${purpose} | Code: ${code}`);
+        }
         return {
             ok: true,
             mode: 'skeleton',
-            devCode: process.env.MAIL_DEV_PREVIEW === 'true' ? code : null
+            devCode: allowDevPreview ? code : null
         };
     }
 
@@ -73,12 +76,11 @@ async function sendCodeEmail(to, code, purpose) {
         return { ok: true, mode: 'smtp', devCode: null };
     } catch (err) {
         console.error('[HORNYHO MAIL ERROR]', err.message);
-        console.log(`[HORNYHO MAIL FALLBACK CODE] To: ${to} | Purpose: ${purpose} | Code: ${code}`);
         return {
             ok: false,
             mode: 'fallback',
             error: err.message,
-            devCode: process.env.MAIL_DEV_PREVIEW === 'true' ? code : null
+            devCode: allowDevPreview ? code : null
         };
     }
 }
