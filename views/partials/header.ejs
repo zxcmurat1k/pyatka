@@ -39,9 +39,9 @@
         <a href="/catalog" class="<%= currentPage === 'catalog' ? 'active' : '' %>">Каталог игр</a>
         <a href="/modpack" class="<%= currentPage === 'builder' ? 'active' : '' %>">Сборщик <% if (typeof cartCount !== 'undefined' && cartCount > 0) { %><b class="nav-count"><%= cartCount %></b><% } %></a>
         <a href="/faq" class="<%= currentPage === 'faq' || (typeof title !== 'undefined' && title === 'FAQ') ? 'active' : '' %>">Гайды</a>
-        <a href="/about" class="<%= typeof title !== 'undefined' && title === 'ABOUT' ? 'active' : '' %>">О проекте</a>
-        <a href="/privacy" class="<%= typeof title !== 'undefined' && title === 'PRIVACY' ? 'active' : '' %>">Данные</a>
-        <a href="/contacts" class="<%= currentPage === 'contacts' ? 'active' : '' %>">Контакты</a>
+        <a href="<%= currentPage === 'index' ? '#about' : '/#about' %>" data-nav-anchor="about">О проекте</a>
+        <a href="<%= currentPage === 'index' ? '#data' : '/#data' %>" data-nav-anchor="data">Данные</a>
+        <a href="<%= currentPage === 'index' ? '#contacts' : '/#contacts' %>" data-nav-anchor="contacts">Контакты</a>
       </div>
       <button type="button" class="nav-nsfw-toggle" id="navNsfwToggle" aria-pressed="false" aria-label="Показать контент 18+" aria-controls="game-mod-filters">
         <span>NSFW</span>

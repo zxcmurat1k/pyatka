@@ -725,7 +725,7 @@ textarea.field-control{min-height:110px;resize:vertical}
 .games-grid[data-view=ribbon] .game-directory-card{transform-origin:center bottom;will-change:transform}
 .games-grid[data-view=ribbon] .game-directory-card:hover .game-poster{transform:none}
 
-.page-pattern-builder .interior-main.builder-page{background:repeating-linear-gradient(135deg,rgba(11,2,20,.12) 0 14px,transparent 14px 28px),var(--crimson)}
+.page-pattern-builder .interior-main.builder-page{background:transparent}
 .builder-page .builder-summary,.builder-page .builder-item,.builder-page .checkout-card,.builder-page .builder-empty{border:2.5px solid var(--ink);background:repeating-linear-gradient(135deg,rgba(11,2,20,.12) 0 14px,transparent 14px 28px),var(--crimson);box-shadow:7px 7px 0 var(--ink)}
 .builder-page .builder-item{border-radius:14px}
 .builder-page .checkout-card{border-radius:16px}
@@ -838,5 +838,390 @@ textarea.field-control{min-height:110px;resize:vertical}
   }
   .hero-title span{
     text-shadow:4px 4px 0 var(--cream);
+  }
+}
+
+/* ─── UI, Layout & Catalog Fixes ─── */
+
+/* 1. Индивидуальные фоновые паттерны для каждого раздела */
+.page-pattern-catalog{
+  background-color:var(--void);
+  background-image:
+    linear-gradient(rgba(247,230,236,.06) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(247,230,236,.06) 1px,transparent 1px);
+  background-size:26px 26px;
+  background-attachment:fixed;
+}
+.page-pattern-builder{
+  background-color:var(--void);
+  background-image:repeating-linear-gradient(-45deg,rgba(247,230,236,.05) 0 1px,transparent 1px 16px);
+  background-attachment:fixed;
+}
+.page-pattern-info{
+  background-color:var(--void);
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 36 36'%3E%3Cpath d='M17 9h2v8h8v2h-8v8h-2v-8H9v-2h8z' fill='%23F7E6EC' fill-opacity='.075'/%3E%3C/svg%3E");
+  background-size:36px 36px;
+  background-attachment:fixed;
+}
+.page-pattern-contacts{
+  background-color:var(--void);
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44' viewBox='0 0 44 44'%3E%3Cpath d='m22 7 2 6.2L30.2 15 24 17l-2 6.2-2-6.2-6.2-2 6.2-1.8z' fill='%23F7E6EC' fill-opacity='.085'/%3E%3C/svg%3E");
+  background-size:44px 44px;
+  background-attachment:fixed;
+}
+.page-pattern-account{
+  background-color:var(--void);
+  background-image:radial-gradient(rgba(247,230,236,.09) 1.2px,transparent 1.6px);
+  background-size:18px 18px;
+  background-attachment:fixed;
+}
+.page-pattern-default .interior-main{
+  background-color:var(--void);
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M16 10l5 6-5 6-5-6z' fill='none' stroke='%23F7E6EC' stroke-opacity='.06' stroke-width='1.2'/%3E%3C/svg%3E");
+  background-size:32px 32px;
+}
+
+/* 2. Выравнивание кнопки перехода на главную (.nav-brand) внутри активной подсветки */
+.nav-brand{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:9px;
+  padding:5px 12px 5px 5px;
+  border-radius:10px;
+  line-height:1;
+}
+.nav-brand-mark{
+  flex:none;
+}
+.nav-brand-name{
+  display:inline-flex;
+  align-items:center;
+  line-height:1;
+}
+@media(max-width:768px){
+  .nav-brand{
+    padding:5px;
+  }
+}
+
+/* 3. Типографика кнопок «Каталог игр» и «Собрать модпак» на главной */
+.hero-section .btn--cream,
+.hero-section .btn--hot{
+  min-height:54px;
+  padding:12px 20px;
+  font-family:var(--font-body);
+  font-size:17px;
+  line-height:1.55;
+  font-weight:900;
+}
+@media(max-width:768px){
+  .hero-section .btn--cream,
+  .hero-section .btn--hot{
+    font-size:15px;
+  }
+}
+
+/* 4. Оригинальный стилизованный акцент ключевых слов («игру», «сборка») */
+.page-title mark{
+  display:inline-block;
+  padding:.04em .24em .08em;
+  margin-inline:.04em;
+  border:2.5px solid var(--ink);
+  border-radius:8px;
+  background:linear-gradient(135deg,var(--hot),var(--magenta));
+  color:var(--white);
+  box-shadow:4px 4px 0 var(--cream);
+  transform:rotate(-1.5deg);
+  line-height:1.05;
+}
+
+/* 5. Исправления в «Каталоге игр» */
+/* Обрезка изображений в ленте и плитках строго по форме/скруглению карточки */
+.games-grid[data-view=ribbon] .game-poster{
+  border-radius:14px;
+  overflow:hidden;
+}
+.games-grid[data-view=grid] .game-poster,
+.games-grid[data-view=large] .game-poster,
+.games-grid[data-view=rows] .game-poster{
+  overflow:hidden;
+}
+.game-poster-image{
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  object-position:center;
+}
+
+/* Позиционирование бейджа «НОВОЕ» строго внутри верхней части карточки */
+.game-new-badge{
+  top:12px;
+  left:12px;
+  z-index:4;
+}
+.games-grid[data-view=ribbon] .game-new-badge{
+  top:24px;
+  left:20%;
+  z-index:4;
+}
+
+/* Компактные icon-only кнопки переключения вида карточек */
+.catalog-view-button{
+  min-width:42px;
+  width:42px;
+  height:38px;
+  padding:6px;
+}
+@media(max-width:760px){
+  .catalog-view-button{
+    width:100%;
+    min-width:0;
+    height:38px;
+    padding:6px;
+  }
+}
+
+/* Стрелки карусели: всегда поверх карточек (z-index > 20) и треугольники строго по центру */
+.ribbon-navigation{
+  z-index:30;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  padding:0;
+  line-height:1;
+}
+.ribbon-arrow-icon{
+  width:15px;
+  height:15px;
+  fill:currentColor;
+  display:block;
+}
+
+/* ─── Единый длинный лендинг: секции #about, #data, #contacts и боковой скролл-индикатор ─── */
+#hero,#about,#data,#contacts{
+  scroll-margin-top:84px;
+}
+.landing-section{
+  position:relative;
+  padding-block:clamp(76px,9vw,124px);
+}
+.landing-section .page-title{
+  max-width:22ch;
+}
+
+/* Раздел «О проекте» — светлая контрастная бумага с точками */
+.landing-section--about{
+  background:
+    radial-gradient(circle,rgba(11,2,20,.11) 1.3px,transparent 1.7px) 0 0/14px 14px,
+    var(--cream);
+  color:var(--ink);
+  border-bottom:3px solid var(--ink);
+}
+.landing-section--about .page-title{
+  color:var(--ink);
+}
+.landing-section--about .eyebrow{
+  background:var(--hot);
+  color:var(--white);
+  border-color:var(--ink);
+  box-shadow:3px 3px 0 var(--ink);
+}
+.landing-card--light{
+  background:var(--white);
+  color:var(--ink);
+  border:3px solid var(--ink);
+  border-radius:16px;
+  padding:clamp(22px,3vw,34px);
+  box-shadow:7px 7px 0 var(--ink);
+}
+.landing-card--light p{
+  color:rgba(11,2,20,.85);
+}
+.landing-section-actions{
+  margin-top:18px;
+}
+
+/* Раздел «Данные» — глубокий сливовый фон с диагональной штриховкой */
+.landing-section--data{
+  background-color:var(--void);
+  background-image:repeating-linear-gradient(-45deg,rgba(247,230,236,.045) 0 1px,transparent 1px 16px);
+  border-bottom:3px solid rgba(247,230,236,.16);
+}
+.landing-data-grid{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:20px;
+}
+.landing-data-grid .reading-card{
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+  padding:clamp(20px,2.5vw,28px);
+}
+.landing-data-grid .reading-card h3{
+  margin:0;
+  font:900 20px/1.2 var(--font-display);
+  color:var(--cream);
+}
+.landing-data-grid .reading-card p{
+  margin:0;
+  color:var(--muted);
+  font-size:15px;
+}
+.landing-data-grid .reading-card .btn{
+  margin-top:auto;
+  width:fit-content;
+}
+@media(max-width:900px){
+  .landing-data-grid{
+    grid-template-columns:1fr;
+  }
+}
+
+/* Раздел «Контакты» — бордово-малиновый акцентный блок с точками */
+.landing-section--contacts{
+  background:
+    radial-gradient(circle,rgba(247,230,236,.12) 1.4px,transparent 1.8px) 0 0/16px 16px,
+    linear-gradient(180deg,var(--crimson) 0%,#49092A 100%);
+}
+.landing-section--contacts .contact-aside h3,
+.landing-section--contacts .contact-form-card h3{
+  margin:0;
+  font:900 24px var(--font-display);
+}
+
+/* Левая боковая панель быстрой навигации (только главная) */
+.side-scroll-nav{
+  position:fixed;
+  left:18px;
+  top:50%;
+  transform:translateY(-50%);
+  z-index:90;
+  display:flex;
+  align-items:stretch;
+  gap:0;
+  pointer-events:auto;
+}
+.side-scroll-track{
+  position:absolute;
+  left:7px;
+  top:14px;
+  bottom:14px;
+  width:3px;
+  border-radius:999px;
+  background:rgba(247,230,236,.22);
+  overflow:hidden;
+}
+.side-scroll-progress{
+  display:block;
+  width:100%;
+  height:0%;
+  background:linear-gradient(180deg,var(--hot),var(--cream));
+  border-radius:999px;
+  transition:height .15s linear;
+}
+.side-scroll-list{
+  list-style:none;
+  margin:0;
+  padding:0;
+  display:flex;
+  flex-direction:column;
+  gap:22px;
+  position:relative;
+  z-index:1;
+}
+.side-scroll-item{
+  display:inline-flex;
+  align-items:center;
+  gap:10px;
+  text-decoration:none;
+  cursor:pointer;
+}
+.side-scroll-dot{
+  width:17px;
+  height:17px;
+  flex:none;
+  border-radius:50%;
+  border:2.5px solid var(--ink);
+  background:var(--void);
+  box-shadow:0 0 0 2px rgba(247,230,236,.5);
+  transition:transform .2s var(--ease),background .2s ease,box-shadow .2s ease;
+}
+.side-scroll-label{
+  padding:4px 10px;
+  border:2px solid var(--ink);
+  border-radius:8px;
+  background:rgba(11,2,20,.9);
+  color:var(--cream);
+  box-shadow:3px 3px 0 var(--ink);
+  font:800 11px/1.2 var(--font-mono);
+  white-space:nowrap;
+  opacity:.72;
+  transform:translateX(-2px);
+  transition:opacity .2s ease,transform .2s var(--ease),background .2s ease,color .2s ease,box-shadow .2s ease;
+}
+.side-scroll-item:hover .side-scroll-dot{
+  transform:scale(1.18);
+  background:var(--hot);
+}
+.side-scroll-item:hover .side-scroll-label{
+  opacity:1;
+  transform:translateX(0);
+}
+.side-scroll-item.is-active .side-scroll-dot{
+  background:var(--hot);
+  transform:scale(1.22);
+  box-shadow:0 0 0 3px var(--cream),3px 3px 0 var(--ink);
+}
+.side-scroll-item.is-active .side-scroll-label{
+  opacity:1;
+  background:var(--cream);
+  color:var(--ink);
+  box-shadow:3px 3px 0 var(--hot);
+  transform:translateX(2px);
+}
+@media(max-width:1420px){
+  /* На средних экранах подписи прячем по умолчанию и показываем при наведении/активности, чтобы не перекрывать контент */
+  .side-scroll-label{
+    opacity:0;
+    pointer-events:none;
+    transform:translateX(-6px);
+  }
+  .side-scroll-item:hover .side-scroll-label,
+  .side-scroll-item:focus-visible .side-scroll-label{
+    opacity:1;
+    transform:translateX(0);
+  }
+  .side-scroll-item.is-active .side-scroll-label{
+    opacity:0;
+  }
+  .side-scroll-nav:hover .side-scroll-item.is-active .side-scroll-label{
+    opacity:1;
+  }
+}
+@media(max-width:768px){
+  .side-scroll-nav{
+    left:8px;
+  }
+  .side-scroll-track{
+    left:5px;
+    width:2px;
+  }
+  .side-scroll-dot{
+    width:12px;
+    height:12px;
+    border-width:2px;
+  }
+  .side-scroll-list{
+    gap:16px;
+  }
+  .side-scroll-label{
+    display:none;
+  }
+}
+@media(max-width:520px){
+  .side-scroll-nav{
+    display:none;
   }
 }

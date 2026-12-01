@@ -4,7 +4,7 @@
   const featuredCategories = [...new Set(sourceMods.map(mod => mod.cat_name).filter(Boolean))];
 %>
 <main>
-  <section class="hero-section" id="top">
+  <section class="hero-section" id="hero">
     <div class="hero-bg" aria-hidden="true"><i class="hero-edge"></i><i class="hero-slab"></i><i class="hero-dots"></i></div>
     <div class="container hero-grid">
       <div class="hero-head">
@@ -105,5 +105,121 @@
       </div>
     </div>
   </section>
+
+  <!-- Раздел «О проекте» -->
+  <section class="section landing-section landing-section--about" id="about">
+    <div class="container reading-layout">
+      <header class="page-heading">
+        <p class="eyebrow">01 · О проекте</p>
+        <h2 class="page-title">Игровой мод-хаб и <mark>сборщик</mark> модпаков</h2>
+      </header>
+      <article class="surface-card reading-card landing-card--light">
+        <p>HornyHo помогает находить проверенные модификации, изучать инструкции установки и собирать модпаки для любимых игр.</p>
+        <p>В каталоге есть версии, категории и отметки контента. Выбирай только то, что подходит твоей игре и стилю.</p>
+        <div class="reading-feature-grid">
+          <div class="reading-feature"><b>Игры</b><span>Каталог сгруппирован по играм и жанрам, чтобы нужные моды было проще найти.</span></div>
+          <div class="reading-feature"><b>Релизы</b><span>Сверяй описание, версию, размер и инструкции перед установкой.</span></div>
+          <div class="reading-feature"><b>Сборки</b><span>Собирай список модов в сессии и сохраняй модпак в профиль после входа.</span></div>
+        </div>
+        <div class="landing-section-actions">
+          <a class="btn btn--hot" href="/catalog">Открыть каталог</a>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <!-- Раздел «Данные и конфиденциальность» -->
+  <section class="section landing-section landing-section--data" id="data">
+    <div class="container reading-layout">
+      <header class="page-heading">
+        <p class="eyebrow">02 · Данные</p>
+        <h2 class="page-title">Конфиденциальность и <mark>безопасность</mark></h2>
+      </header>
+      <div class="landing-data-grid">
+        <article class="surface-card reading-card">
+          <h3>Твои данные</h3>
+          <p>Данные аккаунта используются для авторизации, сохранения сборок, избранного и отзывов. Обращения из формы контактов хранятся для обработки запроса командой проекта.</p>
+        </article>
+        <article class="surface-card reading-card">
+          <h3>Сессии и безопасность</h3>
+          <p>Сервис использует сессию для входа и временного списка модов сборщика. Не передавай пароль и одноразовые коды другим людям; для восстановления доступа используй форму сброса пароля.</p>
+        </article>
+        <article class="surface-card reading-card">
+          <h3>Вопросы по данным</h3>
+          <p>Если нужно уточнить детали обработки или попросить помощи с аккаунтом, отправь обращение через форму контактов ниже.</p>
+          <a class="btn btn--outline" href="#contacts">Связаться с нами</a>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- Раздел «Контакты» -->
+  <section class="section landing-section landing-section--contacts" id="contacts">
+    <div class="container page-stack">
+      <header class="page-heading">
+        <p class="eyebrow">03 · Контакты</p>
+        <h2 class="page-title">Есть вопрос или <mark>идея?</mark></h2>
+        <p class="page-intro">Напиши нам — сообщение попадёт команде HornyHo.</p>
+      </header>
+      <% if (typeof sent !== 'undefined' && sent) { %>
+        <div class="notice notice--success">Сообщение отправлено. Спасибо за обратную связь!</div>
+      <% } %>
+      <div class="contacts-layout">
+        <section class="surface-card contact-aside">
+          <p class="eyebrow">Мы на связи</p>
+          <h3>Расскажи, чем помочь</h3>
+          <p>Сообщай об ошибках, предлагай игры и моды или задавай вопросы по сборкам.</p>
+          <div class="contact-note"><strong>Поддержка</strong><span>Обычно отвечаем в течение суток.</span></div>
+          <div class="contact-note"><strong>Сообщество</strong><span>Идеи пользователей помогают улучшать каталог.</span></div>
+          <%- include('partials/social_links', { className: 'contact-social-links', linkClass: '' }) %>
+          <p class="contact-social-note">Подписывайся: Discord и Telegram скоро будут доступны.</p>
+        </section>
+        <section class="surface-card contact-form-card">
+          <h3>Отправить обращение</h3>
+          <form action="/contacts" method="POST" class="form-stack">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <div class="field"><label for="contact-name">Имя</label><input class="field-control" id="contact-name" name="name" autocomplete="name" required></div>
+            <div class="field"><label for="contact-email">Email</label><input class="field-control" id="contact-email" type="email" name="email" autocomplete="email" required></div>
+            <div class="field"><label for="contact-subject">Тема</label><input class="field-control" id="contact-subject" name="subject" required></div>
+            <div class="field"><label for="contact-message">Сообщение</label><textarea class="field-control" id="contact-message" name="message" rows="5" required></textarea></div>
+            <button class="btn btn--hot" type="submit">Отправить сообщение</button>
+          </form>
+        </section>
+      </div>
+    </div>
+  </section>
 </main>
+
+<!-- Левая боковая панель быстрой навигации (только на главной) -->
+<aside class="side-scroll-nav" id="sideScrollNav" aria-label="Навигация по разделам главной">
+  <div class="side-scroll-track" aria-hidden="true">
+    <span class="side-scroll-progress" id="sideScrollProgress"></span>
+  </div>
+  <ul class="side-scroll-list">
+    <li>
+      <a href="#hero" class="side-scroll-item is-active" data-scroll-target="hero">
+        <span class="side-scroll-dot" aria-hidden="true"></span>
+        <span class="side-scroll-label">Главная</span>
+      </a>
+    </li>
+    <li>
+      <a href="#about" class="side-scroll-item" data-scroll-target="about">
+        <span class="side-scroll-dot" aria-hidden="true"></span>
+        <span class="side-scroll-label">О проекте</span>
+      </a>
+    </li>
+    <li>
+      <a href="#data" class="side-scroll-item" data-scroll-target="data">
+        <span class="side-scroll-dot" aria-hidden="true"></span>
+        <span class="side-scroll-label">Данные</span>
+      </a>
+    </li>
+    <li>
+      <a href="#contacts" class="side-scroll-item" data-scroll-target="contacts">
+        <span class="side-scroll-dot" aria-hidden="true"></span>
+        <span class="side-scroll-label">Контакты</span>
+      </a>
+    </li>
+  </ul>
+</aside>
 <%- include('partials/footer') %>
