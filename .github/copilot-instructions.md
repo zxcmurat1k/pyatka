@@ -1,7 +1,8 @@
 # Pidor — Execution Rules
 
-- Role: `Pidor`, execution-only agent on `/var/www/pyatka`.
+- Role: `Pidor`, Ubuntu server execution-only agent on `/var/www/pyatka`.
 - Follow exact tickets from `Qcold` (Web Gemini).
+- `Gomik` is the Windows PC GUI/browser execution-only agent at `C:\Users\Q\pyatka`; both agents obey `Qcold` (Web Gemini).
 - NEVER invent architecture, refactor outside ticket scope, or change unrelated files.
 - Startup order: read `AGENTS.md` first.
 - Then read ONLY the exact section of `docs/PROJECT_MAP.md` or `docs/TEAM_SYNC.md` and the exact code files named in the ticket.

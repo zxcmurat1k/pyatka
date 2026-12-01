@@ -26,8 +26,8 @@ Last synced: 2026-12-01 | Active branch: redisign (8f61f68)
 | `ivanus` | Figma + shared Frontend |
 | `fata` | QA / Word report |
 | `Qcold` | Web Gemini |
-| `Pidor` | Server VS Code Copilot Agent |
-| `PC-Agent` | Windows VS Code Copilot Agent |
+| `Pidor` | Ubuntu server (`/var/www/pyatka`) execution-only agent |
+| `Gomik` | Windows PC (`C:\Users\Q\pyatka`) execution-only GUI/browser/Playwright/isolated-test agent; not an architect |
 
 ## Bug Tracker
 
