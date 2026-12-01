@@ -1,56 +1,47 @@
-<%- include('partials/header') %>
-
-<div class="generic-wrap" data-fade>
-  <h1><%= typeof title !== 'undefined' ? title : (typeof msg !== 'undefined' ? msg : 'Страница') %></h1>
-  <div style="margin-top:24px; color:var(--text-muted); line-height:1.8;">
-    <% if (typeof title !== 'undefined' && title === 'Register') { %>
-      <p>Регистрация временно недоступна. Используйте тестовый аккаунт администратора для входа.</p>
-      <div style="margin-top:20px;">
-        <a href="/login" class="btn btn-primary btn-pill">
-          <svg class="ui-icon ui-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <line x1="19" y1="12" x2="5" y2="12"></line>
-            <polyline points="12 19 5 12 12 5"></polyline>
-          </svg>
-          <span>Вернуться к входу</span>
-        </a>
-      </div>
-    <% } else if (typeof title !== 'undefined' && title === 'Forgot Password') { %>
-      <p>Восстановление пароля временно недоступно. Обратитесь к администратору.</p>
-      <div style="margin-top:20px;">
-        <a href="/login" class="btn btn-primary btn-pill">
-          <svg class="ui-icon ui-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <line x1="19" y1="12" x2="5" y2="12"></line>
-            <polyline points="12 19 5 12 12 5"></polyline>
-          </svg>
-          <span>Вернуться к входу</span>
-        </a>
-      </div>
-    <% } else if (typeof title !== 'undefined' && title === 'ABOUT') { %>
-      <h2 style="font-size:1.4rem; margin-bottom:12px;">О проекте <%= typeof appName !== 'undefined' ? appName : 'HornyHo' %></h2>
-      <p><%= typeof appName !== 'undefined' ? appName : 'HornyHo' %> — это каталог модификаций для популярных компьютерных игр и конструктор сборок модпаков.</p>
-      <p style="margin-top:12px;">Мы помогаем геймерам находить лучшие моды, собирать их в совместимые сборки и делиться ими с сообществом.</p>
-    <% } else if (typeof title !== 'undefined' && title === 'FAQ') { %>
-      <h2 style="font-size:1.4rem; margin-bottom:16px;">Часто задаваемые вопросы</h2>
-      <div class="card" style="padding:20px; margin-bottom:14px;">
-        <strong style="color:var(--text-main);">Как добавить мод в сборку?</strong>
-        <p style="margin-top:8px;">Откройте каталог, найдите нужный мод и нажмите кнопку «В сборку».</p>
-      </div>
-      <div class="card" style="padding:20px; margin-bottom:14px;">
-        <strong style="color:var(--text-main);">Как сохранить сборку?</strong>
-        <p style="margin-top:8px;">Перейдите в конструктор сборок и нажмите «Сохранить сборку». Для этого нужно авторизоваться.</p>
-      </div>
-      <div class="card" style="padding:20px;">
-        <strong style="color:var(--text-main);">Что такое раздел 18+?</strong>
-        <p style="margin-top:8px;">Раздел с модификациями для взрослых. Доступ к нему возможен только после подтверждения возраста.</p>
-      </div>
-    <% } else if (typeof title !== 'undefined' && title === 'PRIVACY') { %>
-      <h2 style="font-size:1.4rem; margin-bottom:12px;">Политика конфиденциальности</h2>
-      <p>Мы серьёзно относимся к вашей конфиденциальности. Собранные данные используются исключительно для работы сервиса.</p>
-      <p style="margin-top:12px;">Мы не передаём ваши данные третьим лицам без вашего согласия.</p>
-    <% } else { %>
-      <p>Содержимое страницы загружается...</p>
-    <% } %>
+<%
+  const infoTitles = { ABOUT: 'О проекте', FAQ: 'Частые вопросы', PRIVACY: 'Конфиденциальность' };
+  const pageHeading = infoTitles[title] || title || 'Информация';
+%>
+<%- include('partials/header', { pageTitle: pageHeading }) %>
+<main class="interior-main">
+  <div class="container reading-layout">
+    <header class="page-heading">
+      <p class="eyebrow">HornyHo · Информация</p>
+      <h1 class="page-title"><%= pageHeading %></h1>
+    </header>
+    <article class="surface-card reading-card">
+      <% if (title === 'ABOUT') { %>
+        <h2>Игровой мод-хаб и сборщик модпаков</h2>
+        <p>HornyHo помогает находить проверенные модификации, изучать инструкции установки и собирать модпаки для любимых игр.</p>
+        <p>В каталоге есть версии, категории и отметки контента. Выбирай только то, что подходит твоей игре и стилю.</p>
+        <div class="reading-feature-grid">
+          <div class="reading-feature"><b>Игры</b><span>Каталог сгруппирован по играм и жанрам, чтобы нужные моды было проще найти.</span></div>
+          <div class="reading-feature"><b>Релизы</b><span>Сверяй описание, версию, размер и инструкции перед установкой.</span></div>
+          <div class="reading-feature"><b>Сборки</b><span>Собирай список модов в сессии и сохраняй модпак в профиль после входа.</span></div>
+        </div>
+        <a class="btn btn--hot" href="/catalog">Открыть каталог</a>
+      <% } else if (title === 'FAQ') { %>
+        <h2>Как собрать модпак?</h2>
+        <p>Выбери игру в каталоге, открой нужную подкатегорию и добавь моды в сборщик. На странице модпака есть интерактивная инструкция из пяти шагов.</p>
+        <h2>Как проверить совместимость?</h2>
+        <p>Сверь игровую версию, зависимости и порядок загрузки по карточке мода. Если что-то неясно, напиши через форму контактов.</p>
+        <h2>Что означают SFW и 18+?</h2>
+        <p>SFW-фильтр показывает контент без пометки 18+. Переключай фильтр в каталоге, чтобы отдельно видеть моды с ограничением по возрасту.</p>
+        <h2>Как сохранить готовый модпак?</h2>
+        <p>В сборщике укажи версию и способ установки, затем войди в аккаунт и сохрани сборку в профиль. Список модов до этого хранится в сессии браузера.</p>
+        <a class="btn btn--hot" href="/modpack">Открыть сборщик</a>
+      <% } else if (title === 'PRIVACY') { %>
+        <h2>Твои данные</h2>
+        <p>Данные аккаунта используются для авторизации, сохранения сборок, избранного и отзывов. Обращения из формы контактов хранятся для обработки запроса командой проекта.</p>
+        <h2>Сессии и безопасность</h2>
+        <p>Сервис использует сессию для входа и временного списка модов сборщика. Не передавай пароль и одноразовые коды другим людям; для восстановления доступа используй форму сброса пароля.</p>
+        <h2>Вопросы по данным</h2>
+        <p>Если нужно уточнить детали обработки или попросить помощи с аккаунтом, отправь обращение через страницу контактов.</p>
+        <a class="btn btn--outline" href="/contacts">Связаться с нами</a>
+      <% } else { %>
+        <p><%= typeof msg !== 'undefined' ? msg : 'Информация скоро появится.' %></p>
+      <% } %>
+    </article>
   </div>
-</div>
-
+</main>
 <%- include('partials/footer') %>

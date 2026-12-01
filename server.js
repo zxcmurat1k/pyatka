@@ -7,6 +7,7 @@ const multer = require('multer');
 const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
 const path = require('path');
+const fs = require('fs');
 const db = require('./db/database');
 const { sendCodeEmail } = require('./utils/mailer');
 
@@ -14,7 +15,8 @@ const MAX_USERS = 50;
 const REGISTRATION_LIMIT_ERROR = 'Регистрация временно закрыта: достигнут лимит участников тестирования (50 человек).';
 
 const app = express();
-app.set('trust proxy', 1);
+const isProd = process.env.NODE_ENV === 'production';
+if (isProd) app.set('trust proxy', 1);
 app.use(helmet({
     contentSecurityPolicy: false,
     crossOriginEmbedderPolicy: false
@@ -49,11 +51,86 @@ app.use('/images', express.static(path.join(__dirname, 'public/images'), { maxAg
 app.use('/uploads', express.static(path.join(__dirname, 'public/uploads'), { maxAge: '7d', etag: true }));
 app.use(express.static(path.join(__dirname, 'public'), { maxAge: '1h', etag: true }));
 
+const sessionSecret = process.env.SESSION_SECRET || (isProd
+    ? (() => { throw new Error('SESSION_SECRET is required in production'); })()
+    : crypto.randomBytes(32).toString('hex'));
+
+db.exec(`
+    CREATE TABLE IF NOT EXISTS sessions (
+        sid TEXT PRIMARY KEY,
+        sess TEXT NOT NULL,
+        expire INTEGER NOT NULL
+    )
+`);
+const sessionColumns = db.prepare('PRAGMA table_info(sessions)').all().map((column) => column.name);
+const sessionExpireColumn = sessionColumns.includes('expire') ? 'expire' : 'expires_at';
+
+class SqliteSessionStore extends session.Store {
+    constructor() {
+        super();
+        this.deleteExpired = db.prepare(`DELETE FROM sessions WHERE ${sessionExpireColumn} <= ?`);
+        this.getSession = db.prepare(`SELECT sess, ${sessionExpireColumn} AS expire FROM sessions WHERE sid = ?`);
+        this.setSession = db.prepare(`
+            INSERT INTO sessions (sid, sess, ${sessionExpireColumn}) VALUES (?, ?, ?)
+            ON CONFLICT(sid) DO UPDATE SET sess = excluded.sess, ${sessionExpireColumn} = excluded.${sessionExpireColumn}
+        `);
+        this.destroySession = db.prepare('DELETE FROM sessions WHERE sid = ?');
+        this.deleteExpired.run(Date.now());
+        this.cleanupTimer = setInterval(() => this.deleteExpired.run(Date.now()), 15 * 60 * 1000);
+        this.cleanupTimer.unref();
+    }
+
+    get(sid, callback) {
+        try {
+            const row = this.getSession.get(sid);
+            if (!row || row.expire <= Date.now()) {
+                if (row) this.destroySession.run(sid);
+                return callback(null, null);
+            }
+            callback(null, JSON.parse(row.sess));
+        } catch (error) {
+            callback(error);
+        }
+    }
+
+    set(sid, sess, callback) {
+        try {
+            const maxAge = sess.cookie && typeof sess.cookie.maxAge === 'number'
+                ? sess.cookie.maxAge
+                : 7 * 24 * 60 * 60 * 1000;
+            this.setSession.run(sid, JSON.stringify(sess), Date.now() + maxAge);
+            callback && callback(null);
+        } catch (error) {
+            callback && callback(error);
+        }
+    }
+
+    destroy(sid, callback) {
+        try {
+            this.destroySession.run(sid);
+            callback && callback(null);
+        } catch (error) {
+            callback && callback(error);
+        }
+    }
+
+    touch(sid, sess, callback) {
+        this.set(sid, sess, callback);
+    }
+}
+
+const SESSION_MAX_AGE_MS = 1000 * 60 * 60 * 24 * 7;
 app.use(session({
-    secret: 'HornyHo_Secret_Key_2026',
+    secret: sessionSecret,
+    store: new SqliteSessionStore(),
     resave: false,
     saveUninitialized: false,
-    cookie: { httpOnly: true, sameSite: 'lax' }
+    cookie: {
+        httpOnly: true,
+        sameSite: 'lax',
+        secure: isProd,
+        maxAge: SESSION_MAX_AGE_MS
+    }
 }));
 
 app.use((req, res, next) => {
@@ -79,6 +156,7 @@ app.use((req, res, next) => {
 
 const checkCsrf = (req, res, next) => {
     if (req.method === 'POST' && req.body._csrf !== req.session.csrfToken) {
+        if (req.file && fs.existsSync(req.file.path)) fs.unlinkSync(req.file.path);
         return res.status(403).send('CSRF Token Mismatch');
     }
     next();
@@ -94,51 +172,270 @@ app.use((req, res, next) => {
 const requireAuth = (req, res, next) => req.session.user ? next() : res.redirect('/login');
 const requireAdmin = (req, res, next) => (req.session.user && req.session.user.role === 'admin') ? next() : res.status(403).send('Forbidden');
 
-const upload = multer({ 
+const upload = multer({
     storage: multer.diskStorage({
-        destination: './public/uploads/',
-        filename: (req, file, cb) => cb(null, Date.now() + '-' + Math.round(Math.random() * 1E9) + path.extname(file.originalname))
+        destination: path.join(__dirname, 'public/uploads'),
+        filename: (req, file, cb) => {
+            const safeExt = {
+                'image/jpeg': '.jpg',
+                'image/png': '.png',
+                'image/webp': '.webp'
+            }[file.mimetype];
+            cb(null, `${Date.now()}-${Math.round(Math.random() * 1E9)}${safeExt || '.img'}`);
+        }
     }),
+    limits: { fileSize: 5 * 1024 * 1024, files: 1 },
     fileFilter: (req, file, cb) => {
-        if (['.jpg', '.jpeg', '.png', '.webp'].includes(path.extname(file.originalname).toLowerCase())) return cb(null, true);
-        cb(new Error('Only images allowed'));
+        const allowedExtensions = ['.jpg', '.jpeg', '.png', '.webp'];
+        const allowedMimeTypes = ['image/jpeg', 'image/png', 'image/webp'];
+        if (allowedExtensions.includes(path.extname(file.originalname).toLowerCase())
+            && allowedMimeTypes.includes(file.mimetype)) return cb(null, true);
+        cb(new multer.MulterError('LIMIT_UNEXPECTED_FILE', file.fieldname));
     }
 });
 
+const isValidImageMagicBytes = (filePath) => {
+    let fd;
+    try {
+        fd = fs.openSync(filePath, 'r');
+        const signature = Buffer.alloc(12);
+        const bytesRead = fs.readSync(fd, signature, 0, signature.length, 0);
+        return (bytesRead >= 3 && signature[0] === 0xff && signature[1] === 0xd8 && signature[2] === 0xff)
+            || (bytesRead >= 4 && signature[0] === 0x89 && signature[1] === 0x50 && signature[2] === 0x4e && signature[3] === 0x47)
+            || (bytesRead >= 12
+                && signature.subarray(0, 4).toString('ascii') === 'RIFF'
+                && signature.subarray(8, 12).toString('ascii') === 'WEBP');
+    } catch (error) {
+        return false;
+    } finally {
+        if (fd !== undefined) fs.closeSync(fd);
+    }
+};
+
+const validateUploadedImage = (req, res, next) => {
+    if (!req.file) return next();
+    if (!isValidImageMagicBytes(req.file.path)) {
+        fs.unlinkSync(req.file.path);
+        req.file = null;
+        return res.status(400).render('error', { msg: 'Недопустимый формат изображения' });
+    }
+    next();
+};
+
 // --- PUBLIC ROUTES ---
+const GAME_TITLE_ALIASES = {
+    'skyrim-se': ['The Elder Scrolls V: Skyrim SE']
+};
+const GAME_CATALOG_SELECT = (nsfwFilter = '') => `
+    SELECT games.*,
+           COUNT(mods.id) AS mods_count,
+           COALESCE(SUM(mods.downloads_count), 0) AS total_downloads
+    FROM games
+    LEFT JOIN mods ON mods.is_available = 1 AND (
+        mods.game_title = games.name
+        OR (games.slug = 'skyrim-se' AND mods.game_title = 'The Elder Scrolls V: Skyrim SE')
+    )${nsfwFilter}
+`;
+const parseGameGenres = (game) => ({ ...game, genres: JSON.parse(game.genres || '[]') });
+const getGameTitles = (game) => [game.name, ...(GAME_TITLE_ALIASES[game.slug] || [])];
+
+app.post('/nsfw/confirm', (req, res) => {
+    req.session.nsfwConfirmed = true;
+    const redirect = String(req.body.redirect || '');
+    let safeRedirect = '/catalog';
+    try {
+        if (redirect.startsWith('/') && new URL(redirect, 'http://localhost').origin === 'http://localhost') {
+            safeRedirect = redirect;
+        }
+    } catch (error) {
+        safeRedirect = '/catalog';
+    }
+    res.redirect(safeRedirect);
+});
+
 app.get('/', (req, res) => {
-    const games = db.prepare(`
-        SELECT game_title, COUNT(*) as mods_count, SUM(downloads_count) as total_downloads 
-        FROM mods WHERE is_available = 1 
-        GROUP BY game_title 
-        ORDER BY total_downloads DESC
+    const popularMods = db.prepare(`
+        SELECT mods.*, categories.name AS cat_name, games.slug AS game_slug
+        FROM mods
+        LEFT JOIN categories ON mods.category_id = categories.id
+        LEFT JOIN games ON games.name = mods.game_title
+            OR (games.slug = 'skyrim-se' AND mods.game_title = 'The Elder Scrolls V: Skyrim SE')
+        WHERE mods.is_available = 1 AND mods.is_nsfw = 0
+        ORDER BY mods.downloads_count DESC
+        LIMIT 6
     `).all();
-    const popularMods = db.prepare(`SELECT mods.*, categories.name AS cat_name FROM mods LEFT JOIN categories ON mods.category_id = categories.id WHERE is_available = 1 AND is_nsfw = 0 ORDER BY downloads_count DESC LIMIT 6`).all();
-    res.render('index', { games, popularMods });
+    res.render('index', { popularMods });
 });
 
 app.get('/catalog', (req, res) => {
-    let query = `SELECT mods.*, categories.name as cat_name, categories.slug as cat_slug FROM mods LEFT JOIN categories ON mods.category_id = categories.id WHERE is_available = 1`;
-    const params = [];
+    if (typeof req.query.game === 'string' && req.query.game.trim()) {
+        const requestedName = req.query.game.trim();
+        const canonicalName = requestedName.toLowerCase() === 'the elder scrolls v: skyrim se'
+            ? 'Skyrim SE'
+            : requestedName;
+        const game = db.prepare('SELECT slug FROM games WHERE LOWER(name) = LOWER(?)').get(canonicalName);
+        if (!game) return res.status(404).render('error', { msg: '404 - Игра не найдена' });
 
-    if (req.query.q) { query += ` AND (mods.title LIKE ? OR mods.description LIKE ?)`; params.push(`%${req.query.q}%`, `%${req.query.q}%`); }
-    if (req.query.game) { query += ` AND mods.game_title = ?`; params.push(req.query.game); }
-    if (req.query.category) { query += ` AND categories.slug = ?`; params.push(req.query.category); }
-    if (req.query.version) { query += ` AND mods.game_version = ?`; params.push(req.query.version); }
-    if (req.query.nsfw === '1') { query += ` AND mods.is_nsfw = 1`; }
-    else if (req.query.nsfw === '0') { query += ` AND mods.is_nsfw = 0`; }
+        const queryParams = new URLSearchParams();
+        for (const key of ['q', 'sub', 'category', 'version', 'nsfw', 'sort']) {
+            if (typeof req.query[key] === 'string' && req.query[key]) {
+                queryParams.set(key, req.query[key]);
+            }
+        }
+        const suffix = queryParams.toString();
+        return res.redirect(`/catalog/${game.slug}${suffix ? `?${suffix}` : ''}`);
+    }
 
-    const sortMap = { 'popular': 'downloads_count DESC', 'downloads': 'downloads_count DESC', 'size': 'file_size_mb ASC', 'newest': 'created_at DESC' };
-    query += ` ORDER BY ${sortMap[req.query.sort] || 'downloads_count DESC'}`;
+    const orderBy = {
+        recommended: 'mods_count DESC, total_downloads DESC, games.is_new DESC, games.name COLLATE NOCASE ASC',
+        downloads: 'total_downloads DESC, games.name COLLATE NOCASE ASC',
+        mods: 'mods_count DESC, total_downloads DESC, games.name COLLATE NOCASE ASC',
+        alpha: 'games.name COLLATE NOCASE ASC'
+    };
+    const sort = typeof req.query.sort === 'string' && orderBy[req.query.sort] ? req.query.sort : 'recommended';
+    const catalogNsfw = req.query.nsfw === '0' || req.query.nsfw === '1' ? req.query.nsfw : '';
+    const catalogNsfwFilter = catalogNsfw
+        ? ` AND mods.is_nsfw = ${Number(catalogNsfw)}`
+        : '';
+    const games = db.prepare(`
+        ${GAME_CATALOG_SELECT(catalogNsfwFilter)}
+        GROUP BY games.id
+        ORDER BY ${orderBy[sort]}
+        LIMIT 50
+    `).all().map(game => ({
+        ...parseGameGenres(game),
+        downloads_count: game.total_downloads
+    }));
+    const subcategoryNsfwFilter = catalogNsfw
+        ? ` AND COALESCE(mods.is_nsfw, 0) = ${Number(catalogNsfw)}`
+        : '';
+    const subcategoryRows = db.prepare(`
+        SELECT subcategories.game_id, subcategories.slug, subcategories.name, subcategories.sort_order,
+               COUNT(mods.id) AS mods_count
+        FROM game_subcategories AS subcategories
+        JOIN games ON games.id = subcategories.game_id
+        LEFT JOIN mods ON mods.is_available = 1 AND (
+            mods.game_title = games.name
+            OR (games.slug = 'skyrim-se' AND mods.game_title = 'The Elder Scrolls V: Skyrim SE')
+        ) AND (subcategories.slug = 'all' OR COALESCE(mods.subcategory_slug, 'all') = subcategories.slug)
+        ${subcategoryNsfwFilter}
+        GROUP BY subcategories.id
+        ORDER BY subcategories.sort_order, subcategories.name COLLATE NOCASE
+    `).all();
+    const subcategoriesByGame = new Map();
+    for (const subcategory of subcategoryRows) {
+        const gameSubcategories = subcategoriesByGame.get(subcategory.game_id) || [];
+        gameSubcategories.push(subcategory);
+        subcategoriesByGame.set(subcategory.game_id, gameSubcategories);
+    }
+    for (const game of games) {
+        game.subcategories = subcategoriesByGame.get(game.id) || [];
+    }
+    const genres = [...new Set(games.flatMap(game => game.genres))].sort((a, b) => a.localeCompare(b, 'ru'));
+    const search = typeof req.query.q === 'string' ? req.query.q.trim().toLocaleLowerCase('ru') : '';
+    const selectedGenre = typeof req.query.genre === 'string' ? req.query.genre : '';
+    const filteredGames = games.filter(game => {
+        const matchesSearch = !search || `${game.name} ${game.genres.join(' ')}`.toLocaleLowerCase('ru').includes(search);
+        return matchesSearch && (!selectedGenre || game.genres.includes(selectedGenre));
+    });
 
-    const mods = db.prepare(query).all(...params);
-    const gamesList = db.prepare(`SELECT DISTINCT game_title FROM mods`).all().map(r => r.game_title);
-    res.render('catalog', { mods, gamesList, query: req.query });
+    res.render('catalog', { games: filteredGames, genres, query: req.query, selectedGenre, sort });
 });
 
+app.get('/catalog/:gameSlug', (req, res) => {
+    const gameRow = db.prepare(`
+        ${GAME_CATALOG_SELECT()}
+        WHERE games.slug = ?
+        GROUP BY games.id
+    `).get(req.params.gameSlug);
+    if (!gameRow) return res.status(404).render('error', { msg: '404 - Игра не найдена' });
+
+    const game = {
+        ...parseGameGenres(gameRow),
+        downloads_count: gameRow.total_downloads
+    };
+    const gameTitles = getGameTitles(game);
+    const placeholders = gameTitles.map(() => '?').join(', ');
+    const subcategories = db.prepare(`
+        SELECT subcategories.id, subcategories.slug, subcategories.name, subcategories.sort_order,
+               COUNT(mods.id) AS mods_count
+        FROM game_subcategories AS subcategories
+        LEFT JOIN mods ON mods.is_available = 1
+            AND mods.game_title IN (${placeholders})
+            AND (subcategories.slug = 'all' OR COALESCE(mods.subcategory_slug, 'all') = subcategories.slug)
+        WHERE subcategories.game_id = ?
+        GROUP BY subcategories.id
+        ORDER BY subcategories.sort_order, subcategories.name COLLATE NOCASE
+    `).all(...gameTitles, game.id);
+    const requestedSubcategory = typeof req.query.sub === 'string' ? req.query.sub : 'all';
+    const selectedSubcategory = subcategories.some(item => item.slug === requestedSubcategory)
+        ? requestedSubcategory
+        : 'all';
+    const conditions = [
+        `mods.is_available = 1`,
+        `mods.game_title IN (${placeholders})`
+    ];
+    const params = [...gameTitles];
+
+    if (selectedSubcategory !== 'all') {
+        conditions.push(`COALESCE(mods.subcategory_slug, 'all') = ?`);
+        params.push(selectedSubcategory);
+    }
+    if (typeof req.query.q === 'string' && req.query.q.trim()) {
+        conditions.push(`(mods.title LIKE ? OR mods.description LIKE ?)`);
+        params.push(`%${req.query.q.trim()}%`, `%${req.query.q.trim()}%`);
+    }
+    if (typeof req.query.category === 'string' && req.query.category) {
+        conditions.push(`categories.slug = ?`);
+        params.push(req.query.category);
+    }
+    if (typeof req.query.version === 'string' && req.query.version) {
+        conditions.push(`mods.game_version = ?`);
+        params.push(req.query.version);
+    }
+    if (req.query.nsfw === '0' || req.query.nsfw === '1') {
+        conditions.push(`mods.is_nsfw = ?`);
+        params.push(Number(req.query.nsfw));
+    }
+
+    const modOrderBy = {
+        recommended: 'mods.downloads_count DESC, mods.created_at DESC',
+        downloads: 'mods.downloads_count DESC, mods.created_at DESC',
+        newest: 'mods.created_at DESC',
+        size: 'mods.file_size_mb ASC, mods.title COLLATE NOCASE ASC',
+        alpha: 'mods.title COLLATE NOCASE ASC'
+    };
+    const sort = typeof req.query.sort === 'string' && modOrderBy[req.query.sort]
+        ? req.query.sort
+        : 'recommended';
+    const mods = db.prepare(`
+        SELECT mods.*, categories.name AS cat_name, categories.slug AS cat_slug,
+               subcategories.name AS subcategory_name
+        FROM mods
+        LEFT JOIN categories ON mods.category_id = categories.id
+        LEFT JOIN game_subcategories AS subcategories
+            ON subcategories.game_id = ? AND subcategories.slug = COALESCE(mods.subcategory_slug, 'all')
+        WHERE ${conditions.join(' AND ')}
+        ORDER BY ${modOrderBy[sort]}
+    `).all(game.id, ...params);
+
+    res.render('game_mods', {
+        game,
+        mods,
+        subcategories,
+        selectedSubcategory,
+        categories: res.locals.categories,
+        query: req.query,
+        sort
+    });
+});
 app.get('/mods/:id', (req, res) => {
     const mod = db.prepare(`SELECT mods.*, categories.name as cat_name, categories.slug as cat_slug FROM mods LEFT JOIN categories ON mods.category_id = categories.id WHERE mods.id = ?`).get(req.params.id);
     if (!mod) return res.status(404).render('error', { msg: 'Mod not found' });
+    if (mod.is_nsfw && !req.session.nsfwConfirmed) {
+        const redirect = `/mods/${mod.id}`;
+        return res.status(403).send(`<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Подтверждение возраста</title><body style="font:16px sans-serif;max-width:36rem;margin:10vh auto;padding:2rem;background:#120422;color:#F7E6EC"><main><h1>Контент 18+</h1><p>Подтвердите, что вам исполнилось 18 лет, чтобы продолжить.</p><form action="/nsfw/confirm" method="POST"><input type="hidden" name="_csrf" value="${res.locals.csrfToken}"><input type="hidden" name="redirect" value="${redirect}"><button type="submit">Мне есть 18 лет</button></form><p><a href="/catalog" style="color:inherit">Вернуться в каталог</a></p></main></body></html>`);
+    }
     const reviews = db.prepare(`SELECT reviews.*, users.name AS user_name FROM reviews JOIN users ON reviews.user_id = users.id WHERE mod_id = ? AND is_approved = 1`).all(mod.id);
     const relatedMods = db.prepare(`SELECT * FROM mods WHERE game_title = ? AND id != ? LIMIT 3`).all(mod.game_title, mod.id);
     const isFavorited = req.session.user
@@ -148,6 +445,10 @@ app.get('/mods/:id', (req, res) => {
 });
 
 app.post('/mods/:id/reviews', requireAuth, (req, res) => {
+    const targetMod = db.prepare('SELECT id, is_nsfw FROM mods WHERE id = ?').get(req.params.id);
+    if (targetMod && targetMod.is_nsfw && !req.session.nsfwConfirmed) {
+        return res.redirect(`/mods/${req.params.id}`);
+    }
     const rating = Math.min(5, Math.max(1, parseInt(req.body.rating, 10) || 5));
     const comment = (req.body.comment || '').trim();
     if (!comment) return res.redirect(`/mods/${req.params.id}`);
@@ -162,8 +463,17 @@ app.post('/mods/:id/reviews', requireAuth, (req, res) => {
 app.route('/contacts')
     .get((req, res) => res.render('contacts', { sent: req.query.sent === '1' }))
     .post((req, res) => {
+        const name = String(req.body.name || '').trim();
+        const email = String(req.body.email || '').trim();
+        const subject = String(req.body.subject || '').trim();
+        const message = String(req.body.message || '').trim();
+        if (!name || !email || !subject || !message
+            || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+            || name.length > 100 || email.length > 150 || subject.length > 200 || message.length > 3000) {
+            return res.status(400).render('contacts', { sent: false, error: 'Проверьте корректность заполнения всех полей.' });
+        }
         db.prepare(`INSERT INTO feedback (name, email, subject, message, status) VALUES (?, ?, ?, ?, 'new')`)
-          .run(req.body.name, req.body.email, req.body.subject, req.body.message);
+          .run(name, email, subject, message);
         res.redirect('/contacts?sent=1');
     });
 
@@ -171,6 +481,13 @@ app.route('/contacts')
 const OTP_TTL_MS = 10 * 60 * 1000;
 const OTP_COOLDOWN_MS = 60 * 1000;
 const generateOtpCode = () => String(crypto.randomInt(100000, 1000000));
+const hashOtp = (email, purpose, code) => crypto.createHmac('sha256', sessionSecret)
+    .update(`${email}:${purpose}:${code}`).digest('hex');
+const verifyOtp = (email, purpose, code, storedHash) => {
+    const expected = Buffer.from(hashOtp(email, purpose, code), 'hex');
+    const actual = Buffer.from(String(storedHash || ''), 'hex');
+    return expected.length === actual.length && crypto.timingSafeEqual(expected, actual);
+};
 
 app.route('/login')
     .get((req, res) => {
@@ -186,6 +503,7 @@ app.route('/login')
         if (user && bcrypt.compareSync(req.body.password || '', user.password_hash)) {
             if (user.is_blocked) return res.status(403).send('Account blocked');
             req.session.user = { id: user.id, name: user.name, role: user.role };
+            req.session.passwordResetRequired = !!user.password_must_reset;
             return req.session.save(() => res.redirect('/'));
         }
         res.render('login', { error: 'Неверный email или пароль' });
@@ -242,11 +560,12 @@ app.route('/register')
         }
 
         const code = generateOtpCode();
+        const codeHash = hashOtp(email, 'register', code);
         const payload = JSON.stringify({ name, phone, password_hash: bcrypt.hashSync(password, 10) });
         db.transaction(() => {
             db.prepare(`DELETE FROM email_codes WHERE email = ? AND purpose = 'register'`).run(email);
             db.prepare(`INSERT INTO email_codes (email, purpose, code, payload, attempts, expires_at, created_at) VALUES (?, 'register', ?, ?, 0, ?, ?)`)
-              .run(email, code, payload, now + OTP_TTL_MS, now);
+              .run(email, codeHash, payload, now + OTP_TTL_MS, now);
         })();
 
         const mailRes = await sendCodeEmail(email, code, 'register');
@@ -267,7 +586,7 @@ app.post('/register/verify', (req, res) => {
     if (!record) {
         return res.render('register', { step: 'form', formData: { email }, error: 'Сессия подтверждения не найдена. Отправьте форму заново.' });
     }
-    if (Date.now() > record.expires_at) {
+    if (record.expires_at <= Date.now()) {
         db.prepare(`DELETE FROM email_codes WHERE id = ?`).run(record.id);
         return res.render('register', { step: 'form', formData: { email }, error: 'Срок действия кода истёк (10 минут). Запросите новый код.' });
     }
@@ -275,7 +594,7 @@ app.post('/register/verify', (req, res) => {
         db.prepare(`DELETE FROM email_codes WHERE id = ?`).run(record.id);
         return res.render('register', { step: 'form', formData: { email }, error: 'Превышено число попыток ввода кода. Запросите новый код.' });
     }
-    if (record.code !== code) {
+    if (!verifyOtp(email, 'register', code, record.code)) {
         db.prepare(`UPDATE email_codes SET attempts = attempts + 1 WHERE id = ?`).run(record.id);
         return res.render('register', { step: 'verify', formData: { email }, error: `Неверный код. Осталось попыток: ${4 - record.attempts}.` });
     }
@@ -322,10 +641,11 @@ app.route('/forgot-password')
         }
 
         const code = generateOtpCode();
+        const codeHash = hashOtp(email, 'reset', code);
         db.transaction(() => {
             db.prepare(`DELETE FROM email_codes WHERE email = ? AND purpose = 'reset'`).run(email);
             db.prepare(`INSERT INTO email_codes (email, purpose, code, payload, attempts, expires_at, created_at) VALUES (?, 'reset', ?, NULL, 0, ?, ?)`)
-              .run(email, code, now + OTP_TTL_MS, now);
+              .run(email, codeHash, now + OTP_TTL_MS, now);
         })();
 
         const mailRes = await sendCodeEmail(email, code, 'reset');
@@ -350,7 +670,7 @@ app.post('/forgot-password/verify', (req, res) => {
     }
 
     const record = db.prepare(`SELECT * FROM email_codes WHERE email = ? AND purpose = 'reset' ORDER BY id DESC LIMIT 1`).get(email);
-    if (!record || Date.now() > record.expires_at) {
+    if (!record || record.expires_at <= Date.now()) {
         if (record) db.prepare(`DELETE FROM email_codes WHERE id = ?`).run(record.id);
         return res.render('forgot_password', { step: 'request', email, error: 'Код не найден или истёк. Запросите новый.' });
     }
@@ -358,7 +678,7 @@ app.post('/forgot-password/verify', (req, res) => {
         db.prepare(`DELETE FROM email_codes WHERE id = ?`).run(record.id);
         return res.render('forgot_password', { step: 'request', email, error: 'Превышено число попыток. Запросите новый код.' });
     }
-    if (record.code !== code) {
+    if (!verifyOtp(email, 'reset', code, record.code)) {
         db.prepare(`UPDATE email_codes SET attempts = attempts + 1 WHERE id = ?`).run(record.id);
         return res.render('forgot_password', { step: 'verify', email, error: `Неверный код. Осталось попыток: ${4 - record.attempts}.` });
     }
@@ -372,14 +692,39 @@ app.post('/forgot-password/verify', (req, res) => {
     res.redirect('/login?msg=ResetSent');
 });
 
-app.get('/logout', (req, res) => { req.session.destroy(() => res.redirect('/')); });
+app.post('/logout', (req, res) => {
+    req.session.destroy(() => {
+        res.clearCookie('connect.sid');
+        res.redirect('/');
+    });
+});
 
 app.get('/profile', requireAuth, (req, res) => {
     const modpacks = db.prepare(`SELECT * FROM modpacks WHERE user_id = ? ORDER BY created_at DESC`).all(req.session.user.id);
     const getItems = db.prepare(`SELECT m.id, m.title, m.game_title, m.file_size_mb, mi.load_order FROM modpack_items mi JOIN mods m ON mi.mod_id = m.id WHERE mi.modpack_id = ? ORDER BY mi.load_order ASC`);
     modpacks.forEach(p => { p.items = getItems.all(p.id); });
     const favorites = db.prepare(`SELECT mods.* FROM favorites JOIN mods ON favorites.mod_id = mods.id WHERE favorites.user_id = ?`).all(req.session.user.id);
-    res.render('profile', { modpacks, favorites });
+    res.render('profile', {
+        modpacks,
+        favorites,
+        passwordResetRequired: !!req.session.passwordResetRequired
+    });
+});
+
+app.post('/profile/password', requireAuth, (req, res) => {
+    const password = String(req.body.password || '');
+    const confirm = String(req.body.password_confirm || '');
+    if (password.length < 12 || password !== confirm) {
+        return res.status(400).render('profile', {
+            modpacks: [],
+            favorites: [],
+            passwordError: 'Пароль должен быть не короче 12 символов и совпадать в обоих полях.'
+        });
+    }
+    db.prepare(`UPDATE users SET password_hash = ?, password_must_reset = 0 WHERE id = ?`)
+      .run(bcrypt.hashSync(password, 12), req.session.user.id);
+    req.session.passwordResetRequired = false;
+    res.redirect('/profile');
 });
 
 app.post('/favorites/toggle/:id', requireAuth, (req, res) => {
@@ -400,7 +745,11 @@ app.get('/modpack', (req, res) => {
 
 app.post('/modpack/add/:id', (req, res) => {
     if (!req.session.cart) req.session.cart = [];
-    if (!req.session.cart.includes(req.params.id)) req.session.cart.push(req.params.id);
+    const modId = Number.parseInt(req.params.id, 10);
+    if (!Number.isInteger(modId) || modId <= 0) return res.status(400).redirect('/catalog');
+    const mod = db.prepare('SELECT id FROM mods WHERE id = ?').get(modId);
+    if (!mod) return res.status(404).redirect('/catalog');
+    if (!req.session.cart.includes(String(modId))) req.session.cart.push(String(modId));
     res.redirect('back');
 });
 
@@ -410,8 +759,15 @@ app.post('/modpack/remove/:id', (req, res) => {
 });
 
 app.post('/modpack/checkout', requireAuth, (req, res) => {
-    if (!req.session.cart || req.session.cart.length === 0) return res.redirect('/modpack');
-    const mods = db.prepare(`SELECT * FROM mods WHERE id IN (${req.session.cart.map(() => '?').join(',')})`).all(req.session.cart);
+    if (!req.session.cart || req.session.cart.length === 0) return res.status(400).redirect('/modpack');
+    const positiveIds = [...new Set(req.session.cart.map(Number).filter(id => Number.isInteger(id) && id > 0))];
+    const mods = positiveIds.length
+        ? db.prepare(`SELECT * FROM mods WHERE is_available = 1 AND id IN (${positiveIds.map(() => '?').join(',')})`).all(positiveIds)
+        : [];
+    if (mods.length === 0) {
+        req.session.cart = [];
+        return res.status(400).redirect('/modpack');
+    }
     const totalSize = mods.reduce((sum, m) => sum + (m.file_size_mb || 0), 0);
 
     const insertModpack = db.prepare(`INSERT INTO modpacks (user_id, target_game_version, install_method, notes, total_size_mb, status) VALUES (?, ?, ?, ?, ?, 'new')`);
@@ -440,7 +796,7 @@ app.get('/admin', requireAdmin, (req, res) => {
     res.render('admin/dashboard', { stats, pendingReviews, allMods, feedbackList });
 });
 
-app.post('/admin/mods', requireAdmin, upload.single('cover'), checkCsrf, (req, res) => {
+app.post('/admin/mods', requireAdmin, upload.single('cover'), checkCsrf, validateUploadedImage, (req, res) => {
     const imgUrl = req.file ? `/uploads/${req.file.filename}` : (req.body.image_url && req.body.image_url.trim() ? req.body.image_url.trim() : "/images/logo.png");
     db.prepare(`INSERT INTO mods (title, game_title, game_version, category_id, description, install_instructions, source_url, image_url, file_size_mb, is_nsfw, is_available) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`)
       .run(
@@ -490,6 +846,16 @@ app.post('/admin/feedback/:id/delete', requireAdmin, (req, res) => {
 });
 
 app.use((req, res) => res.status(404).render('error', { msg: '404 - Not Found' }));
-app.use((err, req, res, next) => { console.error(err.stack); res.status(500).render('error', { msg: '500 - Internal Server Error' }); });
+app.use((err, req, res, next) => {
+    if (err instanceof multer.MulterError) {
+        const message = err.code === 'LIMIT_FILE_SIZE'
+            ? 'Файл слишком большой. Максимальный размер — 5 МБ.'
+            : 'Допускается только один файл изображения.';
+        return res.status(400).render('error', { msg: message });
+    }
+    console.error(err.stack);
+    res.status(500).render('error', { msg: '500 - Internal Server Error' });
+});
 
-app.listen(3000, () => console.log('HornyHo MVP running on http://localhost:3000'));
+const PORT = Number(process.env.PORT) || 3000;
+app.listen(PORT, () => console.log(`HornyHo MVP running on http://localhost:${PORT}`));

@@ -1,112 +1,120 @@
-<%- include('partials/header') %>
+<%- include('partials/header', { pageTitle: 'Сборщик модпаков' }) %>
+<%
+  const cartItems = Array.isArray(cartMods) ? cartMods : [];
+  const totalSize = cartItems.reduce(function(total, item) { return total + (Number(item.file_size_mb) || 0); }, 0);
+  const modWord = function(count) {
+    const lastTwo = count % 100;
+    if (lastTwo >= 11 && lastTwo <= 14) return 'модов';
+    const last = count % 10;
+    if (last === 1) return 'мод';
+    if (last >= 2 && last <= 4) return 'мода';
+    return 'модов';
+  };
+%>
+<main class="interior-main builder-page">
+  <div class="container page-stack builder-page-stack">
+    <header class="page-heading">
+      <p class="eyebrow">02 · Конструктор</p>
+      <h1 class="page-title">Твоя <mark>сборка</mark></h1>
+      <p class="page-intro">Собери совместимый набор модов и сохрани параметры установки.</p>
+    </header>
 
-<h1 class="page-title">Конструктор сборок</h1>
-<p class="page-subtitle">Собирай свой идеальный модпак и сохраняй в один клик</p>
-
-<div class="builder-layout">
-  <% if (typeof cartMods !== 'undefined' && cartMods.length > 0) { %>
-    <%
-      var totalSize = 0;
-      cartMods.forEach(function(m) { totalSize += (m.file_size_mb || 0); });
-    %>
-
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; flex-wrap:wrap; gap:12px;">
-      <div style="color:var(--text-muted); font-size:14px; display:flex; align-items:center; gap:8px;">
-        <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-          <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
-        </svg>
-        <span>
-          <strong><%= cartMods.length %></strong> модов в сборке &bull; Общий размер: <strong><%= totalSize.toFixed(1) %> МБ</strong>
-        </span>
-      </div>
-    </div>
-
-    <div class="builder-list">
-      <% cartMods.forEach(function(mod, i) { %>
-        <div class="builder-item" data-fade>
-          <div class="builder-item-num"><%= i + 1 %></div>
-          <div class="builder-item-info">
-            <div class="builder-item-title">
-              <a href="/mods/<%= mod.id %>" style="color:var(--text-main); text-decoration:none;">
-                <%= mod.title %>
-              </a>
-            </div>
-            <div class="builder-item-meta">
-              <span><%= mod.game_title %></span>
-              <% if (mod.game_version) { %> &bull; <span>v<%= mod.game_version %></span><% } %>
-              &bull; <span><%= mod.file_size_mb %> МБ</span>
+    <section class="builder-guide" aria-labelledby="builder-guide-title">
+      <header class="builder-guide-heading">
+        <p class="eyebrow">Пять шагов · без лишнего</p>
+        <h2 id="builder-guide-title">Как собрать модпак</h2>
+        <p>Пройди короткий маршрут от выбора игры до сохранённой сборки.</p>
+      </header>
+      <div class="builder-switcher">
+        <div class="builder-tabs" role="tablist" aria-label="Шаги сборки модпака">
+          <button type="button" class="builder-tab active" id="builder-tab-1" role="tab" aria-selected="true" aria-controls="builder-preview-panel" data-step="1"><b>01</b><span>Игра</span></button>
+          <button type="button" class="builder-tab" id="builder-tab-2" role="tab" aria-selected="false" aria-controls="builder-preview-panel" data-step="2"><b>02</b><span>Версия</span></button>
+          <button type="button" class="builder-tab" id="builder-tab-3" role="tab" aria-selected="false" aria-controls="builder-preview-panel" data-step="3"><b>03</b><span>Моды</span></button>
+          <button type="button" class="builder-tab" id="builder-tab-4" role="tab" aria-selected="false" aria-controls="builder-preview-panel" data-step="4"><b>04</b><span>Установка</span></button>
+          <button type="button" class="builder-tab" id="builder-tab-5" role="tab" aria-selected="false" aria-controls="builder-preview-panel" data-step="5"><b>05</b><span>Сохранение</span></button>
+        </div>
+        <div class="builder-preview" id="builder-preview-panel" role="tabpanel" aria-labelledby="builder-tab-1">
+          <div class="builder-window">
+            <div class="preview-bar"><i></i><i></i><i></i><span id="builderTitle">ШАГ 1 · ВЫБОР ИГРЫ</span></div>
+            <div class="builder-screen">
+              <div class="builder-screen-copy">
+                <p class="kicker" id="builderKicker">1 / 5</p>
+                <h3 id="builderName">Выбери игру</h3>
+                <p id="builderText">Найди игру в каталоге и открой её список модов.</p>
+                <a class="btn btn--hot" href="/catalog">Открыть каталог</a>
+              </div>
+              <div class="builder-placeholder" id="builderScreen" aria-label="Предпросмотр интерфейса шага сборки">
+                <img class="builder-screen-image" id="builderScreenImage" src="/images/ui/builder-step-1-game.webp" alt="Предпросмотр шага: выбор игры" loading="lazy" onload="this.hidden=false;this.parentElement.classList.add('has-image')" onerror="this.hidden=true;this.parentElement.classList.remove('has-image')">
+                <span class="builder-placeholder-label" id="builderPreviewLabel">GAME DIRECTORY</span>
+                <span class="builder-placeholder-ratio">BUILDER UI · 16:9</span>
+              </div>
             </div>
           </div>
-          <div style="display:flex; align-items:center; gap:10px; flex-shrink:0;">
-            <span class="badge badge-game"><%= mod.game_title %></span>
-            <form action="/modpack/remove/<%= mod.id %>" method="POST" style="margin:0;">
+        </div>
+      </div>
+    </section>
+
+    <% if (cartItems.length) { %>
+      <section class="builder-summary">
+        <div><p class="eyebrow">В корзине</p><strong><%= cartItems.length %> <%= modWord(cartItems.length) %></strong></div>
+        <div><p class="eyebrow">Общий размер</p><strong><%= totalSize.toFixed(1) %> МБ</strong></div>
+        <a class="btn btn--outline" href="/catalog">＋ Добавить ещё</a>
+      </section>
+      <div class="builder-list">
+        <% cartItems.forEach(function(mod, index) { %>
+          <article class="surface-card builder-item">
+            <span class="builder-index"><%= String(index + 1).padStart(2, '0') %></span>
+            <div class="builder-item-copy">
+              <a href="/mods/<%= mod.id %>"><h2><%= mod.title %></h2></a>
+              <p><%= mod.game_title %><% if (mod.game_version) { %> · <%= mod.game_version %><% } %> · <%= mod.file_size_mb || 0 %> МБ</p>
+            </div>
+            <form action="/modpack/remove/<%= mod.id %>" method="POST">
               <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-              <button type="submit" class="btn btn-danger btn-sm" title="Убрать из сборки">Убрать</button>
+              <button class="btn btn--outline" type="submit">Убрать</button>
             </form>
-          </div>
-        </div>
-      <% }); %>
-    </div>
-
-    <div class="card" style="padding:28px; margin-top:28px;" data-fade>
-      <h3 style="font-size:1.2rem; margin-bottom:20px;">Параметры сборки</h3>
-      <form action="/modpack/checkout" method="POST">
-        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-        <div class="grid-2">
-          <div class="form-group">
-            <label class="form-label" for="target_game_version">Целевая версия игры</label>
-            <input type="text" id="target_game_version" name="target_game_version" class="form-input" placeholder="Например: 1.21.4 или Latest" value="<%= cartMods[0] && cartMods[0].game_version ? cartMods[0].game_version : 'Latest' %>">
-          </div>
-          <div class="form-group">
-            <label class="form-label" for="install_method">Способ установки</label>
-            <select id="install_method" name="install_method" class="form-select">
-              <option value="Manual">Вручную (Manual)</option>
-              <option value="Mod Organizer 2">Mod Organizer 2</option>
-              <option value="Vortex">Vortex</option>
-              <option value="Modrinth / CurseForge">Modrinth / CurseForge</option>
-              <option value="tModLoader">tModLoader / Steam Workshop</option>
-            </select>
-          </div>
-        </div>
-        <div class="form-group">
-          <label class="form-label" for="notes">Заметки к сборке (опционально)</label>
-          <textarea id="notes" name="notes" class="form-textarea" style="min-height:84px;" placeholder="Порядок загрузки, конфликты или пометки для себя..."></textarea>
-        </div>
-        <div style="display:flex; gap:12px; flex-wrap:wrap; align-items:center;">
-          <button type="submit" class="btn btn-primary btn-lg btn-pill">
-            <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
-              <polyline points="17 21 17 13 7 13 7 21"></polyline>
-              <polyline points="7 3 7 8 15 8"></polyline>
-            </svg>
-            <span>Сохранить сборку</span>
-          </button>
-          <a href="/catalog" class="btn btn-outline btn-lg btn-pill">
-            <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <line x1="12" y1="5" x2="12" y2="19"></line>
-              <line x1="5" y1="12" x2="19" y2="12"></line>
-            </svg>
-            <span>Добавить ещё</span>
-          </a>
-        </div>
-      </form>
-    </div>
-
-  <% } else { %>
-    <!-- 4. ОФОРМЛЕННЫЙ EMPTY STATE МОДПАКА -->
-    <div class="empty-state" data-fade>
-      <div class="empty-state-icon">
-        <svg class="ui-icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-          <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
-          <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
-          <line x1="12" y1="22.08" x2="12" y2="12"></line>
-        </svg>
+          </article>
+        <% }); %>
       </div>
-      <h2 class="empty-state-title">Твой модпак пока пуст</h2>
-      <p class="empty-state-desc">Добавляй понравившиеся моды из каталога в один клик, чтобы скомпоновать готовую сборку.</p>
-      <a href="/catalog" class="btn btn-primary btn-pill">Выбрать моды в каталоге</a>
-    </div>
-  <% } %>
-</div>
-
+      <section class="surface-card checkout-card">
+        <p class="eyebrow">Последний шаг</p>
+        <h2>Параметры модпака</h2>
+        <form action="/modpack/checkout" method="POST" class="form-stack">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <div class="form-grid">
+            <div class="field">
+              <label for="target-game-version">Версия игры</label>
+              <input class="field-control" id="target-game-version" name="target_game_version" value="<%= cartItems[0].game_version || 'Latest' %>" placeholder="Latest">
+            </div>
+            <div class="field">
+              <label for="install-method">Способ установки</label>
+              <select class="field-control" id="install-method" name="install_method">
+                <option value="Manual">Вручную</option>
+                <option value="Mod Organizer 2">Mod Organizer 2</option>
+                <option value="Vortex">Vortex</option>
+                <option value="Modrinth / CurseForge">Modrinth / CurseForge</option>
+                <option value="tModLoader">tModLoader / Steam Workshop</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label for="pack-notes">Заметки к сборке</label>
+            <textarea class="field-control" id="pack-notes" name="notes" rows="4" placeholder="Порядок загрузки, зависимости и заметки для себя"></textarea>
+          </div>
+          <% if (typeof user !== 'undefined' && user) { %>
+            <button class="btn btn--hot" type="submit">Сохранить сборку в профиле</button>
+          <% } else { %>
+            <div class="notice">Сборка сохранится в профиль после входа в аккаунт. <a href="/login">Войти</a></div>
+          <% } %>
+        </form>
+      </section>
+    <% } else { %>
+      <section class="surface-card empty-state builder-empty">
+        <p class="eyebrow">Пока пусто</p>
+        <h2>Добавь первый мод в сборку</h2>
+        <p>Открой каталог, выбери моды и возвращайся сюда, чтобы проверить общий размер и параметры установки.</p>
+        <a class="btn btn--hot" href="/catalog">Перейти в каталог</a>
+      </section>
+    <% } %>
+  </div>
+</main>
 <%- include('partials/footer') %>

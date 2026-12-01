@@ -1,168 +1,79 @@
-<%- include('partials/header') %>
-
-<div class="profile-header" data-fade>
-  <div class="profile-avatar"><%= user.name ? user.name.charAt(0).toUpperCase() : '?' %></div>
-  <div>
-    <div class="profile-name"><%= user.name %></div>
-    <div class="profile-role">
-      <span class="badge <%= user.role === 'admin' ? 'badge-hot' : 'badge-new' %>">
-        <% if (user.role === 'admin') { %>
-          <svg class="ui-icon ui-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"></path>
-          </svg>
-          <span>Администратор</span>
-        <% } else { %>
-          <svg class="ui-icon ui-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-            <circle cx="12" cy="7" r="4"></circle>
-          </svg>
-          <span>Пользователь</span>
-        <% } %>
-      </span>
-    </div>
-  </div>
-</div>
-
-<div class="tabs-container">
-  <div class="tabs">
-    <button class="tab-btn active" data-tab="tabPacks">
-      <svg class="ui-icon ui-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-        <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
-      </svg>
-      <span>Мои сборки</span>
-    </button>
-    <% if (typeof favorites !== 'undefined') { %>
-      <button class="tab-btn" data-tab="tabFavs">
-        <svg class="ui-icon ui-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-          <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
-        </svg>
-        <span>Избранное</span>
-      </button>
+<%- include('partials/header', { pageTitle: 'Профиль' }) %>
+<main class="interior-main">
+  <div class="container page-stack">
+    <header class="profile-heading surface-card">
+      <span class="profile-avatar"><%= user.name ? user.name.charAt(0).toUpperCase() : '?' %></span>
+      <div><p class="eyebrow">Личный кабинет</p><h1 class="page-title"><%= user.name %></h1><p class="page-intro"><%= user.role === 'admin' ? 'Администратор' : 'Участник сообщества' %></p></div>
+      <form action="/logout" method="POST" style="display:inline;">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <button type="submit" class="btn btn--outline">Выйти</button>
+      </form>
+    </header>
+    <% if (typeof passwordResetRequired !== 'undefined' && passwordResetRequired) { %>
+      <section class="surface-card" aria-label="Смена начального пароля">
+        <p class="eyebrow">Безопасность</p>
+        <h2>Смените начальный пароль администратора</h2>
+        <form action="/profile/password" method="POST" class="form-stack">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <% if (typeof passwordError !== 'undefined' && passwordError) { %><p class="form-error"><%= passwordError %></p><% } %>
+          <div class="field"><label for="admin-password">Новый пароль</label><input class="field-control" id="admin-password" type="password" name="password" minlength="12" required></div>
+          <div class="field"><label for="admin-password-confirm">Повторите пароль</label><input class="field-control" id="admin-password-confirm" type="password" name="password_confirm" minlength="12" required></div>
+          <button type="submit" class="btn btn--hot">Сменить пароль</button>
+        </form>
+      </section>
     <% } %>
-    <button class="tab-btn" data-tab="tabSettings">
-      <svg class="ui-icon ui-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-        <circle cx="12" cy="12" r="3"></circle>
-        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-      </svg>
-      <span>Настройки</span>
-    </button>
-  </div>
 
-  <!-- Tab: Modpacks -->
-  <div class="tab-content active" id="tabPacks">
-    <% if (typeof modpacks !== 'undefined' && modpacks.length > 0) { %>
-      <div class="builder-list">
-        <% modpacks.forEach(function(pack, i) { %>
-          <div class="builder-item" data-fade>
-            <div class="builder-item-num"><%= i + 1 %></div>
-            <div class="builder-item-info">
-              <div class="builder-item-title">Сборка #<%= pack.id %></div>
-              <div class="builder-item-meta">
-                <span>Версия: <%= pack.target_game_version %></span>
-                &bull; <span>Метод: <%= pack.install_method %></span>
-                <% if (pack.total_size_mb) { %>&bull; <span><%= pack.total_size_mb %> МБ</span><% } %>
-                <% if (pack.created_at) { %>&bull; <span><%= pack.created_at %></span><% } %>
+    <section class="page-section">
+      <div class="section-title-row"><div><p class="eyebrow">Сохранённое</p><h2>Мои сборки</h2></div><a class="text-back" href="/modpack">Открыть сборщик →</a></div>
+      <% if (Array.isArray(modpacks) && modpacks.length) { %>
+        <div class="saved-packs">
+          <% modpacks.forEach(function(pack, index) { %>
+            <article class="surface-card saved-pack">
+              <span class="builder-index"><%= String(index + 1).padStart(2, '0') %></span>
+              <div class="saved-pack-main">
+                <h3>Сборка #<%= pack.id %></h3>
+                <p><%= pack.target_game_version %> · <%= pack.install_method %> · <%= pack.total_size_mb || 0 %> МБ</p>
+                <% if (Array.isArray(pack.items) && pack.items.length) { %>
+                  <details class="pack-items">
+                    <summary>Состав сборки · <%= pack.items.length %> модов</summary>
+                    <ul>
+                      <% pack.items.forEach(function(item) { %>
+                        <li><a href="/mods/<%= item.id %>"><%= item.title %></a> · <%= item.game_title %> · <%= item.file_size_mb || 0 %> МБ</li>
+                      <% }); %>
+                    </ul>
+                  </details>
+                <% } else { %><p>Список модов недоступен.</p><% } %>
               </div>
-              <% if (Array.isArray(pack.items) && pack.items.length > 0) { %>
-                <details style="margin-top:10px;">
-                  <summary style="cursor:pointer; color:var(--accent-primary); font-size:13px; font-weight:600;">Состав сборки (<%= pack.items.length %>)</summary>
-                  <ul style="margin-top:8px; padding-left:16px; list-style:disc; font-size:13px; color:var(--text-muted);">
-                    <% pack.items.forEach(function(item) { %>
-                      <li style="margin-bottom:4px;"><a href="/mods/<%= item.id %>"><%= item.title %></a> — <%= item.game_title %> (<%= item.file_size_mb %> МБ)</li>
-                    <% }); %>
-                  </ul>
-                </details>
-              <% } %>
-            </div>
-            <span class="badge <%= pack.status === 'completed' ? 'badge-new' : (pack.status === 'cancelled' ? 'badge-hot' : 'badge-top') %>">
-              <%= pack.status === 'new' ? 'Новая' : (pack.status === 'in_progress' ? 'В работе' : (pack.status === 'completed' ? 'Готова' : 'Отменена')) %>
-            </span>
-          </div>
-        <% }); %>
-      </div>
-    <% } else { %>
-      <!-- 4. ОФОРМЛЕННЫЙ EMPTY STATE ПРОФИЛЯ -->
-      <div class="empty-state" data-fade>
-        <div class="empty-state-icon">
-          <svg class="ui-icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-            <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
-          </svg>
-        </div>
-        <h2 class="empty-state-title">Нет сохранённых сборок</h2>
-        <p class="empty-state-desc">Создай свою первую уникальную сборку модификаций прямо в конструкторе.</p>
-        <a href="/modpack" class="btn btn-primary btn-pill">Открыть конструктор</a>
-      </div>
-    <% } %>
-  </div>
-
-  <!-- Tab: Favorites -->
-  <% if (typeof favorites !== 'undefined') { %>
-    <div class="tab-content" id="tabFavs">
-      <% if (favorites && favorites.length > 0) { %>
-        <div class="catalog-grid">
-          <% favorites.forEach(function(mod) { %>
-            <div class="mod-card">
-              <a href="/mods/<%= mod.id %>" class="mod-card-media" style="display:block;">
-                <% if (mod.image_url) { %>
-                  <img src="<%= mod.image_url %>" alt="<%= mod.title %>" class="card-img" loading="lazy">
-                <% } %>
-                <span class="media-badge-left"><%= mod.game_title %></span>
-              </a>
-              <div class="mod-card-body">
-                <a href="/mods/<%= mod.id %>" class="mod-card-title"><%= mod.title %></a>
-                <div class="mod-card-meta"><span><%= mod.file_size_mb %> МБ</span></div>
-              </div>
-              <div class="mod-card-actions">
-                <a href="/mods/<%= mod.id %>" class="btn btn-secondary btn-sm" style="flex:1;">Открыть</a>
-                <form action="/favorites/toggle/<%= mod.id %>" method="POST" style="flex:1;">
-                  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-                  <button type="submit" class="btn btn-danger btn-sm btn-block">Убрать</button>
-                </form>
-              </div>
-            </div>
+              <span class="tag-pill"><%= pack.status || 'new' %></span>
+            </article>
           <% }); %>
         </div>
       <% } else { %>
-        <div class="empty-state" data-fade>
-          <div class="empty-state-icon">
-            <svg class="ui-icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-              <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
-            </svg>
-          </div>
-          <h2 class="empty-state-title">Избранное пусто</h2>
-          <p class="empty-state-desc">Находи топовые моды в каталоге и сохраняй их в избранное.</p>
-          <a href="/catalog" class="btn btn-outline btn-pill">Перейти в каталог</a>
-        </div>
+        <div class="surface-card empty-state"><h3>Сохранённых сборок пока нет</h3><p>Добавь моды в сборщик и сохрани первый набор.</p><a class="btn btn--hot" href="/catalog">Найти моды</a></div>
       <% } %>
-    </div>
-  <% } %>
+    </section>
 
-  <!-- Tab: Settings -->
-  <div class="tab-content" id="tabSettings">
-    <div style="max-width:500px;">
-      <div class="card" style="padding:24px;">
-        <h3 style="font-size:1.2rem; margin-bottom:20px;">Аккаунт</h3>
-        <div class="mod-info-row">
-          <span class="mod-info-label">Имя</span>
-          <span class="mod-info-value"><%= user.name %></span>
+    <section class="page-section">
+      <div class="section-title-row"><div><p class="eyebrow">На потом</p><h2>Избранные моды</h2></div><a class="text-back" href="/catalog">В каталог →</a></div>
+      <% if (Array.isArray(favorites) && favorites.length) { %>
+        <div class="favorite-grid">
+          <% favorites.forEach(function(mod) { %>
+            <article class="surface-card favorite-card">
+              <a class="favorite-preview" href="/mods/<%= mod.id %>">
+                <% if (mod.image_url) { %><img src="<%= mod.image_url %>" alt="<%= mod.title %>" loading="lazy"><% } else { %><span class="wireframe-placeholder"><b>MOD PREVIEW</b><span>16:9 · HORNYHO</span></span><% } %>
+              </a>
+              <div class="favorite-card-body"><p class="eyebrow"><%= mod.game_title %></p><h3><a href="/mods/<%= mod.id %>"><%= mod.title %></a></h3><p><%= mod.file_size_mb || 0 %> МБ</p></div>
+              <div class="favorite-actions">
+                <a class="btn btn--outline" href="/mods/<%= mod.id %>">Открыть</a>
+                <form action="/favorites/toggle/<%= mod.id %>" method="POST"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn--remove" type="submit">Убрать</button></form>
+              </div>
+            </article>
+          <% }); %>
         </div>
-        <div class="mod-info-row">
-          <span class="mod-info-label">Роль</span>
-          <span class="mod-info-value"><%= user.role %></span>
-        </div>
-        <div style="margin-top:24px;">
-          <a href="/logout" class="btn btn-danger btn-sm">
-            <svg class="ui-icon ui-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
-              <polyline points="16 17 21 12 16 7"></polyline>
-              <line x1="21" y1="12" x2="9" y2="12"></line>
-            </svg>
-            <span>Выйти из аккаунта</span>
-          </a>
-        </div>
-      </div>
-    </div>
+      <% } else { %>
+        <div class="surface-card empty-state"><h3>Избранное пока пусто</h3><p>Сохраняй понравившиеся моды из каталога или с их страницы.</p><a class="btn btn--hot" href="/catalog">Открыть каталог</a></div>
+      <% } %>
+    </section>
   </div>
-</div>
-
+</main>
 <%- include('partials/footer') %>

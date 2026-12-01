@@ -1,965 +1,460 @@
-/* ============================================================
-   HornyHo — Client-Side Logic
-   Theme Mode (SFW / 18+), Collapsible Sidebar, Age Gate, Drawer, Validation
-   ============================================================ */
 document.addEventListener('DOMContentLoaded', () => {
-  'use strict';
+  const header = document.querySelector('.pill-navbar-wrap');
+  let lastScrollY = window.scrollY;
+  let ticking = false;
 
-  /* ============ 1. THEME MODE TOGGLE (SFW / 18+) ============ */
-  function getStoredMode() {
-    return localStorage.getItem('hornyho_nsfw_mode') || 'sfw';
-  }
-
-  function applyMode(mode) {
-    document.documentElement.setAttribute('data-mode', mode);
-    localStorage.setItem('hornyho_nsfw_mode', mode);
-
-    // Sync theme-nsfw class on body for styles relying on it
-    if (mode === 'nsfw') {
-      document.body.classList.add('theme-nsfw');
-    } else {
-      const urlParams = new URLSearchParams(window.location.search);
-      const isNsfwPage = urlParams.get('nsfw') === '1';
-      const modIsNsfw = document.body.dataset.modNsfw === '1';
-      if (!isNsfwPage && !modIsNsfw) {
-        document.body.classList.remove('theme-nsfw');
-      }
+  const updateHeader = () => {
+    if (!header) return;
+    const currentScrollY = window.scrollY;
+    if (currentScrollY > 80 && currentScrollY > lastScrollY + 2) {
+      header.classList.add('header-hidden');
+    } else if (currentScrollY < lastScrollY - 2) {
+      header.classList.remove('header-hidden');
     }
-
-    // Lock dark theme when 18+ mode is active (BUG-021)
-    const tBtn = document.getElementById("themeModeToggle");
-    const tLbl = document.getElementById("themeToggleLabel");
-    if (mode === "nsfw") {
-      document.documentElement.setAttribute("data-theme", "dark");
-      if (tBtn) {
-        tBtn.disabled = true;
-        tBtn.title = "В режиме 18+ зафиксирована тёмная тема";
-      }
-      if (tLbl) tLbl.textContent = "Тёмная (18+)";
-    } else {
-      const savedTheme = localStorage.getItem("hornyho_theme") || "dark";
-      document.documentElement.setAttribute("data-theme", savedTheme);
-      if (tBtn) {
-        tBtn.disabled = false;
-        tBtn.title = "";
-      }
-      if (tLbl) tLbl.textContent = savedTheme === "light" ? "Тёмная тема" : "Светлая тема";
-    }
-
-    // Update toggle switch indicator UI
-    const toggleBtns = document.querySelectorAll('.sidebar-nsfw-toggle, #nsfwModeToggle');
-    toggleBtns.forEach(btn => {
-      if (mode === 'nsfw') {
-        btn.setAttribute('aria-pressed', 'true');
-      } else {
-        btn.setAttribute('aria-pressed', 'false');
-      }
-    });
-
-    // Custom event dispatch as requested by specification
-    window.dispatchEvent(new CustomEvent('hornyho:modechange', { detail: { mode } }));
-  }
-
-  // Initialize mode
-  const initialMode = getStoredMode();
-  applyMode(initialMode);
-
-  // Bind click listener to 18+ toggle buttons
-  document.querySelectorAll('.sidebar-nsfw-toggle, #nsfwModeToggle').forEach(btn => {
-    btn.addEventListener('click', (e) => {
-      e.preventDefault();
-      const current = document.documentElement.getAttribute('data-mode') || 'sfw';
-      const nextMode = current === 'nsfw' ? 'sfw' : 'nsfw';
-
-      if (nextMode === 'nsfw' && localStorage.getItem('ageVerified') !== 'true') {
-        if (typeof showAgeGate === 'function') {
-          showAgeGate();
-        }
-      }
-
-      applyMode(nextMode);
-    });
-  });
-
-  /* ============ 2. MOBILE SIDEBAR BURGER TOGGLE ============ */
-  const menuToggle = document.getElementById('menuToggle');
-  const siteSidebar = document.getElementById('siteSidebar');
-
-  if (menuToggle && siteSidebar) {
-    menuToggle.addEventListener('click', (e) => {
-      e.stopPropagation();
-      siteSidebar.classList.toggle('mobile-open');
-    });
-
-    // Close mobile sidebar on navigation link click
-    siteSidebar.querySelectorAll('.sidebar-nav-link').forEach(link => {
-      link.addEventListener('click', () => {
-        siteSidebar.classList.remove('mobile-open');
-      });
-    });
-
-    // Close when clicking outside of mobile open sidebar
-    document.addEventListener('click', (e) => {
-      if (siteSidebar.classList.contains('mobile-open') && !siteSidebar.contains(e.target)) {
-        siteSidebar.classList.remove('mobile-open');
-      }
-    });
-  }
-
-  /* ============ 3. NSFW THEME DETECTION FROM URL / DATA ============ */
-  const urlParams = new URLSearchParams(window.location.search);
-  const isNsfwPage = urlParams.get('nsfw') === '1';
-  const modIsNsfw = document.body.dataset.modNsfw === '1';
-
-  if (isNsfwPage || modIsNsfw) {
-    applyMode('nsfw');
-  }
-
-  /* ============ 4. AGE GATE MODAL ============ */
-  const ageModal = document.getElementById('ageModal');
-  let pendingNsfwUrl = null;
-
-  function isAgeVerified() {
-    return localStorage.getItem('ageVerified') === 'true';
-  }
-
-  function showAgeGate(targetUrl = null) {
-    if (ageModal) {
-      pendingNsfwUrl = targetUrl;
-      ageModal.classList.add('active');
-      document.body.style.overflow = 'hidden';
-    }
-  }
-
-  function confirmAge() {
-    localStorage.setItem('ageVerified', 'true');
-    if (ageModal) {
-      ageModal.classList.remove('active');
-      document.body.style.overflow = '';
-    }
-    // Remove blur from all NSFW previews
-    document.querySelectorAll('.nsfw-blur').forEach(el => {
-      el.classList.remove('nsfw-blur');
-    });
-    // Redirect if a blocked navigation URL was stored
-    if (pendingNsfwUrl) {
-      const url = pendingNsfwUrl;
-      pendingNsfwUrl = null;
-      window.location.href = url;
-    }
-  }
-
-  function denyAge() {
-    if (ageModal) {
-      ageModal.classList.remove('active');
-      document.body.style.overflow = '';
-    }
-    pendingNsfwUrl = null;
-    applyMode('sfw');
-    if (window.history.length > 1) {
-      history.back();
-    } else {
-      window.location.href = '/';
-    }
-  }
-
-  window.confirmAge = confirmAge;
-  window.denyAge = denyAge;
-  window.showAgeGate = showAgeGate;
-
-  // Show age gate if on NSFW page without verified age
-  if ((isNsfwPage || modIsNsfw) && !isAgeVerified()) {
-    showAgeGate();
-  }
-
-  // If age already verified, lift blurs immediately
-  if (isAgeVerified()) {
-    document.querySelectorAll('.nsfw-blur').forEach(el => {
-      el.classList.remove('nsfw-blur');
-    });
-  }
-
-  // Intercept clicks to 18+ content
-  document.addEventListener('click', (e) => {
-    // Unblur temporary preview on badge click in SFW mode
-    const nsfwBadgeOverlay = e.target.closest('.nsfw-badge-overlay');
-    if (nsfwBadgeOverlay) {
-      e.preventDefault();
-      e.stopPropagation();
-      const parentMedia = nsfwBadgeOverlay.closest('.nsfw-media');
-      if (parentMedia) {
-        parentMedia.classList.toggle('unblurred-temp');
-      }
-      return;
-    }
-
-    const nsfwLink = e.target.closest('a[href*="nsfw=1"], a[href*="nsfw=true"], .js-nsfw-gate');
-    if (nsfwLink) {
-      if (!isAgeVerified()) {
-        e.preventDefault();
-        showAgeGate(nsfwLink.href);
-      }
-    }
-  });
-
-  /* ============ 5. GAME CARD DRAWER ============ */
-  const drawerOverlay = document.getElementById('drawerOverlay');
-  const drawer = document.getElementById('gameDrawer');
-  const drawerTitle = document.getElementById('drawerTitle');
-  const drawerCta = document.getElementById('drawerCta');
-  const drawerCats = document.getElementById('drawerCats');
-  const drawerNsfwBtn = document.getElementById('drawerNsfwBtn');
-  const drawerClose = document.getElementById('drawerClose');
-
-  const gameCategories = [
-    { 
-      name: 'Графика и текстуры', 
-      slug: 'graphics', 
-      icon: '<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>' 
-    },
-    { 
-      name: 'Геймплей и механики', 
-      slug: 'gameplay', 
-      icon: '<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>' 
-    },
-    { 
-      name: 'Интерфейс (HUD)', 
-      slug: 'ui-hud', 
-      icon: '<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>' 
-    },
-    { 
-      name: 'Оптимизация и фиксы', 
-      slug: 'optimization', 
-      icon: '<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>' 
-    },
-    { 
-      name: 'Квесты и локации', 
-      slug: 'quests', 
-      icon: '<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"></circle><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon></svg>' 
-    }
-  ];
-
-  function openDrawer(gameName) {
-    if (!drawer || !drawerOverlay) return;
-
-    const encoded = encodeURIComponent(gameName);
-
-    if (drawerTitle) drawerTitle.textContent = gameName;
-    if (drawerCta) {
-      drawerCta.href = '/catalog?game=' + encoded;
-      drawerCta.textContent = 'Смотреть все моды игры';
-    }
-
-    if (drawerCats) {
-      drawerCats.innerHTML = '';
-      gameCategories.forEach(cat => {
-        const a = document.createElement('a');
-        a.href = '/catalog?game=' + encoded + '&category=' + encodeURIComponent(cat.slug);
-        a.className = 'drawer-cat-link';
-        a.innerHTML = '<span class="drawer-cat-icon">' + cat.icon + '</span><span>' + cat.name + '</span>';
-        drawerCats.appendChild(a);
-      });
-    }
-
-    if (drawerNsfwBtn) {
-      const nsfwUrl = '/catalog?game=' + encoded + '&nsfw=1';
-      drawerNsfwBtn.href = nsfwUrl;
-      drawerNsfwBtn.onclick = function(e) {
-        if (!isAgeVerified()) {
-          e.preventDefault();
-          showAgeGate(nsfwUrl);
-        }
-      };
-    }
-
-    drawerOverlay.classList.add('active');
-    drawer.classList.add('active');
-    document.body.style.overflow = 'hidden';
-  }
-
-  function closeDrawer() {
-    if (drawerOverlay) drawerOverlay.classList.remove('active');
-    if (drawer) drawer.classList.remove('active');
-    document.body.style.overflow = '';
-  }
-
-  window.openDrawer = openDrawer;
-  window.closeDrawer = closeDrawer;
-
-  if (drawerClose) {
-    drawerClose.addEventListener('click', closeDrawer);
-  }
-  if (drawerOverlay) {
-    drawerOverlay.addEventListener('click', closeDrawer);
-  }
-
-  // ESC to close drawer and modal
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') {
-      closeDrawer();
-      if (ageModal && ageModal.classList.contains('active')) {
-        denyAge();
-      }
-    }
-  });
-
-  /* ============ 6. SCROLL-TO-TOP BUTTON ============ */
-  const scrollTopBtn = document.getElementById('scrollTop');
-  if (scrollTopBtn) {
-    window.addEventListener('scroll', () => {
-      if (window.scrollY > 400) {
-        scrollTopBtn.classList.add('visible');
-      } else {
-        scrollTopBtn.classList.remove('visible');
-      }
-    }, { passive: true });
-
-    scrollTopBtn.addEventListener('click', () => {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    });
-  }
-
-  /* ============ 7. FORM VALIDATION ============ */
-  document.querySelectorAll('form[data-validate]').forEach(form => {
-    form.addEventListener('submit', (e) => {
-      let valid = true;
-      form.querySelectorAll('.form-error').forEach(el => el.remove());
-      form.querySelectorAll('.form-input, .form-textarea').forEach(input => {
-        input.style.borderColor = '';
-      });
-
-      form.querySelectorAll('[required]').forEach(input => {
-        if (!input.value.trim()) {
-          valid = false;
-          input.style.borderColor = 'var(--danger)';
-          const err = document.createElement('div');
-          err.className = 'form-error';
-          err.textContent = 'Это поле обязательно для заполнения';
-          input.parentNode.appendChild(err);
-        }
-      });
-
-      form.querySelectorAll('input[type="email"]').forEach(input => {
-        if (input.value && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.value)) {
-          valid = false;
-          input.style.borderColor = 'var(--danger)';
-          const err = document.createElement('div');
-          err.className = 'form-error';
-          err.textContent = 'Введите корректный адрес электронной почты';
-          input.parentNode.appendChild(err);
-        }
-      });
-
-      if (!valid) {
-        e.preventDefault();
-        const firstErr = form.querySelector('.form-error');
-        if (firstErr) {
-          firstErr.previousElementSibling?.focus();
-        }
-      }
-    });
-  });
-
-  /* ============ 8. FADE-IN ON SCROLL ============ */
-  const observerOptions = { threshold: 0.1, rootMargin: '0px 0px -40px 0px' };
-  const fadeObserver = new IntersectionObserver((entries) => {
-    entries.forEach(entry => {
-      if (entry.isIntersecting) {
-        entry.target.classList.add('fade-in');
-        fadeObserver.unobserve(entry.target);
-      }
-    });
-  }, observerOptions);
-
-  document.querySelectorAll('[data-fade]').forEach(el => {
-    el.style.opacity = '0';
-    fadeObserver.observe(el);
-  });
-
-  /* ============ 9. TABS ============ */
-  document.querySelectorAll('.tab-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const group = btn.closest('.tabs-container');
-      if (!group) return;
-
-      group.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-      group.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
-
-      btn.classList.add('active');
-      const target = document.getElementById(btn.dataset.tab);
-      if (target) target.classList.add('active');
-    });
-  });
-
-  /* ============ 10. HERO BANNER SFW / 18+ TEXTS & ACCENTS ============ */
-  const heroBadge = document.getElementById('heroBadge');
-  const heroTitle = document.getElementById('heroTitle');
-  const heroDesc  = document.getElementById('heroDesc');
-
-  const HERO_DATA = {
-    sfw: {
-      badge: 'HORNYHO • КАТАЛОГ МОДОВ',
-      title: 'Меняй мир под себя, а не себя под мир',
-      desc: 'Проверенные модификации для любимых игр, сборка модпаков в пару кликов и честные оценки сообщества.'
-    },
-    nsfw: {
-      badge: 'HORNYHO 18+ • БЕЗ ЦЕНЗУРЫ',
-      title: 'Снимаем все ограничения. И не только их.',
-      desc: 'Режим 18+ активен: откровенные скины, кастомные модели и взрослые сборки без цензуры и блюра.'
-    }
+    lastScrollY = Math.max(currentScrollY, 0);
+    ticking = false;
   };
 
-  function updateHeroTexts(mode) {
-    const data = HERO_DATA[mode] || HERO_DATA.sfw;
-    if (heroBadge) heroBadge.textContent = data.badge;
-    if (heroTitle) heroTitle.textContent = data.title;
-    if (heroDesc)  heroDesc.textContent  = data.desc;
-  }
-
-  // Initial update
-  updateHeroTexts(document.documentElement.getAttribute('data-mode') || 'sfw');
-
-  // Listen to mode changes without page reload
-  window.addEventListener('hornyho:modechange', (e) => {
-    const nextMode = e.detail && e.detail.mode ? e.detail.mode : 'sfw';
-    updateHeroTexts(nextMode);
-  });
-
-  /* ============ 11. SKEWED GAMES CAROUSEL (DRAG-TO-SCROLL & ARROWS) ============ */
-  const skewTrack = document.getElementById('skewTrack');
-  const carouselPrev = document.getElementById('carouselPrev');
-  const carouselNext = document.getElementById('carouselNext');
-
-  let isDragging = false;
-  let startX = 0;
-  let scrollLeft = 0;
-  let dragDisplacement = 0;
-  const DRAG_THRESHOLD = 8; // Порог смещения в px
-
-  if (skewTrack) {
-    // Arrow navigation: scroll by ~2 cards width (240px + 28px gap = 268px * 2 = 536px)
-    if (carouselPrev) {
-      carouselPrev.addEventListener('click', () => {
-        closeGamePopover();
-        skewTrack.scrollBy({ left: -540, behavior: 'smooth' });
-      });
-    }
-    if (carouselNext) {
-      carouselNext.addEventListener('click', () => {
-        closeGamePopover();
-        skewTrack.scrollBy({ left: 540, behavior: 'smooth' });
-      });
-    }
-
-    // Mouse drag-to-scroll on LMB
-    skewTrack.addEventListener('mousedown', (e) => {
-      if (e.button !== 0) return;
-      isDragging = true;
-      dragDisplacement = 0;
-      startX = e.pageX - skewTrack.offsetLeft;
-      scrollLeft = skewTrack.scrollLeft;
-      skewTrack.classList.add('grabbing');
-    });
-
-    window.addEventListener('mousemove', (e) => {
-      if (!isDragging || !skewTrack) return;
-      e.preventDefault();
-      const x = e.pageX - skewTrack.offsetLeft;
-      const walk = (x - startX) * 1.4;
-      dragDisplacement = Math.abs(x - startX);
-      skewTrack.scrollLeft = scrollLeft - walk;
-
-      if (dragDisplacement > DRAG_THRESHOLD) {
-        closeGamePopover();
-      }
-    });
-
-    window.addEventListener('mouseup', () => {
-      if (isDragging) {
-        isDragging = false;
-        if (skewTrack) skewTrack.classList.remove('grabbing');
-      }
-    });
-
-    skewTrack.addEventListener('mouseleave', () => {
-      if (isDragging) {
-        isDragging = false;
-        skewTrack.classList.remove('grabbing');
-      }
-    });
-  }
-
-  /* ============ 12. GAME SUB-CATEGORIES POPOVER ============ */
-  const gamePopover = document.getElementById('gamePopover');
-  const popoverTitle = document.getElementById('popoverTitle');
-  const popoverClose = document.getElementById('popoverClose');
-  const popoverAllMods = document.getElementById('popoverAllMods');
-  const popoverNsfwLink = document.getElementById('popoverNsfwLink');
-  let activeCard = null;
-
-  function openGamePopover(card, gameTitle) {
-    if (!gamePopover || !card) return;
-
-    if (activeCard) activeCard.classList.remove('active-selected');
-    activeCard = card;
-    card.classList.add('active-selected');
-
-    const encodedGame = encodeURIComponent(gameTitle);
-
-    if (popoverTitle) popoverTitle.textContent = gameTitle;
-    if (popoverAllMods) {
-      popoverAllMods.href = `/catalog?game=${encodedGame}`;
-    }
-    if (popoverNsfwLink) {
-      popoverNsfwLink.href = `/catalog?game=${encodedGame}&nsfw=1`;
-    }
-
-    // Update real slugs in categories list
-    const catLinks = gamePopover.querySelectorAll('.game-popover-cat');
-    catLinks.forEach(link => {
-      const slug = link.dataset.slug;
-      if (slug) {
-        link.href = `/catalog?game=${encodedGame}&category=${encodeURIComponent(slug)}`;
-      }
-    });
-
-    // Smart Positioning based on getBoundingClientRect()
-    gamePopover.classList.add('active');
-    gamePopover.setAttribute('aria-hidden', 'false');
-
-    if (window.innerWidth <= 768) {
-      gamePopover.style.left = '';
-      gamePopover.style.top = '';
-      return;
-    }
-
-    const cardRect = card.getBoundingClientRect();
-    const popoverWidth = 290;
-    const windowWidth = window.innerWidth;
-    const spaceRight = windowWidth - cardRect.right;
-
-    let leftPos, topPos;
-    if (spaceRight >= popoverWidth + 24) {
-      // Plenty of space on right
-      leftPos = cardRect.right + 12 + window.scrollX;
-    } else {
-      // Flip to left of card
-      leftPos = cardRect.left - popoverWidth - 12 + window.scrollX;
-    }
-
-    topPos = cardRect.top + window.scrollY;
-    if (topPos < window.scrollY + 10) topPos = window.scrollY + 10;
-
-    gamePopover.style.left = `${Math.max(10, leftPos)}px`;
-    gamePopover.style.top = `${topPos}px`;
-  }
-
-  function closeGamePopover() {
-    if (gamePopover && gamePopover.classList.contains('active')) {
-      gamePopover.classList.remove('active');
-      gamePopover.setAttribute('aria-hidden', 'true');
-    }
-    if (activeCard) {
-      activeCard.classList.remove('active-selected');
-      activeCard = null;
-    }
-  }
-
-  // Card click with drag threshold check
-  document.querySelectorAll('.skew-card').forEach(card => {
-    card.addEventListener('click', (e) => {
-      if (dragDisplacement > DRAG_THRESHOLD) {
-        e.preventDefault();
-        return;
-      }
-      e.stopPropagation();
-      const gameTitle = card.dataset.game;
-      if (gamePopover && gamePopover.classList.contains('active') && activeCard === card) {
-        closeGamePopover();
-      } else {
-        openGamePopover(card, gameTitle);
-      }
-    });
-
-    card.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        openGamePopover(card, card.dataset.game);
-      }
-    });
-  });
-
-  if (popoverClose) {
-    popoverClose.addEventListener('click', (e) => {
-      e.stopPropagation();
-      closeGamePopover();
-    });
-  }
-
-  document.addEventListener('click', (e) => {
-    if (gamePopover && gamePopover.classList.contains('active')) {
-      if (!gamePopover.contains(e.target) && !e.target.closest('.skew-card')) {
-        closeGamePopover();
-      }
-    }
-  });
-
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') {
-      closeGamePopover();
-    }
-  });
-
-  window.addEventListener('resize', () => {
-    if (gamePopover && gamePopover.classList.contains('active') && activeCard) {
-      openGamePopover(activeCard, activeCard.dataset.game);
+  window.addEventListener('scroll', () => {
+    if (!ticking) {
+      window.requestAnimationFrame(updateHeader);
+      ticking = true;
     }
   }, { passive: true });
-});
 
-
-  /* ============ 13. SIDEBAR HOVER PERSISTENCE, LIGHT THEME & CATALOG 18+ GATE ============ */
-  const sidebarEl = document.getElementById("siteSidebar");
-  if (sidebarEl) {
-    requestAnimationFrame(() => {
-      document.documentElement.classList.remove("sidebar-no-trans");
+  const navBurger = document.getElementById('navBurger');
+  if (navBurger) {
+    navBurger.addEventListener('click', () => {
+      const open = document.body.classList.toggle('nav-open');
+      navBurger.setAttribute('aria-expanded', String(open));
     });
-    sidebarEl.addEventListener("mouseenter", () => {
-      sessionStorage.setItem("hornyho_sidebar_hover", "1");
-      document.documentElement.classList.add("sidebar-pinned-open");
-    });
-    sidebarEl.addEventListener("mouseleave", () => {
-      sessionStorage.setItem("hornyho_sidebar_hover", "0");
-      document.documentElement.classList.remove("sidebar-pinned-open");
-    });
-  }
-
-  // BUG-012: Light / Dark Theme Toggle
-  const themeBtn = document.getElementById("themeModeToggle");
-  const themeLabel = document.getElementById("themeToggleLabel");
-  function syncThemeLabel(t) {
-    if (themeLabel) themeLabel.textContent = t === "light" ? "Тёмная тема" : "Светлая тема";
-  }
-  syncThemeLabel(document.documentElement.getAttribute("data-theme") || "dark");
-  if (themeBtn) {
-    themeBtn.addEventListener("click", (e) => {
-      e.preventDefault();
-      if (document.documentElement.getAttribute("data-mode") === "nsfw") return;
-      const cur = document.documentElement.getAttribute("data-theme") || "dark";
-      const next = cur === "light" ? "dark" : "light";
-      document.documentElement.setAttribute("data-theme", next);
-      localStorage.setItem("hornyho_theme", next);
-      syncThemeLabel(next);
-    });
-  }
-
-  // BUG-015: Age Gate when activating 18+ filter checkbox in Catalog
-  const catNsfwBox = document.getElementById("catalogNsfwCheckbox");
-  const filterForm = document.getElementById("filterForm");
-  let pendingCatalogSubmit = false;
-  if (catNsfwBox && filterForm) {
-    catNsfwBox.addEventListener("change", () => {
-      if (catNsfwBox.checked && localStorage.getItem("ageVerified") !== "true") {
-        pendingCatalogSubmit = true;
-        if (typeof showAgeGate === "function") showAgeGate();
-        return;
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') {
+        document.body.classList.remove('nav-open');
+        navBurger.setAttribute('aria-expanded', 'false');
       }
-      filterForm.submit();
     });
-    const origConfirm = window.confirmAge;
-    window.confirmAge = function() {
-      if (typeof origConfirm === "function") origConfirm();
-      if (pendingCatalogSubmit) {
-        pendingCatalogSubmit = false;
-        filterForm.submit();
-      }
+  }
+
+  const nav = document.querySelector('.pill-navbar');
+  const navIndicator = document.getElementById('navActiveIndicator');
+  if (nav && navIndicator) {
+    const indicatorStorageKey = 'hornyho_nav_indicator';
+    const navTargets = Array.from(nav.querySelectorAll('.nav-brand, .nav-links a, .nav-actions a'));
+    const activeNavTarget = nav.querySelector('.nav-brand.active, .nav-links a.active, .nav-actions a.active');
+    const measureNavTarget = (target) => {
+      const targetRect = target.getBoundingClientRect();
+      const navRect = nav.getBoundingClientRect();
+      return {
+        left: targetRect.left - navRect.left - nav.clientLeft,
+        top: targetRect.top - navRect.top - nav.clientTop,
+        width: targetRect.width,
+        height: targetRect.height
+      };
     };
-    const origDeny = window.denyAge;
-    window.denyAge = function() {
-      if (pendingCatalogSubmit) {
-        pendingCatalogSubmit = false;
-        catNsfwBox.checked = false;
-        const modalEl = document.getElementById("ageModal");
-        if (modalEl) {
-          modalEl.classList.remove("active");
-          document.body.style.overflow = "";
+    const placeIndicator = (position) => {
+      if (!position) return;
+      navIndicator.style.left = `${position.left}px`;
+      navIndicator.style.top = `${position.top}px`;
+      navIndicator.style.width = `${position.width}px`;
+      navIndicator.style.height = `${position.height}px`;
+    };
+    const placeIndicatorImmediately = (position) => {
+      navIndicator.style.transition = 'none';
+      placeIndicator(position);
+      void navIndicator.offsetWidth;
+      navIndicator.style.removeProperty('transition');
+    };
+    const savedPositionText = sessionStorage.getItem(indicatorStorageKey);
+    let savedPosition = null;
+    if (savedPositionText) {
+      try {
+        const parsedPosition = JSON.parse(savedPositionText);
+        if (Number.isFinite(parsedPosition.left) && Number.isFinite(parsedPosition.width)) {
+          savedPosition = { left: parsedPosition.left, width: parsedPosition.width };
         }
-        return;
+      } catch {
+        sessionStorage.removeItem(indicatorStorageKey);
       }
-      if (typeof origDeny === "function") origDeny();
-    };
-  }
-
-
-/* ============ 14. SLOW NETWORK UX: PER-TAB SKELETONS, IMAGE RETRY & OFFLINE BANNER ============ */
-(function initSlowNetworkUX() {
-  const progressBar = document.getElementById("netProgressBar");
-  const skelOverlay = document.getElementById("pageSkeletonOverlay");
-  const skelBody = document.getElementById("pageSkeletonBody");
-  const skelLabel = document.getElementById("skelStatusLabel");
-  const skelCancel = document.getElementById("skelCancelBtn");
-  const skelRetry = document.getElementById("skelRetryBtn");
-  const offlineBanner = document.getElementById("netOfflineBanner");
-  const offlineText = document.getElementById("netOfflineText");
-
-  let navTimer = null;
-  let slowHintTimer = null;
-  let progressTimer = null;
-  let lastTargetUrl = null;
-
-  function getTabSkeleton(pathname) {
-    if (pathname === "/" || pathname === "") {
-      return {
-        label: "Загружаем главную страницу...",
-        html:
-          '<div class="skel-box skel-hero"></div>' +
-          '<div class="skel-box skel-title"></div>' +
-          '<div class="skel-games-row">' +
-            '<div class="skel-box skel-game-card"></div>'.repeat(5) +
-          '</div>'
-      };
-    }
-    if (pathname.startsWith("/catalog")) {
-      return {
-        label: "Загружаем каталог модификаций...",
-        html:
-          '<div class="skel-box skel-title"></div>' +
-          '<div class="skel-box skel-subtitle"></div>' +
-          '<div class="skel-catalog">' +
-            '<div class="skel-box skel-sidebar"></div>' +
-            '<div class="skel-grid">' + '<div class="skel-box skel-mod-card"></div>'.repeat(6) + '</div>' +
-          '</div>'
-      };
-    }
-    if (pathname.startsWith("/mods/")) {
-      return {
-        label: "Загружаем страницу мода...",
-        html:
-          '<div class="skel-box skel-title"></div>' +
-          '<div class="skel-catalog" style="grid-template-columns:1fr 340px;">' +
-            '<div><div class="skel-box skel-hero" style="height:320px;"></div><div class="skel-box skel-row"></div></div>' +
-            '<div class="skel-box skel-sidebar"></div>' +
-          '</div>'
-      };
-    }
-    if (pathname.startsWith("/modpack")) {
-      return {
-        label: "Открываем конструктор сборок...",
-        html:
-          '<div class="skel-box skel-title"></div>' +
-          '<div class="skel-box skel-subtitle"></div>' +
-          '<div class="skel-list">' + '<div class="skel-box skel-row"></div>'.repeat(4) + '</div>'
-      };
-    }
-    if (pathname.startsWith("/profile")) {
-      return {
-        label: "Загружаем личный кабинет...",
-        html:
-          '<div style="display:flex;align-items:center;gap:20px;margin-bottom:28px;">' +
-            '<div class="skel-box" style="width:80px;height:80px;border-radius:50%;"></div>' +
-            '<div style="flex:1;"><div class="skel-box skel-title" style="width:200px;"></div><div class="skel-box" style="height:20px;width:120px;"></div></div>' +
-          '</div>' +
-          '<div class="skel-list">' + '<div class="skel-box skel-row"></div>'.repeat(3) + '</div>'
-      };
-    }
-    if (pathname.startsWith("/admin")) {
-      return {
-        label: "Загружаем панель администратора...",
-        html:
-          '<div class="skel-box skel-title"></div>' +
-          '<div class="skel-grid" style="margin-bottom:24px;">' + '<div class="skel-box" style="height:105px;"></div>'.repeat(4) + '</div>' +
-          '<div class="skel-list">' + '<div class="skel-box skel-row"></div>'.repeat(3) + '</div>'
-      };
-    }
-    if (pathname.startsWith("/contacts")) {
-      return {
-        label: "Загружаем контакты...",
-        html:
-          '<div class="skel-box skel-title"></div>' +
-          '<div class="grid-2">' +
-            '<div class="skel-list">' + '<div class="skel-box skel-row"></div>'.repeat(3) + '</div>' +
-            '<div class="skel-box" style="height:360px;"></div>' +
-          '</div>'
-      };
-    }
-    return {
-      label: "Загружаем страницу...",
-      html: '<div class="skel-box skel-auth"></div>'
-    };
-  }
-
-  function startProgress() {
-    if (!progressBar) return;
-    clearInterval(progressTimer);
-    let w = 18;
-    progressBar.style.width = w + "%";
-    progressBar.classList.add("active");
-    progressTimer = setInterval(() => {
-      w = Math.min(88, w + Math.random() * 12);
-      progressBar.style.width = w + "%";
-    }, 300);
-  }
-
-  function resetLoadingUI() {
-    clearTimeout(navTimer);
-    clearTimeout(slowHintTimer);
-    clearInterval(progressTimer);
-    if (progressBar) {
-      progressBar.classList.remove("active");
-      progressBar.style.width = "0%";
-    }
-    if (skelOverlay) {
-      skelOverlay.classList.remove("active");
-      skelOverlay.setAttribute("aria-hidden", "true");
-    }
-  }
-
-  function scheduleSkeleton(href) {
-    let url;
-    try {
-      url = new URL(href, window.location.origin);
-    } catch (e) {
-      return;
-    }
-    if (url.origin !== window.location.origin) return;
-    if (url.pathname === window.location.pathname && url.search === window.location.search && url.hash) return;
-
-    lastTargetUrl = url.href;
-    startProgress();
-
-    clearTimeout(navTimer);
-    clearTimeout(slowHintTimer);
-
-    // Показываем индивидуальный скелетон только если загрузка дольше 350 мс (медленный интернет)
-    navTimer = setTimeout(() => {
-      if (!skelOverlay || !skelBody) return;
-      const cfg = getTabSkeleton(url.pathname);
-      skelBody.innerHTML = cfg.html;
-      if (skelLabel) skelLabel.textContent = cfg.label;
-      skelOverlay.classList.add("active");
-      skelOverlay.setAttribute("aria-hidden", "false");
-    }, 350);
-
-    slowHintTimer = setTimeout(() => {
-      if (skelLabel) skelLabel.textContent = "Медленное соединение... всё ещё ждём ответ сервера";
-    }, 4500);
-  }
-
-  document.addEventListener("click", (e) => {
-    const link = e.target.closest("a[href]");
-    if (!link) return;
-    if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-    if (link.target === "_blank" || link.hasAttribute("download")) return;
-    const href = link.getAttribute("href");
-    if (!href || href.startsWith("#") || href.startsWith("javascript:")) return;
-    scheduleSkeleton(link.href);
-  });
-
-  document.addEventListener("submit", (e) => {
-    if (e.defaultPrevented) return;
-    const form = e.target;
-    if (form && form.action) {
-      scheduleSkeleton(form.action);
-    }
-  });
-
-  if (skelCancel) {
-    skelCancel.addEventListener("click", resetLoadingUI);
-  }
-  if (skelRetry) {
-    skelRetry.addEventListener("click", () => {
-      if (lastTargetUrl) window.location.href = lastTargetUrl;
-      else window.location.reload();
-    });
-  }
-  window.addEventListener("pageshow", resetLoadingUI);
-
-  // --- Offline / Online Banner ---
-  function updateNetworkBanner(isOnline) {
-    if (!offlineBanner || !offlineText) return;
-    if (!isOnline) {
-      offlineBanner.hidden = false;
-      offlineBanner.classList.remove("is-online");
-      offlineText.textContent = "Нет подключения к интернету. Картинки и новые вкладки временно недоступны.";
-    } else if (!offlineBanner.hidden) {
-      offlineBanner.classList.add("is-online");
-      offlineText.textContent = "Соединение восстановлено!";
-      setTimeout(() => {
-        offlineBanner.hidden = true;
-        offlineBanner.classList.remove("is-online");
-      }, 2800);
-    }
-  }
-  window.addEventListener("offline", () => updateNetworkBanner(false));
-  window.addEventListener("online", () => updateNetworkBanner(true));
-  if (navigator.onLine === false) updateNetworkBanner(false);
-
-  // --- Smart Image Shimmer & Broken Image Fallback with Retry ---
-  function attachImageFallback(img) {
-    if (!img || img.classList.contains("sidebar-logo-img") || img.dataset.fbAttached === "1") return;
-    img.dataset.fbAttached = "1";
-    const origSrc = img.getAttribute("src");
-    const box = img.closest(".mod-card-media") || img.closest(".skew-card-inner");
-    const shimmerHost = img.closest(".mod-card-media") || img.closest(".skew-card");
-    if (!box || !origSrc) return;
-
-    function clearFallback() {
-      if (shimmerHost) shimmerHost.classList.remove("img-loading");
-      const oldFb = box.querySelector(".img-fallback-card");
-      if (oldFb) oldFb.remove();
-      img.style.display = "";
     }
 
-    function showFallback() {
-      if (shimmerHost) shimmerHost.classList.remove("img-loading");
-      img.style.display = "none";
-      if (box.querySelector(".img-fallback-card")) return;
-
-      const fb = document.createElement("div");
-      fb.className = "img-fallback-card";
-      fb.innerHTML =
-        '<svg class="ui-icon" style="width:28px;height:28px;opacity:0.75;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">' +
-          '<rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>' +
-          '<circle cx="8.5" cy="8.5" r="1.5"></circle>' +
-          '<polyline points="21 15 16 10 5 21"></polyline>' +
-        '</svg>' +
-        '<div class="img-fallback-title"></div>' +
-        '<button type="button" class="img-fallback-retry">Повторить</button>';
-
-      fb.querySelector(".img-fallback-title").textContent = img.alt || "Изображение не загрузилось";
-      fb.querySelector(".img-fallback-retry").addEventListener("click", (ev) => {
-        ev.preventDefault();
-        ev.stopPropagation();
-        fb.remove();
-        if (shimmerHost) shimmerHost.classList.add("img-loading");
-        img.style.display = "";
-        const sep = origSrc.includes("?") ? "&" : "?";
-        img.src = origSrc + sep + "retry=" + Date.now();
-      });
-      box.insertBefore(fb, box.firstChild);
+    navIndicator.style.transition = 'none';
+    if (savedPosition) {
+      const activePosition = activeNavTarget ? measureNavTarget(activeNavTarget) : {};
+      placeIndicator({ ...activePosition, ...savedPosition });
+      navIndicator.classList.add('is-ready');
+      void navIndicator.offsetWidth;
+      navIndicator.style.removeProperty('transition');
+      if (activeNavTarget) placeIndicator(measureNavTarget(activeNavTarget));
+      sessionStorage.removeItem(indicatorStorageKey);
+    } else if (activeNavTarget) {
+      placeIndicator(measureNavTarget(activeNavTarget));
+      void navIndicator.offsetWidth;
+      navIndicator.style.removeProperty('transition');
+      navIndicator.classList.add('is-ready');
+    } else {
+      navIndicator.style.removeProperty('transition');
     }
 
-    if (!img.complete) {
-      if (shimmerHost) shimmerHost.classList.add("img-loading");
-    } else if (img.naturalWidth === 0) {
-      showFallback();
-    }
-
-    img.addEventListener("load", clearFallback);
-    img.addEventListener("error", () => {
-      // Если у skew-card-img есть цепочка onlineCover, даём ей отработать один раз
-      if (img.classList.contains("skew-card-img") && !img.dataset.triedFallback) {
-        img.dataset.triedFallback = "1";
-        setTimeout(() => {
-          if (img.style.display === "none" || (img.complete && img.naturalWidth === 0)) {
-            showFallback();
+    navTargets.forEach((target) => {
+      target.addEventListener('click', () => {
+        if (target.target === '_blank') return;
+        const destination = new URL(target.href, window.location.href);
+        if (destination.origin === window.location.origin) {
+          const currentTarget = activeNavTarget || target;
+          if (currentTarget) {
+            const position = measureNavTarget(currentTarget);
+            sessionStorage.setItem(indicatorStorageKey, JSON.stringify({ left: position.left, width: position.width }));
           }
-        }, 400);
-        return;
+        }
+      });
+    });
+    window.addEventListener('resize', () => {
+      if (activeNavTarget) placeIndicatorImmediately(measureNavTarget(activeNavTarget));
+    });
+    document.fonts.ready.then(() => {
+      if (activeNavTarget) {
+        const position = measureNavTarget(activeNavTarget);
+        if (savedPosition) placeIndicator(position);
+        else placeIndicatorImmediately(position);
       }
-      showFallback();
     });
   }
 
-  document.querySelectorAll("img.card-img, img.skew-card-img").forEach(attachImageFallback);
-})();
+  const builderSteps = [
+    { title: 'Выбери игру', kicker: '1 / 5', text: 'Найди нужную игру в каталоге и открой её список доступных модов.', bar: 'ШАГ 1 · ВЫБОР ИГРЫ', preview: 'GAME DIRECTORY', image: '/images/ui/builder-step-1-game.webp' },
+    { title: 'Сверь версию', kicker: '2 / 5', text: 'Проверь версию игры и совместимость каждого выбранного релиза перед установкой.', bar: 'ШАГ 2 · ВЕРСИЯ ИГРЫ', preview: 'VERSION CHECK', image: '/images/ui/builder-step-2-version.webp' },
+    { title: 'Подбери моды', kicker: '3 / 5', text: 'Добавляй подходящие моды в сборку. Используй категории и SFW / NSFW фильтр.', bar: 'ШАГ 3 · ВЫБОР МОДОВ', preview: 'MOD CHECKLIST', image: '/images/ui/builder-step-3-mods.webp' },
+    { title: 'Изучи установку', kicker: '4 / 5', text: 'Открой страницу каждого мода и сверь зависимости, порядок загрузки и инструкцию.', bar: 'ШАГ 4 · ИНСТРУКЦИИ', preview: 'INSTALL NOTES', image: '/images/ui/builder-step-4-install.webp' },
+    { title: 'Сохрани модпак', kicker: '5 / 5', text: 'Укажи версию и способ установки, затем войди в аккаунт, чтобы сохранить сборку.', bar: 'ШАГ 5 · ГОТОВАЯ СБОРКА', preview: 'BUILD EXPORT', image: '/images/ui/builder-step-5-save.webp' }
+  ];
+
+  const builderTabs = Array.from(document.querySelectorAll('.builder-tab'));
+  const updateBuilderStep = (tab) => {
+    builderTabs.forEach((item) => {
+      const active = item === tab;
+      item.classList.toggle('active', active);
+      item.setAttribute('aria-selected', String(active));
+    });
+    const step = builderSteps[Number(tab.dataset.step || 1) - 1];
+    const title = document.getElementById('builderTitle');
+    const kicker = document.getElementById('builderKicker');
+    const name = document.getElementById('builderName');
+    const text = document.getElementById('builderText');
+    const previewLabel = document.getElementById('builderPreviewLabel');
+    const previewPanel = document.getElementById('builder-preview-panel');
+    const screenImage = document.getElementById('builderScreenImage');
+    const screen = document.getElementById('builderScreen');
+    if (!step || !title || !kicker || !name || !text || !previewLabel || !previewPanel || !screenImage || !screen) return;
+    title.textContent = step.bar;
+    kicker.textContent = step.kicker;
+    name.textContent = step.title;
+    text.textContent = step.text;
+    previewLabel.textContent = step.preview;
+    if (screenImage.getAttribute('src') !== step.image) {
+      screen.classList.remove('has-image');
+      screenImage.hidden = false;
+      screenImage.src = step.image;
+      screenImage.alt = `Предпросмотр шага: ${step.title.toLowerCase()}`;
+    }
+    previewPanel.setAttribute('aria-labelledby', tab.id);
+  };
+
+  builderTabs.forEach((tab, index) => {
+    tab.addEventListener('click', () => updateBuilderStep(tab));
+    tab.addEventListener('keydown', (event) => {
+      if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+      event.preventDefault();
+      const nextIndex = event.key === 'Home' ? 0
+        : event.key === 'End' ? builderTabs.length - 1
+          : (index + (event.key === 'ArrowRight' ? 1 : -1) + builderTabs.length) % builderTabs.length;
+      builderTabs[nextIndex]?.focus();
+      if (builderTabs[nextIndex]) updateBuilderStep(builderTabs[nextIndex]);
+    });
+  });
+
+  const filterButtons = document.querySelectorAll('#modFilterTabs .filter-tab');
+  const modCards = document.querySelectorAll('#modsShowcaseGrid .mod-card');
+  filterButtons.forEach((button) => {
+    button.addEventListener('click', () => {
+      filterButtons.forEach((item) => item.classList.remove('active'));
+      button.classList.add('active');
+      const filter = button.dataset.filter || 'all';
+      modCards.forEach((card) => {
+        const category = card.dataset.category || '';
+        card.classList.toggle('is-hidden', filter !== 'all' && category !== filter);
+      });
+    });
+  });
+
+  const heroStage = document.getElementById('heroStage');
+  if (heroStage && window.matchMedia('(pointer:fine)').matches) {
+    heroStage.addEventListener('mousemove', (event) => {
+      const rect = heroStage.getBoundingClientRect();
+      const px = ((event.clientX - rect.left) / rect.width - 0.5) * 2;
+      const py = ((event.clientY - rect.top) / rect.height - 0.5) * 2;
+      heroStage.style.setProperty('--px', px.toFixed(2));
+      heroStage.style.setProperty('--py', py.toFixed(2));
+    });
+  }
+
+  const gameSearch = document.getElementById('gameSearch');
+  const gameSort = document.getElementById('gameSort');
+  if (gameSort) {
+    gameSort.addEventListener('change', () => {
+      const searchQuery = gameSort.form?.querySelector('input[name="q"]');
+      if (searchQuery && gameSearch) searchQuery.value = gameSearch.value;
+      gameSort.form?.requestSubmit();
+    });
+  }
+  const gameCards = Array.from(document.querySelectorAll('[data-game-card]'));
+  const emptyGames = document.querySelector('[data-empty-games]');
+  if (gameSearch && gameCards.length) {
+    const filterGames = () => {
+      const search = gameSearch.value.trim().toLocaleLowerCase('ru');
+      let visibleCount = 0;
+      gameCards.forEach((card) => {
+        const content = (card.dataset.search || '').toLocaleLowerCase('ru');
+        const visible = !search || content.includes(search);
+        card.hidden = !visible;
+        if (visible) visibleCount += 1;
+      });
+      if (emptyGames) emptyGames.hidden = visibleCount !== 0;
+    };
+    gameSearch.addEventListener('input', filterGames);
+    filterGames();
+  } else if (emptyGames && !gameCards.length) {
+    emptyGames.hidden = false;
+  }
+
+  // BUG-036: NSFW toggle — синхронизация nsfw=0|1 в URL при переходах в /catalog и /catalog/:gameSlug
+  const nsfwToggle = document.getElementById('navNsfwToggle');
+  if (nsfwToggle) {
+    const nsfwStorageKey = 'hornyho_nsfw_toggle';
+
+    /** Читаем текущее состояние из URL, иначе из localStorage */
+    const getNsfwFromUrl = () => {
+      const p = new URLSearchParams(window.location.search).get('nsfw');
+      return p === '1' ? true : p === '0' ? false : null;
+    };
+
+    /** Перестраиваем URL, сохраняя search/sort/view, добавляя nsfw=0|1 */
+    const buildNsfwUrl = (enabled) => {
+      const url = new URL(window.location.href);
+      url.searchParams.set('nsfw', enabled ? '1' : '0');
+      return url.toString();
+    };
+
+    const applyToggleState = (enabled) => {
+      nsfwToggle.setAttribute('aria-pressed', String(enabled));
+      nsfwToggle.setAttribute('aria-label', enabled ? 'Скрыть контент 18+' : 'Показать контент 18+');
+      window.localStorage.setItem(nsfwStorageKey, String(enabled));
+    };
+
+    // Инициализация: URL-параметр имеет приоритет над localStorage
+    const urlState = getNsfwFromUrl();
+    const initEnabled = urlState !== null
+      ? urlState
+      : window.localStorage.getItem(nsfwStorageKey) === 'true';
+    applyToggleState(initEnabled);
+
+    nsfwToggle.addEventListener('click', () => {
+      const newEnabled = nsfwToggle.getAttribute('aria-pressed') !== 'true';
+      applyToggleState(newEnabled);
+      // Если мы на странице каталога — перезагружаем с новым nsfw-параметром,
+      // сохраняя поиск, сортировку и режим отображения
+      const path = window.location.pathname;
+      if (path === '/catalog' || path.startsWith('/catalog/')) {
+        window.location.href = buildNsfwUrl(newEnabled);
+      }
+    });
+  }
+
+  const gamesGrid = document.querySelector('[data-games-grid]');
+  const ribbonViewport = document.querySelector('[data-ribbon-viewport]');
+  const catalogViewButtons = Array.from(document.querySelectorAll('[data-catalog-view-button]'));
+  const catalogViews = new Set(['ribbon', 'grid', 'large', 'rows']);
+  let scheduleRibbonElevation = () => {};
+  if (gamesGrid && catalogViewButtons.length) {
+    const catalogViewKey = 'hornyho_catalog_view';
+    const setCatalogView = (view, persist = true) => {
+      if (!catalogViews.has(view)) return;
+      gamesGrid.dataset.view = view;
+      if (ribbonViewport) ribbonViewport.dataset.view = view;
+      catalogViewButtons.forEach((button) => {
+        button.setAttribute('aria-pressed', String(button.dataset.catalogViewButton === view));
+      });
+      if (persist) window.localStorage.setItem(catalogViewKey, view);
+      scheduleRibbonElevation();
+    };
+    const storedView = window.localStorage.getItem(catalogViewKey);
+    setCatalogView(storedView && catalogViews.has(storedView) ? storedView : 'ribbon', false);
+    catalogViewButtons.forEach((button) => {
+      button.addEventListener('click', () => setCatalogView(button.dataset.catalogViewButton));
+    });
+  }
+
+  if (gamesGrid && ribbonViewport) {
+    const ribbonCards = Array.from(gamesGrid.querySelectorAll('[data-game-card]'));
+    let ribbonFrame = 0;
+    const updateRibbonElevation = () => {
+      if (gamesGrid.dataset.view !== 'ribbon') {
+        ribbonCards.forEach((card) => {
+          card.style.removeProperty('transform');
+          card.style.removeProperty('z-index');
+        });
+        return;
+      }
+
+      const viewportRect = gamesGrid.getBoundingClientRect();
+      const center = viewportRect.left + gamesGrid.clientWidth / 2;
+      ribbonCards.forEach((card) => {
+        if (card.hidden) {
+          card.style.removeProperty('transform');
+          card.style.removeProperty('z-index');
+          return;
+        }
+        const cardRect = card.getBoundingClientRect();
+        const distance = Math.abs(cardRect.left + cardRect.width / 2 - center);
+        const reach = card.offsetWidth * 2.2;
+        const progress = Math.min(distance / reach, 1);
+        const elevation = (1 + Math.cos(Math.PI * progress)) / 2;
+        const offset = -22 * elevation;
+        const scale = 1 + 0.06 * elevation;
+        card.style.transform = `translate3d(0, ${offset.toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
+        card.style.zIndex = String(10 + Math.round(elevation * 10));
+      });
+    };
+    scheduleRibbonElevation = () => {
+      if (ribbonFrame) return;
+      ribbonFrame = window.requestAnimationFrame(() => {
+        ribbonFrame = 0;
+        updateRibbonElevation();
+      });
+    };
+    gamesGrid.addEventListener('scroll', scheduleRibbonElevation, { passive: true });
+    window.addEventListener('resize', scheduleRibbonElevation, { passive: true });
+    scheduleRibbonElevation();
+    gamesGrid.addEventListener('dragstart', (event) => event.preventDefault());
+    ribbonViewport.addEventListener('wheel', (event) => {
+      if (gamesGrid.dataset.view !== 'ribbon' || Math.abs(event.deltaY) < Math.abs(event.deltaX)) return;
+      if (gamesGrid.scrollWidth <= gamesGrid.clientWidth) return;
+      event.preventDefault();
+      gamesGrid.scrollBy({ left: event.deltaY * 1.3, behavior: 'smooth' });
+    }, { passive: false });
+
+    ribbonViewport.querySelectorAll('[data-ribbon-direction]').forEach((button) => {
+      button.addEventListener('click', () => {
+        const direction = Number(button.dataset.ribbonDirection) || 1;
+        gamesGrid.scrollBy({ left: direction * gamesGrid.clientWidth * 0.72, behavior: 'smooth' });
+      });
+    });
+
+    let pointerStartX = 0;
+    let scrollStart = 0;
+    let isDragging = false;
+    let dragged = false;
+    gamesGrid.addEventListener('pointerdown', (event) => {
+      if (gamesGrid.dataset.view !== 'ribbon' || event.pointerType !== 'mouse' || event.button !== 0) return;
+      if (event.target instanceof Element && event.target.closest('button')) return;
+      pointerStartX = event.clientX;
+      scrollStart = gamesGrid.scrollLeft;
+      isDragging = true;
+      dragged = false;
+    });
+    gamesGrid.addEventListener('pointermove', (event) => {
+      if (!isDragging) return;
+      const deltaX = event.clientX - pointerStartX;
+      if (Math.abs(deltaX) > 4) {
+        if (!dragged) gamesGrid.setPointerCapture(event.pointerId);
+        dragged = true;
+        gamesGrid.classList.add('is-dragging');
+        event.preventDefault();
+        gamesGrid.scrollLeft = scrollStart - deltaX;
+      }
+    });
+    const endRibbonDrag = (event) => {
+      if (!isDragging) return;
+      isDragging = false;
+      gamesGrid.classList.remove('is-dragging');
+      if (gamesGrid.hasPointerCapture(event.pointerId)) gamesGrid.releasePointerCapture(event.pointerId);
+      if (dragged) window.setTimeout(() => { dragged = false; }, 0);
+    };
+    gamesGrid.addEventListener('pointerup', endRibbonDrag);
+    gamesGrid.addEventListener('pointercancel', endRibbonDrag);
+    gamesGrid.addEventListener('click', (event) => {
+      if (!dragged) return;
+      event.preventDefault();
+      event.stopPropagation();
+      dragged = false;
+    }, true);
+  }
+
+  const gameMenuTriggers = Array.from(document.querySelectorAll('.game-menu-trigger'));
+  const closeGameMenus = () => {
+    gameMenuTriggers.forEach((trigger) => {
+      const menu = document.getElementById(trigger.getAttribute('aria-controls'));
+      trigger.setAttribute('aria-expanded', 'false');
+      if (menu) {
+        if (typeof menu.hidePopover === 'function' && menu.matches(':popover-open')) menu.hidePopover();
+        menu.hidden = true;
+      }
+      trigger.closest('.game-directory-card')?.classList.remove('is-menu-open');
+    });
+  };
+  const positionGameMenu = (trigger, menu) => {
+    if (!menu.matches(':popover-open')) return;
+    const triggerRect = trigger.getBoundingClientRect();
+    const menuWidth = menu.offsetWidth;
+    const menuHeight = menu.offsetHeight;
+    const left = Math.max(12, Math.min(triggerRect.right - menuWidth, window.innerWidth - menuWidth - 12));
+    const top = triggerRect.bottom + menuHeight + 8 <= window.innerHeight
+      ? triggerRect.bottom + 8
+      : Math.max(12, triggerRect.top - menuHeight - 8);
+    menu.style.left = `${left}px`;
+    menu.style.top = `${top}px`;
+  };
+  gameMenuTriggers.forEach((trigger) => {
+    trigger.addEventListener('click', () => {
+      const menu = document.getElementById(trigger.getAttribute('aria-controls'));
+      if (!menu) return;
+      const shouldOpen = trigger.getAttribute('aria-expanded') !== 'true';
+      closeGameMenus();
+      if (shouldOpen) {
+        menu.hidden = false;
+        if (typeof menu.showPopover === 'function') {
+          menu.showPopover();
+          positionGameMenu(trigger, menu);
+        }
+        trigger.setAttribute('aria-expanded', 'true');
+        trigger.closest('.game-directory-card')?.classList.add('is-menu-open');
+      }
+    });
+  });
+  document.addEventListener('click', (event) => {
+    if (!(event.target instanceof Element) || !event.target.closest('.game-directory-card')) closeGameMenus();
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') closeGameMenus();
+  });
+  if (gamesGrid) {
+    gamesGrid.addEventListener('scroll', () => {
+      const openTrigger = gameMenuTriggers.find((trigger) => trigger.getAttribute('aria-expanded') === 'true');
+      if (!openTrigger) return;
+      const menu = document.getElementById(openTrigger.getAttribute('aria-controls'));
+      if (menu) positionGameMenu(openTrigger, menu);
+    }, { passive: true });
+  }
+
+  document.querySelectorAll('[data-placeholder="true"]').forEach((link) => {
+    link.addEventListener('click', (event) => event.preventDefault());
+  });
+
+  const backToTop = document.getElementById('backToTop');
+  if (backToTop) {
+    const updateBackToTop = () => backToTop.classList.toggle('is-visible', window.scrollY > 320);
+    backToTop.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+    window.addEventListener('scroll', updateBackToTop, { passive: true });
+    updateBackToTop();
+  }
+});
