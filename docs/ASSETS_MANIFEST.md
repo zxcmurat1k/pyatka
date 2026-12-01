@@ -36,7 +36,7 @@
 | `public/images/hero/window-showcase.webp` | Главная → переднее окно «MOD SHOWCASE» | WEBP, 16:9 | 1280×720 px; 45 KB | Снимок собственного каталога в плиточном режиме. |
 | `public/images/hero/window-builder.webp` | Главная → заднее окно «Конструктор сборок» | WEBP, 16:9 | 1280×720 px; 41 KB | Снимок собственного экрана сборщика, первый шаг. |
 | `public/images/hero/mod-<id>.webp` (динамическое имя, не фиксированный набор) | Главная → до 6 карточек витрины модов | WEBP/JPG/PNG, 16:9 | 1280×720 px; до 500 KB на файл | Готовить только для выбранных модов. У карточек нет фиксированных слотов-файлов: backend хранит путь в `mods.image_url`; слот разделяется со страницей мода, связанными карточками и избранным. |
-| `public/uploads/<имя, выдаваемое сервером>` (путь runtime) | `/mods/:id`, похожие моды, профиль → избранное; форма админки | WEBP/JPG/PNG/JPEG, 16:9 | 1280×720 px; целиться в 500 KB или меньше | Один скриншот на мод, без важных деталей у краёв. Через админку сервер сам генерирует имя файла. В upload-коде нет установленного ограничения размера файла; 500 KB — рекомендация, не серверный лимит. |
+| `public/uploads/<имя, выдаваемое сервером>` (путь runtime) | `/mods/:id`, похожие моды, профиль → избранное; форма админки | WEBP/JPG/PNG/JPEG, 16:9 | 1280×720 px; целиться в 500 KB или меньше | Один скриншот на мод, без важных деталей у краёв. Через админку сервер сам генерирует имя файла. Сервер принимает максимум 1 файл размером 5 MiB; проверяет расширение `.jpg`, `.jpeg`, `.png`, `.webp`, соответствующий MIME type и сигнатуру magic bytes. |
 | `public/images/ui/builder-step-1-game.webp` | `/modpack` → шаг «Игра» | WEBP, 16:9 | 1280×720 px; 42 KB | Снимок собственного UI активного шага. |
 | `public/images/ui/builder-step-2-version.webp` | `/modpack` → шаг «Версия» | WEBP, 16:9 | 1280×720 px; 42 KB | Снимок собственного UI активного шага. |
 | `public/images/ui/builder-step-3-mods.webp` | `/modpack` → шаг «Моды» | WEBP, 16:9 | 1280×720 px; 41 KB | Снимок собственного UI активного шага. |
@@ -52,19 +52,19 @@
 | `public/images/hero-sfw.jpg` | 1024×576 px, 957 KB | Существующее изображение 16:9; сейчас шаблоны его не подключают. Проверить пригодность содержимого перед повторным использованием. |
 | `public/images/hero-nsfw.jpg` | 1280×720 px, 50 KB | Существующее изображение 16:9; сейчас шаблоны его не подключают. Проверить пригодность содержимого перед повторным использованием. |
 | `public/images/icons/` | 9 SVG-файлов | `columns.svg`, `discord.svg`, `down-arrow.svg`, `github.svg`, `grid-square.svg`, `grid-view.svg`, `list-view.svg`, `plus.svg`, `telegram.svg`. Уже используются в интерфейсе; новые копии не нужны. |
-| `public/images/games/` | 7 JPG-файлов | Существующие игровые изображения перечислены отдельно в таблице 2. |
+| `public/images/games/` | `.gitkeep`, `cyberpunk.svg`, `skyrim.svg` | Семь legacy JPG-файлов в текущем репозитории отсутствуют. |
 
 ## Таблица 2 — 50 игровых обложек
 
 Канонический будущий файл для каждого slug — `public/images/games/<slug>.webp`. Исходник портретный 3:4, рекомендуемое разрешение 600×800 px (минимум) или 750×1000 px, вес до 350 KB. Центральная безопасная зона — не менее 70% ширины: лицо, название и логотип держать ближе к центру, не у самого края. В ленте используется косой клип, поэтому композиция должна оставаться понятной и после срезания углов; плитки могут обрезать края при `object-fit: cover`.
 
-| № | Игра | Slug | Канонический файл | Уже найденный файл в репозитории |
+| № | Игра | Slug | Канонический файл | Текущий файл в репозитории |
 |---:|---|---|---|---|
-| 1 | Deadlock | `deadlock` | `public/images/games/deadlock.webp` | `deadlock.jpg` (640×960) |
-| 2 | Terraria | `terraria` | `public/images/games/terraria.webp` | `terraria.jpg` (695×1043) |
-| 3 | Skyrim SE | `skyrim-se` | `public/images/games/skyrim-se.webp` | `skyrim-se.jpg` (667×1000); также есть `skyrim.jpg` |
-| 4 | Minecraft | `minecraft` | `public/images/games/minecraft.webp` | `minecraft.jpg` (720×1080) |
-| 5 | Cyberpunk 2077 | `cyberpunk-2077` | `public/images/games/cyberpunk-2077.webp` | `cyberpunk-2077.jpg` (1004×1506); также есть `cyberpunk.jpg` |
+| 1 | Deadlock | `deadlock` | `public/images/games/deadlock.webp` | — |
+| 2 | Terraria | `terraria` | `public/images/games/terraria.webp` | — |
+| 3 | Skyrim SE | `skyrim-se` | `public/images/games/skyrim-se.webp` | `skyrim.svg` |
+| 4 | Minecraft | `minecraft` | `public/images/games/minecraft.webp` | — |
+| 5 | Cyberpunk 2077 | `cyberpunk-2077` | `public/images/games/cyberpunk-2077.webp` | `cyberpunk.svg` |
 | 6 | Grand Theft Auto V | `grand-theft-auto-v` | `public/images/games/grand-theft-auto-v.webp` | — |
 | 7 | Grand Theft Auto VI | `grand-theft-auto-vi` | `public/images/games/grand-theft-auto-vi.webp` | — |
 | 8 | Dota 2 | `dota-2` | `public/images/games/dota-2.webp` | — |
@@ -111,7 +111,7 @@
 | 49 | Cities: Skylines II | `cities-skylines-ii` | `public/images/games/cities-skylines-ii.webp` | — |
 | 50 | Mobile Legends: Bang Bang | `mobile-legends-bang-bang` | `public/images/games/mobile-legends-bang-bang.webp` | — |
 
-В текущей папке игр лежат 7 JPG: пять соответствуют slug-каталогу, два дополнительных имени — варианты тех же Skyrim/Cyberpunk-постеров. Это не означает, что JPG уже подключены к страницам. Для будущего стандарта WebP выберите по одному исходнику для `skyrim-se` и `cyberpunk-2077`; дополнительные копии `skyrim.jpg` и `cyberpunk.jpg` не нужны, если визуально это те же изображения.
+В текущей папке игр находятся `.gitkeep`, `cyberpunk.svg` и `skyrim.svg`. Семь legacy JPG, перечислявшихся ранее, отсутствуют в репозитории; SVG-файлы являются текущими ресурсами для Skyrim и Cyberpunk.
 
 ## Как подключать подготовленные файлы позднее
 
