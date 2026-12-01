@@ -769,3 +769,74 @@ textarea.field-control{min-height:110px;resize:vertical}
   .nav-search input[type=search]{font-size:10px}
   .nav-search input[type=search]::placeholder{color:transparent}
 }
+
+/* ─── Homepage Visual & Tactile Upgrades ─── */
+
+/* 1. Объемные 3D CTA-кнопки на главной с тактильным нажатием */
+.hero-section .btn,
+.mods-section .btn{
+  transform:translateY(0);
+  transition:all .15s ease;
+}
+.hero-section .btn--cream,
+.mods-section .btn--outline{
+  border-color:var(--ink);
+  box-shadow:0 4px 0 #B693A4;
+}
+.hero-section .btn--cream:hover,
+.mods-section .btn--outline:hover{
+  transform:translateY(2px);
+  box-shadow:0 2px 0 #B693A4;
+}
+.hero-section .btn--hot{
+  border-color:var(--ink);
+  box-shadow:0 4px 0 #76033A;
+}
+.hero-section .btn--hot:hover{
+  transform:translateY(2px);
+  box-shadow:0 2px 0 #76033A;
+}
+.hero-section .btn--icon{
+  border-color:var(--cream);
+  box-shadow:0 4px 0 #7D6472;
+}
+.hero-section .btn--icon:hover{
+  transform:translateY(2px);
+  box-shadow:0 2px 0 #7D6472;
+}
+.hero-section .btn:active,
+.mods-section .btn:active{
+  transform:translateY(4px);
+  box-shadow:0 0 0 transparent;
+}
+
+/* 2. Визуальное разделение фонов секций на главной */
+.hero-section{
+  background:radial-gradient(ellipse 70% 60% at 15% 25%,rgba(56,8,69,.38),transparent 70%),var(--void);
+}
+.mods-section{
+  background:
+    radial-gradient(circle,rgba(247,230,236,.065) 1.25px,transparent 1.65px) 0 0/18px 18px,
+    linear-gradient(180deg,#1F0631 0%,#2D0944 52%,#190528 100%);
+  border-top:3px solid rgba(247,230,236,.16);
+  border-bottom:3px solid rgba(247,230,236,.14);
+}
+.site-footer{
+  border-top:3px solid var(--hot);
+}
+
+/* 3. Контрастная, читаемая тень главного заголовка (Hero Title) */
+.hero-title{
+  text-shadow:6px 6px 0 var(--hot);
+}
+.hero-title span{
+  text-shadow:6px 6px 0 var(--cream);
+}
+@media(max-width:768px){
+  .hero-title{
+    text-shadow:4px 4px 0 var(--hot);
+  }
+  .hero-title span{
+    text-shadow:4px 4px 0 var(--cream);
+  }
+}

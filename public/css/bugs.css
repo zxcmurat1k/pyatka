@@ -37,36 +37,74 @@
   z-index: 1;
 }
 
-/* ─── BUG-039: mascot-slot — видимый, доступный placeholder ─── */
-/* FUTURE GAME CHARACTER AMBASSADOR SLOT */
+/* ─── BUG-039: mascot-slot — стилизованный контейнер под /images/jenny-logo.png ─── */
 .mascot-slot {
   position: absolute;
-  bottom: -10px;
-  right: 20px;
-  z-index: 20;
+  bottom: -12px;
+  right: -8px;
+  z-index: 9;
+  width: clamp(150px, 16vw, 220px);
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  pointer-events: none;
-  /* Временный рамочный стиль-заглушка; заменить img-слотом при получении ассета */
-  width: 120px;
-  min-height: 160px;
-  border: 2px dashed rgba(244, 240, 234, 0.25);
-  border-radius: 4px;
-  padding: 8px;
-  background: rgba(18, 4, 34, 0.5);
+  align-items: flex-end;
+  justify-content: center;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  padding: 0;
+  aspect-ratio: auto;
+  pointer-events: auto;
+  transition: transform 0.25s var(--ease, ease);
 }
-.mascot-slot span {
-  font: 700 10px / 1.4 var(--font-mono, monospace);
-  color: rgba(244, 240, 234, 0.4);
-  text-align: center;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
+.mascot-slot:hover {
+  transform: translateY(-8px) scale(1.04) rotate(2deg);
 }
-.mascot-slot small {
-  font: 400 9px / 1 var(--font-mono, monospace);
-  color: rgba(244, 240, 234, 0.25);
+.mascot-image {
+  width: 100%;
+  height: auto;
+  max-height: 240px;
+  object-fit: contain;
+  display: block;
+  filter: drop-shadow(0 0 2px var(--cream, #F7E6EC)) drop-shadow(5px 7px 0 var(--ink, #0B0214)) drop-shadow(0 12px 22px rgba(11, 2, 20, 0.55));
+  transition: filter 0.25s var(--ease, ease);
+}
+.mascot-slot:hover .mascot-image {
+  filter: drop-shadow(0 0 3px var(--cream, #F7E6EC)) drop-shadow(7px 9px 0 var(--hot, #C20A62)) drop-shadow(0 16px 28px rgba(11, 2, 20, 0.65));
+}
+@media (max-width: 1000px) {
+  .mascot-slot {
+    width: clamp(120px, 20vw, 170px);
+    right: 0;
+    bottom: -8px;
+  }
+}
+@media (max-width: 768px) {
+  .mascot-slot {
+    width: 108px;
+    right: -4px;
+    bottom: -6px;
+  }
+  .mascot-image {
+    max-height: 130px;
+  }
+  .hero-bubble {
+    right: 98px;
+    bottom: 104px;
+  }
+}
+@media (max-width: 390px) {
+  .mascot-slot {
+    width: 90px;
+    right: -4px;
+    bottom: -4px;
+  }
+  .mascot-image {
+    max-height: 110px;
+  }
+  .hero-bubble {
+    right: 80px;
+    bottom: 90px;
+  }
 }
 
 /* ─── BUG-039/040: MOD SCREENSHOT placeholder — 16:9 аспект ─── */
