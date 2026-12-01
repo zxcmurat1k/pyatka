@@ -1,221 +1,92 @@
-<%- include('partials/header') %>
-
+<%- include('partials/header', { pageTitle: 'Каталог игр' }) %>
 <%
-  var q = typeof query !== 'undefined' && query ? query : {};
-  var searchQ = typeof q === 'string' ? q : (q.q || '');
-  var filterGame = q.game || '';
-  var filterCat = q.category || '';
-  var filterNsfw = q.nsfw || '';
-  var filterSort = q.sort || '';
-  var isNsfwFilter = filterNsfw === '1';
+  const gameList = Array.isArray(games) ? games : [];
+  const searchValue = typeof query.q === 'string' ? query.q : '';
+  const activeSort = typeof sort === 'string' ? sort : 'recommended';
+  const numberFormat = new Intl.NumberFormat('ru-RU');
 %>
+<main class="interior-main game-directory-main catalog-main">
+  <div class="container page-stack catalog-container">
+    <header class="page-heading">
+      <p class="eyebrow">Каталог игр</p>
+      <h1 class="page-title">Выбери свою <mark>игру</mark></h1>
+      <p class="page-intro">Сначала игра — потом проверенные моды, версии и подкатегории в одном удобном списке.</p>
+    </header>
 
-<h1 class="page-title">Каталог модификаций</h1>
-<p class="page-subtitle">
-  <% if (searchQ) { %>Результаты по запросу: «<%= searchQ %>»<% } else { %>Все доступные моды для ваших любимых игр<% } %>
-</p>
-
-<div class="catalog-layout">
-  <!-- SIDEBAR FILTERS -->
-  <aside class="catalog-sidebar" data-fade>
-    <form action="/catalog" method="GET" id="filterForm">
-      <!-- Search -->
-      <div class="filter-section">
-        <div class="filter-title">
-          <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-            <circle cx="11" cy="11" r="8"></circle>
-            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-          </svg>
-          <span>Поиск</span>
-        </div>
-        <input type="text" name="q" class="form-input" placeholder="Название мода..." value="<%= searchQ %>">
-      </div>
-
-      <!-- Game filter -->
-      <div class="filter-section">
-        <div class="filter-title">
-          <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-            <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
-            <line x1="8" y1="21" x2="16" y2="21"></line>
-            <line x1="12" y1="17" x2="12" y2="21"></line>
-          </svg>
-          <span>Игра</span>
-        </div>
-        <select name="game" class="form-select" onchange="this.form.submit()">
-          <option value="">Все игры</option>
-          <% if (typeof gamesList !== 'undefined' && gamesList) { %>
-            <% gamesList.forEach(function(g) { %>
-              <option value="<%= g %>" <%= filterGame === g ? 'selected' : '' %>><%= g %></option>
-            <% }); %>
-          <% } else { %>
-            <option value="Deadlock" <%= filterGame === 'Deadlock' ? 'selected' : '' %>>Deadlock</option>
-            <option value="Minecraft" <%= filterGame === 'Minecraft' ? 'selected' : '' %>>Minecraft</option>
-            <option value="The Elder Scrolls V: Skyrim SE" <%= filterGame === 'The Elder Scrolls V: Skyrim SE' ? 'selected' : '' %>>Skyrim SE</option>
-            <option value="Cyberpunk 2077" <%= filterGame === 'Cyberpunk 2077' ? 'selected' : '' %>>Cyberpunk 2077</option>
-            <option value="Terraria" <%= filterGame === 'Terraria' ? 'selected' : '' %>>Terraria</option>
-          <% } %>
-        </select>
-      </div>
-
-      <!-- Category filter -->
-      <div class="filter-section">
-        <div class="filter-title">
-          <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-            <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
-          </svg>
-          <span>Категория</span>
-        </div>
-        <select name="category" class="form-select" onchange="this.form.submit()">
-          <option value="">Все категории</option>
-          <% if (typeof categories !== 'undefined' && categories) { %>
-            <% categories.forEach(function(c) { %>
-              <option value="<%= c.slug %>" <%= filterCat === c.slug ? 'selected' : '' %>><%= c.name %></option>
-            <% }); %>
-          <% } else { %>
-            <option value="graphics" <%= filterCat === 'graphics' ? 'selected' : '' %>>Графика и текстуры</option>
-            <option value="gameplay" <%= filterCat === 'gameplay' ? 'selected' : '' %>>Геймплей и механики</option>
-            <option value="ui-hud" <%= filterCat === 'ui-hud' ? 'selected' : '' %>>Интерфейс (HUD)</option>
-            <option value="optimization" <%= filterCat === 'optimization' ? 'selected' : '' %>>Оптимизация и фиксы</option>
-            <option value="quests" <%= filterCat === 'quests' ? 'selected' : '' %>>Квесты и локации</option>
-          <% } %>
-        </select>
-      </div>
-
-      <!-- Sort -->
-      <div class="filter-section">
-        <div class="filter-title">
-          <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-            <line x1="18" y1="20" x2="18" y2="10"></line>
-            <line x1="12" y1="20" x2="12" y2="4"></line>
-            <line x1="6" y1="20" x2="6" y2="14"></line>
-          </svg>
-          <span>Сортировка</span>
-        </div>
-        <select name="sort" class="form-select" onchange="this.form.submit()">
-          <option value="" <%= filterSort === '' ? 'selected' : '' %>>По умолчанию</option>
-          <option value="popular" <%= filterSort === 'popular' ? 'selected' : '' %>>Популярные</option>
-          <option value="newest" <%= filterSort === 'newest' ? 'selected' : '' %>>Новые</option>
-          <option value="size" <%= filterSort === 'size' ? 'selected' : '' %>>По размеру</option>
-        </select>
-      </div>
-
-      <!-- NSFW toggle -->
-      <div class="filter-section">
-        <label class="toggle-wrap">
-          <input type="checkbox" name="nsfw" value="1" id="catalogNsfwCheckbox" class="toggle-input" 
-                 <%= isNsfwFilter ? 'checked' : '' %>>
-          <span class="toggle-slider"></span>
-          <span style="font-size:14px; font-weight:600;">18+ контент</span>
+    <section class="games-toolbar" aria-label="Сортировка и отображение игр">
+      <form class="games-sort-form" action="/catalog" method="GET">
+        <input type="hidden" name="q" value="<%= searchValue %>">
+        <label class="sort-control" for="gameSort"><span>Сортировка</span>
+          <select class="field-control" id="gameSort" name="sort">
+            <option value="recommended" <%= activeSort === 'recommended' ? 'selected' : '' %>>Рекомендовано</option>
+            <option value="downloads" <%= activeSort === 'downloads' ? 'selected' : '' %>>По скачиваниям</option>
+            <option value="mods" <%= activeSort === 'mods' ? 'selected' : '' %>>По кол-ву модов</option>
+            <option value="alpha" <%= activeSort === 'alpha' ? 'selected' : '' %>>По алфавиту</option>
+          </select>
         </label>
+      </form>
+
+      <div class="catalog-view-switcher" role="group" aria-label="Режим отображения каталога">
+        <button class="catalog-view-button" type="button" data-catalog-view-button="ribbon" aria-label="Лента" title="Лента" aria-pressed="false">
+          <img src="/images/icons/columns.svg" alt="" aria-hidden="true"><span>Лента</span>
+        </button>
+        <button class="catalog-view-button" type="button" data-catalog-view-button="grid" aria-label="Плитки" title="Плитки" aria-pressed="false">
+          <img src="/images/icons/grid-view.svg" alt="" aria-hidden="true"><span>Плитки</span>
+        </button>
+        <button class="catalog-view-button" type="button" data-catalog-view-button="large" aria-label="Крупные плитки" title="Крупные плитки" aria-pressed="false">
+          <img src="/images/icons/grid-square.svg" alt="" aria-hidden="true"><span>Крупные плитки</span>
+        </button>
+        <button class="catalog-view-button" type="button" data-catalog-view-button="rows" aria-label="Строками" title="Строками" aria-pressed="false">
+          <img src="/images/icons/list-view.svg" alt="" aria-hidden="true"><span>Строками</span>
+        </button>
       </div>
+    </section>
 
-      <button type="submit" class="btn btn-primary btn-block btn-sm">Применить фильтры</button>
-    </form>
-  </aside>
-
-  <!-- MODS LIST -->
-  <div>
-    <div class="catalog-topbar">
-      <div class="catalog-results">
-        Найдено: <strong><%= typeof mods !== 'undefined' ? mods.length : 0 %></strong> модов
-      </div>
-    </div>
-
-    <div class="catalog-grid">
-      <% if (typeof mods !== 'undefined' && mods.length > 0) { %>
-        <% mods.forEach(function(mod) { %>
-          <div class="mod-card" data-fade>
-            <!-- Media Container with Aspect Ratio and NSFW Blur -->
-            <div class="mod-card-media<%= mod.is_nsfw ? ' nsfw-media' : '' %>">
-              <% if (mod.image_url) { %>
-                <img src="<%= mod.image_url %>" alt="<%= mod.title %>" class="card-img" loading="lazy">
-              <% } else { %>
-                <div class="card-img" style="background:var(--bg3); display:flex; align-items:center; justify-content:center; color:var(--text-dim);">
-                  <svg class="ui-icon" style="width:36px; height:36px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                    <rect x="2" y="6" width="20" height="12" rx="2"></rect>
-                    <path d="M6 12h4m-2-2v4"></path>
-                    <line x1="15" y1="11" x2="15.01" y2="11"></line>
-                    <line x1="18" y1="13" x2="18.01" y2="13"></line>
-                  </svg>
-                </div>
+    <div class="games-ribbon-viewport" data-ribbon-viewport>
+      <button class="ribbon-navigation ribbon-navigation--previous" type="button" data-ribbon-direction="-1" aria-label="Прокрутить ленту влево">←</button>
+      <div class="games-grid" data-games-grid data-view="ribbon" aria-label="Игры в каталоге">
+        <% gameList.forEach(function(game) { %>
+          <article class="game-directory-card" data-game-card data-search="<%= `${game.name} ${game.genres.join(' ')}` %>">
+            <%# BUG-038: если cover_url есть — показываем картинку; при ошибке загрузки — типографический fallback %>
+            <a class="game-poster <%= game.cover_url ? 'game-poster--covered' : 'game-poster--text-fallback' %>" href="/catalog/<%= game.slug %>" draggable="false" aria-label="Открыть моды для <%= game.name %>">
+              <% if (game.cover_url) { %>
+                <img class="game-poster-image" src="<%= game.cover_url %>" alt="<%= game.name %>" loading="lazy"
+                  onerror="this.remove();this.parentElement.classList.remove('game-poster--covered');this.parentElement.classList.add('game-poster--text-fallback')">
               <% } %>
-
-              <!-- Overlays: Game Name, 18+ Badge, File Size -->
-              <span class="media-badge-left"><%= mod.game_title %></span>
-              <% if (mod.is_nsfw) { %>
-                <span class="media-badge-right">18+</span>
-                <div class="nsfw-badge-overlay" title="Нажмите, чтобы показать">
-                  <span class="nsfw-badge-pill">
-                    <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                      <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
-                      <line x1="1" y1="1" x2="23" y2="23"></line>
-                    </svg>
-                    <span>18+ • Скрыто</span>
-                  </span>
-                </div>
-              <% } %>
-              <span class="media-badge-size">
-                <svg class="ui-icon ui-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                  <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
-                </svg>
-                <%= mod.file_size_mb %> МБ
-              </span>
-            </div>
-
-            <!-- Card Content -->
-            <div class="mod-card-body">
-              <a href="/mods/<%= mod.id %>" class="mod-card-title"><%= mod.title %></a>
-              <div class="mod-card-desc"><%= mod.description %></div>
-              <div class="mod-card-meta">
-                <span>
-                  <svg class="ui-icon ui-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                    <polyline points="7 10 12 15 17 10"></polyline>
-                    <line x1="12" y1="15" x2="12" y2="3"></line>
-                  </svg>
-                  <%= (mod.downloads_count || 0).toLocaleString('ru-RU') %>
-                </span>
-                <% if (mod.cat_name) { %>
-                  <span class="badge badge-cat"><%= mod.cat_name %></span>
-                <% } else if (mod.cat_slug) { %>
-                  <span class="badge badge-cat"><%= mod.cat_slug %></span>
-                <% } %>
+              <% if (game.is_new) { %><span class="game-new-badge">НОВОЕ</span><% } %>
+              <span class="game-poster-title"><%= game.name %></span>
+              <span class="game-poster-caption">HORNYHO · MODS</span>
+              <span class="game-poster-stats"><%= numberFormat.format(game.downloads_count) %> скачиваний</span>
+            </a>
+            <button class="game-menu-trigger" type="button" aria-label="Подкатегории игры <%= game.name %>" aria-expanded="false" aria-controls="game-menu-<%= game.id %>">⋮</button>
+            <div class="game-card-body">
+              <div class="game-card-title-row">
+                <h2><a href="/catalog/<%= game.slug %>"><%= game.name %></a></h2>
+              </div>
+              <p class="game-downloads"><%= numberFormat.format(game.downloads_count) %> скачиваний · <%= numberFormat.format(game.mods_count) %> модов</p>
+              <div class="game-genre-list">
+                <% game.genres.forEach(function(genre) { %>
+                  <a class="game-genre-pill" href="/catalog?genre=<%= encodeURIComponent(genre) %>"><%= genre %></a>
+                <% }); %>
               </div>
             </div>
-
-            <!-- Card Actions -->
-            <div class="mod-card-actions">
-              <a href="/mods/<%= mod.id %>" class="btn btn-secondary btn-sm" style="flex:1;">Подробнее</a>
-              <form action="/modpack/add/<%= mod.id %>" method="POST" style="flex:1;">
-                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-                <button type="submit" class="btn btn-primary btn-sm btn-block">
-                  <svg class="ui-icon ui-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <line x1="12" y1="5" x2="12" y2="19"></line>
-                    <line x1="5" y1="12" x2="19" y2="12"></line>
-                  </svg>
-                  <span>В сборку</span>
-                </button>
-              </form>
-            </div>
-          </div>
+            <section class="game-subcategory-popover" id="game-menu-<%= game.id %>" popover="manual" hidden aria-label="Подкатегории <%= game.name %>">
+              <h3>Всего модов: <%= numberFormat.format(game.mods_count) %></h3>
+              <ul>
+                <% game.subcategories.forEach(function(subcategory) { %>
+                  <li><a href="/catalog/<%= game.slug %>?sub=<%= encodeURIComponent(subcategory.slug) %>"><span><%= subcategory.name %></span><b><%= numberFormat.format(subcategory.mods_count) %></b></a></li>
+                <% }); %>
+              </ul>
+            </section>
+          </article>
         <% }); %>
-      <% } else { %>
-        <!-- 4. ОФОРМЛЕННЫЙ EMPTY STATE КАТАЛОГА -->
-        <div class="empty-state" data-fade>
-          <div class="empty-state-icon">
-            <svg class="ui-icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-              <circle cx="11" cy="11" r="8"></circle>
-              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-              <line x1="8" y1="11" x2="14" y2="11"></line>
-            </svg>
-          </div>
-          <h2 class="empty-state-title">По этим фильтрам модов нет</h2>
-          <p class="empty-state-desc">Попробуйте изменить поисковый запрос или сбросить фильтры категорий и игр.</p>
-          <a href="/catalog" class="btn btn-primary btn-pill">Сбросить фильтры</a>
-        </div>
-      <% } %>
+      </div>
+      <button class="ribbon-navigation ribbon-navigation--next" type="button" data-ribbon-direction="1" aria-label="Прокрутить ленту вправо">→</button>
     </div>
+    <p class="surface-card empty-state game-empty-state" data-empty-games hidden>
+      <strong>Игр не найдено</strong>
+      <span>Измени поисковый запрос или сортировку.</span>
+    </p>
   </div>
-</div>
-
+</main>
 <%- include('partials/footer') %>
