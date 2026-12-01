@@ -264,7 +264,7 @@ app.get('/', (req, res) => {
         ORDER BY mods.downloads_count DESC
         LIMIT 6
     `).all();
-    res.render('index', { popularMods });
+    res.render('index', { popularMods, sent: req.query.sent === '1' });
 });
 
 app.get('/catalog', (req, res) => {
@@ -456,12 +456,12 @@ app.post('/mods/:id/reviews', requireAuth, (req, res) => {
     res.redirect(`/mods/${req.params.id}?msg=ReviewSubmitted`);
 });
 
-['about', 'faq', 'privacy'].forEach(page => {
-    app.get(`/${page}`, (req, res) => res.render('generic', { title: page.toUpperCase() }));
-});
+app.get('/about', (req, res) => res.redirect('/#about'));
+app.get('/privacy', (req, res) => res.redirect('/#data'));
+app.get('/faq', (req, res) => res.render('generic', { title: 'FAQ' }));
 
 app.route('/contacts')
-    .get((req, res) => res.render('contacts', { sent: req.query.sent === '1' }))
+    .get((req, res) => res.redirect(req.query.sent === '1' ? '/?sent=1#contacts' : '/#contacts'))
     .post((req, res) => {
         const name = String(req.body.name || '').trim();
         const email = String(req.body.email || '').trim();
@@ -474,7 +474,7 @@ app.route('/contacts')
         }
         db.prepare(`INSERT INTO feedback (name, email, subject, message, status) VALUES (?, ?, ?, ?, 'new')`)
           .run(name, email, subject, message);
-        res.redirect('/contacts?sent=1');
+        res.redirect('/?sent=1#contacts');
     });
 
 // --- AUTH & PROFILE ---

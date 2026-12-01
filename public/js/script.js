@@ -457,4 +457,70 @@ document.addEventListener('DOMContentLoaded', () => {
     window.addEventListener('scroll', updateBackToTop, { passive: true });
     updateBackToTop();
   }
+
+  // Левая боковая панель навигации и Scroll Spy (только на главной)
+  const sideScrollNav = document.getElementById('sideScrollNav');
+  if (sideScrollNav) {
+    const scrollProgress = document.getElementById('sideScrollProgress');
+    const sideItems = Array.from(sideScrollNav.querySelectorAll('[data-scroll-target]'));
+    const sections = sideItems
+      .map((item) => document.getElementById(item.dataset.scrollTarget))
+      .filter(Boolean);
+
+    const setActiveSection = (id) => {
+      sideItems.forEach((item) => {
+        item.classList.toggle('is-active', item.dataset.scrollTarget === id);
+      });
+    };
+
+    const updateScrollProgress = () => {
+      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+      const pct = docHeight > 0 ? Math.min(100, Math.max(0, (window.scrollY / docHeight) * 100)) : 0;
+      if (scrollProgress) scrollProgress.style.height = `${pct.toFixed(1)}%`;
+    };
+
+    if ('IntersectionObserver' in window && sections.length) {
+      const observer = new IntersectionObserver((entries) => {
+        const visible = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
+        if (visible.length) {
+          setActiveSection(visible[0].target.id);
+        }
+      }, {
+        rootMargin: '-25% 0px -45% 0px',
+        threshold: [0.1, 0.35, 0.6]
+      });
+      sections.forEach((section) => observer.observe(section));
+    }
+
+    // Плавная прокрутка при клике по точкам/названиям и якорным ссылкам в шапке
+    const smoothScrollToId = (id, event) => {
+      const target = document.getElementById(id);
+      if (!target) return;
+      if (event) event.preventDefault();
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      setActiveSection(id);
+      if (window.history && window.history.replaceState) {
+        window.history.replaceState(null, '', id === 'hero' ? '/' : `#${id}`);
+      }
+      document.body.classList.remove('nav-open');
+    };
+
+    sideItems.forEach((item) => {
+      item.addEventListener('click', (event) => smoothScrollToId(item.dataset.scrollTarget, event));
+    });
+
+    document.querySelectorAll('.nav-links a[data-nav-anchor]').forEach((link) => {
+      link.addEventListener('click', (event) => {
+        const anchor = link.dataset.navAnchor;
+        if (document.getElementById(anchor)) {
+          smoothScrollToId(anchor, event);
+        }
+      });
+    });
+
+    window.addEventListener('scroll', updateScrollProgress, { passive: true });
+    updateScrollProgress();
+  }
 });
