@@ -1225,3 +1225,206 @@ textarea.field-control{min-height:110px;resize:vertical}
     display:none;
   }
 }
+
+/* ─── Правки главной: иконки кнопок, скошенные стыки, типографика, бейджи, marquee ─── */
+
+/* 1. Иконки в основных кнопках: без обрезания и ровно по центру */
+.hero-section .btn-icon{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  width:20px;
+  height:20px;
+  line-height:1;
+  flex:none;
+  overflow:visible;
+}
+.hero-section .btn-icon img{
+  width:18px;
+  height:18px;
+  display:block;
+  object-fit:contain;
+}
+
+/* 2. Скошенные переходы между всеми секциями главной страницы */
+.mods-section{
+  padding-bottom:calc(clamp(84px,11vw,140px) + var(--cut));
+}
+.landing-section--about{
+  margin-top:calc(-1 * var(--cut));
+  padding-top:calc(clamp(76px,9vw,124px) + var(--cut));
+  padding-bottom:calc(clamp(76px,9vw,124px) + var(--cut));
+  clip-path:polygon(0 var(--cut),100% 0,100% calc(100% - var(--cut)),0 100%);
+  border-bottom:0;
+  z-index:2;
+}
+.landing-section--data{
+  margin-top:calc(-1 * var(--cut));
+  padding-top:calc(clamp(76px,9vw,124px) + var(--cut));
+  padding-bottom:calc(clamp(76px,9vw,124px) + var(--cut));
+  clip-path:polygon(0 0,100% var(--cut),100% 100%,0 calc(100% - var(--cut)));
+  border-bottom:0;
+  z-index:3;
+}
+.landing-section--contacts{
+  margin-top:calc(-1 * var(--cut));
+  padding-top:calc(clamp(76px,9vw,124px) + var(--cut));
+  clip-path:polygon(0 var(--cut),100% 0,100% 100%,0 100%);
+  z-index:4;
+}
+
+/* 3. Увеличенная типографика и контраст на всей главной странице */
+.hero-lead{
+  font-size:clamp(19px,1.7vw,23px);
+  line-height:1.6;
+  font-weight:500;
+  color:var(--white);
+}
+.hero-meta{
+  font-size:13px;
+  color:rgba(247,230,236,.85);
+}
+.mods-head .kicker{
+  font-size:13px;
+  padding:6px 14px;
+}
+.mods-head .btn--outline{
+  min-height:48px;
+  padding:12px 22px;
+  font-size:15px;
+}
+.filter-tab{
+  padding:10px 18px;
+  font-size:14px;
+  font-weight:800;
+}
+.mod-meta{
+  font-size:12px;
+}
+.mod-meta b{
+  padding:5px 10px;
+  font-size:11px;
+}
+.mod-card h3{
+  font-size:21px;
+  line-height:1.3;
+  color:var(--white);
+}
+.mod-stats{
+  font-size:13px;
+  color:rgba(247,230,236,.85);
+}
+
+/* Тексты и карточки в подразделах «О проекте», «Данные», «Контакты» */
+.landing-card--light p{
+  font-size:19px;
+  line-height:1.68;
+  font-weight:500;
+  color:rgba(11,2,20,.88);
+}
+.landing-card--light .reading-feature{
+  padding:18px;
+}
+.landing-card--light .reading-feature b{
+  font-size:16px;
+}
+.landing-card--light .reading-feature span{
+  font-size:14px;
+  line-height:1.55;
+  color:rgba(11,2,20,.85);
+}
+.landing-data-grid .reading-card{
+  min-height:290px;
+  padding:clamp(26px,3vw,36px);
+  gap:14px;
+}
+.landing-data-grid .reading-card h3{
+  font-size:23px;
+}
+.landing-data-grid .reading-card p{
+  font-size:17px;
+  line-height:1.65;
+  color:rgba(247,230,236,.88);
+}
+.landing-data-grid .reading-card .btn{
+  min-height:54px;
+  padding:14px 26px;
+  font-size:16px;
+  font-weight:900;
+}
+.landing-section--contacts .page-intro{
+  font-size:19px;
+  line-height:1.6;
+  color:rgba(247,230,236,.92);
+}
+.landing-section--contacts .contact-aside>p:not(.eyebrow){
+  font-size:17px;
+  line-height:1.6;
+  color:rgba(247,230,236,.9);
+}
+.landing-section--contacts .contact-note strong{
+  font-size:15px;
+}
+.landing-section--contacts .contact-note span,
+.landing-section--contacts .contact-social-note{
+  font-size:14px;
+  line-height:1.5;
+}
+.landing-section--contacts .field label{
+  font-size:14px;
+}
+
+@media(max-width:768px){
+  .hero-lead{
+    font-size:17px;
+  }
+  .mod-card h3{
+    font-size:19px;
+  }
+  .landing-card--light p,
+  .landing-data-grid .reading-card p,
+  .landing-section--contacts .page-intro,
+  .landing-section--contacts .contact-aside>p:not(.eyebrow){
+    font-size:16px;
+  }
+  .landing-data-grid .reading-card{
+    min-height:auto;
+  }
+}
+
+/* 4. Бейджи разделов («01 · О проекте», «02 · Данные», «03 · Контакты») */
+.landing-section .eyebrow{
+  display:inline-flex;
+  align-items:center;
+  width:fit-content;
+  padding:7px 16px 7px 18px;
+  border:2.5px solid var(--ink);
+  border-radius:8px;
+  font-size:13px;
+  font-weight:800;
+  letter-spacing:.08em;
+}
+.landing-section--about .eyebrow{
+  background:var(--hot);
+  color:var(--white);
+  box-shadow:3px 3px 0 var(--ink);
+}
+.landing-section--data .eyebrow{
+  background:var(--violet);
+  color:var(--cream);
+  border-color:var(--cream);
+  box-shadow:3px 3px 0 var(--hot);
+}
+.landing-section--contacts .eyebrow{
+  background:var(--cream);
+  color:var(--ink);
+  box-shadow:3px 3px 0 var(--ink);
+}
+
+/* 5. Ускорение бегущих строк (marquee) */
+.ribbon-track-a{
+  animation-duration:22s;
+}
+.ribbon-track-b{
+  animation-duration:26s;
+}
