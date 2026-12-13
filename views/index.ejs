@@ -68,13 +68,15 @@
     <div class="container">
       <div class="section-head mods-head">
         <div><p class="kicker">Витрина</p><h2>Популярные моды</h2></div>
-        <a class="btn btn--outline" href="/catalog">Открыть каталог</a>
       </div>
-      <div class="filter-tabs" id="modFilterTabs">
-        <button type="button" class="filter-tab active" data-filter="all">Все моды</button>
-        <% featuredCategories.forEach(function(category) { %>
-          <button type="button" class="filter-tab" data-filter="<%= category %>"><%= category %></button>
-        <% }); %>
+      <div class="mods-controls-row">
+        <div class="filter-tabs" id="modFilterTabs">
+          <button type="button" class="filter-tab active" data-filter="all">Все моды</button>
+          <% featuredCategories.forEach(function(category) { %>
+            <button type="button" class="filter-tab" data-filter="<%= category %>"><%= category %></button>
+          <% }); %>
+        </div>
+        <a class="btn btn--outline" href="/catalog">Открыть каталог</a>
       </div>
       <div class="mod-grid" id="modsShowcaseGrid">
         <% sourceMods.slice(0, 6).forEach(function(mod) { %>

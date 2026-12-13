@@ -23,15 +23,48 @@ document.addEventListener('DOMContentLoaded', () => {
   }, { passive: true });
 
   const navBurger = document.getElementById('navBurger');
+  const navLinks = document.getElementById('navLinks');
+  const closeMobileNav = () => {
+    document.body.classList.remove('nav-open');
+    if (navBurger) navBurger.setAttribute('aria-expanded', 'false');
+  };
   if (navBurger) {
     navBurger.addEventListener('click', () => {
       const open = document.body.classList.toggle('nav-open');
       navBurger.setAttribute('aria-expanded', String(open));
     });
+    if (navLinks) {
+      navLinks.querySelectorAll('a').forEach((link) => {
+        link.addEventListener('click', closeMobileNav);
+      });
+    }
     document.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape') {
-        document.body.classList.remove('nav-open');
-        navBurger.setAttribute('aria-expanded', 'false');
+      if (event.key === 'Escape') closeMobileNav();
+    });
+  }
+
+  const navSearchToggle = document.getElementById('navSearchToggle');
+  const navSearchClose = document.getElementById('navSearchClose');
+  const navSearchForm = document.getElementById('navSearchForm');
+  const navSearchInput = document.getElementById('gameSearch');
+  const pillNavbar = document.querySelector('.pill-navbar');
+  if (navSearchToggle && navSearchForm && pillNavbar) {
+    const closeSearch = () => {
+      pillNavbar.classList.remove('search-open');
+      navSearchToggle.setAttribute('aria-expanded', 'false');
+    };
+    navSearchToggle.addEventListener('click', () => {
+      closeMobileNav();
+      pillNavbar.classList.add('search-open');
+      navSearchToggle.setAttribute('aria-expanded', 'true');
+      if (navSearchInput) navSearchInput.focus();
+    });
+    if (navSearchClose) {
+      navSearchClose.addEventListener('click', closeSearch);
+    }
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && pillNavbar.classList.contains('search-open')) {
+        closeSearch();
       }
     });
   }
@@ -229,7 +262,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // BUG-036: NSFW toggle — синхронизация nsfw=0|1 в URL при переходах в /catalog и /catalog/:gameSlug
   const nsfwToggle = document.getElementById('navNsfwToggle');
-  if (nsfwToggle) {
+  const mobileNsfwToggle = document.getElementById('mobileNsfwToggle');
+  const nsfwButtons = [nsfwToggle, mobileNsfwToggle].filter(Boolean);
+  if (nsfwButtons.length) {
     const nsfwStorageKey = 'hornyho_nsfw_toggle';
 
     /** Читаем текущее состояние из URL, иначе из localStorage */
@@ -246,8 +281,10 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     const applyToggleState = (enabled) => {
-      nsfwToggle.setAttribute('aria-pressed', String(enabled));
-      nsfwToggle.setAttribute('aria-label', enabled ? 'Скрыть контент 18+' : 'Показать контент 18+');
+      nsfwButtons.forEach((btn) => {
+        btn.setAttribute('aria-pressed', String(enabled));
+        btn.setAttribute('aria-label', enabled ? 'Скрыть контент 18+' : 'Показать контент 18+');
+      });
       window.localStorage.setItem(nsfwStorageKey, String(enabled));
     };
 
@@ -258,15 +295,15 @@ document.addEventListener('DOMContentLoaded', () => {
       : window.localStorage.getItem(nsfwStorageKey) === 'true';
     applyToggleState(initEnabled);
 
-    nsfwToggle.addEventListener('click', () => {
-      const newEnabled = nsfwToggle.getAttribute('aria-pressed') !== 'true';
-      applyToggleState(newEnabled);
-      // Если мы на странице каталога — перезагружаем с новым nsfw-параметром,
-      // сохраняя поиск, сортировку и режим отображения
-      const path = window.location.pathname;
-      if (path === '/catalog' || path.startsWith('/catalog/')) {
-        window.location.href = buildNsfwUrl(newEnabled);
-      }
+    nsfwButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const newEnabled = btn.getAttribute('aria-pressed') !== 'true';
+        applyToggleState(newEnabled);
+        const path = window.location.pathname;
+        if (path === '/catalog' || path.startsWith('/catalog/')) {
+          window.location.href = buildNsfwUrl(newEnabled);
+        }
+      });
     });
   }
 

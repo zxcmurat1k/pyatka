@@ -1428,3 +1428,328 @@ textarea.field-control{min-height:110px;resize:vertical}
 .ribbon-track-b{
   animation-duration:26s;
 }
+
+/* ─── Точечные правки: Витрина, кнопки, Данные, Контакты ─── */
+
+/* 1. Плашка «Витрина», ряд фильтров с кнопкой «Открыть каталог» и анимация фильтров */
+.mods-head .kicker{
+  padding:10px 20px;
+  font-size:16px;
+  letter-spacing:.08em;
+}
+.mods-controls-row{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:16px;
+  flex-wrap:wrap;
+  margin-bottom:26px;
+}
+.mods-controls-row .filter-tabs{
+  margin-bottom:0;
+}
+.filter-tab{
+  transform:translateY(3px);
+  box-shadow:0 1px 0 var(--ink);
+  opacity:.86;
+  transition:transform .18s var(--ease),box-shadow .18s var(--ease),background .18s ease,color .18s ease,opacity .18s ease;
+}
+.filter-tab:hover{
+  transform:translateY(1px);
+  box-shadow:0 3px 0 var(--ink);
+  opacity:1;
+}
+.filter-tab.active{
+  transform:translateY(-2px);
+  background:var(--cream);
+  color:var(--ink);
+  box-shadow:0 5px 0 var(--hot);
+  opacity:1;
+}
+
+/* 2. Шрифты и 3D-анимация нажатия для кнопок главной (кроме фильтров и верхних кнопок) */
+.mods-section .btn--outline,
+.landing-section .btn--hot,
+.landing-section .btn--outline{
+  font-family:var(--font-body);
+  font-size:16px;
+  font-weight:800;
+  letter-spacing:.01em;
+  transform:translateY(0);
+  transition:all .15s ease;
+}
+.landing-section .btn--outline{
+  border-color:var(--ink);
+  box-shadow:0 4px 0 #B693A4;
+}
+.landing-section .btn--outline:hover{
+  transform:translateY(2px);
+  box-shadow:0 2px 0 #B693A4;
+}
+.landing-section .btn--hot{
+  border-color:var(--ink);
+  box-shadow:0 4px 0 #76033A;
+}
+.landing-section .btn--hot:hover{
+  transform:translateY(2px);
+  box-shadow:0 2px 0 #76033A;
+}
+.landing-section .btn:active{
+  transform:translateY(4px);
+  box-shadow:0 0 0 transparent;
+}
+.landing-section .social-link{
+  border:2px solid var(--cream);
+  border-radius:10px;
+  background:var(--void);
+  box-shadow:0 4px 0 #7D6472;
+  transform:translateY(0);
+  transition:all .15s ease;
+}
+.landing-section .social-link:hover{
+  transform:translateY(2px);
+  box-shadow:0 2px 0 #7D6472;
+}
+.landing-section .social-link:active{
+  transform:translateY(4px);
+  box-shadow:0 0 0 transparent;
+}
+
+/* 3. Раздел «Данные» — шире плашки и аккуратное выравнивание текста */
+.landing-section--data .reading-layout{
+  width:min(100%,1180px);
+}
+.landing-data-grid .reading-card{
+  padding:clamp(28px,3vw,38px);
+}
+.landing-data-grid .reading-card p{
+  text-align:justify;
+  text-justify:inter-word;
+  hyphens:auto;
+  -webkit-hyphens:auto;
+}
+
+/* 4. Раздел «Контакты» — кнопки сообществ горизонтально в один ряд */
+.contact-social-links{
+  display:flex;
+  flex-direction:row;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:12px;
+}
+
+/* ─── Десктоп и мобильный адаптив: Витрина, навбар, поиск, NSFW, футер ─── */
+
+/* Десктоп: плашка «Витрина», кнопка «Открыть каталог», левый скролл-индикатор, «Наверх» */
+.mods-head .kicker{
+  padding:10px 20px;
+  font-family:var(--font-display);
+  font-weight:900;
+  font-size:16px;
+  letter-spacing:.04em;
+}
+.mods-section .btn--outline{
+  min-height:44px;
+  padding:10px 18px;
+  font-size:14px;
+}
+.side-scroll-track{
+  left:9px;
+  width:4px;
+}
+.side-scroll-dot{
+  width:22px;
+  height:22px;
+}
+.side-scroll-label{
+  padding:6px 13px;
+  font-size:13px;
+  font-weight:800;
+  color:var(--white);
+  background:rgba(11,2,20,.96);
+  opacity:.85;
+}
+.back-top{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  padding:0;
+  line-height:1;
+}
+.back-top-icon{
+  width:16px;
+  height:16px;
+  fill:currentColor;
+  display:block;
+}
+
+.nav-search-toggle,
+.nav-search-close,
+.mobile-nsfw-fab{
+  display:none;
+}
+
+@media(max-width:1120px){
+  .nav-links{
+    z-index:95;
+  }
+}
+
+@keyframes nav-search-expand{
+  from{opacity:0;transform:scaleX(.92)}
+  to{opacity:1;transform:scaleX(1)}
+}
+
+@media(max-width:768px){
+  .pill-navbar{
+    flex-wrap:nowrap;
+    gap:6px;
+    padding:6px 8px;
+  }
+  .nav-brand{
+    margin-right:auto;
+  }
+  .nav-actions{
+    gap:6px;
+    flex-shrink:0;
+  }
+  .nav-burger{
+    padding:0;
+    flex:none;
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    flex-direction:column;
+    gap:5px;
+  }
+  .nav-burger span{
+    display:block;
+    width:18px;
+    height:2.5px;
+    border-radius:2px;
+    background:var(--ink);
+    transition:transform .22s ease,opacity .18s ease;
+  }
+  body.nav-open .nav-burger span:nth-child(1){
+    transform:translateY(7.5px) rotate(45deg);
+  }
+  body.nav-open .nav-burger span:nth-child(2){
+    opacity:0;
+  }
+  body.nav-open .nav-burger span:nth-child(3){
+    transform:translateY(-7.5px) rotate(-45deg);
+  }
+
+  /* Мобильный поиск: иконка лупы -> разворачивается на всю ширину шапки */
+  .nav-search{
+    display:none;
+  }
+  .nav-search-toggle{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    width:38px;
+    height:38px;
+    padding:0;
+    flex:none;
+    border:2px solid var(--cream);
+    border-radius:10px;
+    background:rgba(247,230,236,.08);
+  }
+  .nav-search-toggle img{
+    width:16px;
+    height:16px;
+    filter:brightness(0) invert(1);
+  }
+  .pill-navbar.search-open .nav-brand,
+  .pill-navbar.search-open .nav-actions{
+    display:none;
+  }
+  .pill-navbar.search-open .nav-search{
+    display:flex;
+    flex:1;
+    width:100%;
+    align-items:center;
+    gap:8px;
+    margin-left:0;
+    animation:nav-search-expand .18s var(--ease);
+  }
+  .pill-navbar.search-open .nav-search input[type=search]{
+    flex:1;
+    min-width:0;
+    height:36px;
+    font-size:14px;
+  }
+  .pill-navbar.search-open .nav-search-close{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    width:32px;
+    height:32px;
+    flex:none;
+    border:1.5px solid var(--cream);
+    border-radius:8px;
+    background:rgba(247,230,236,.12);
+    color:var(--cream);
+    font-size:13px;
+    font-weight:800;
+  }
+
+  /* Перенос NSFW-переключателя из шапки в плавающую кнопку у края экрана */
+  .pill-navbar .nav-nsfw-toggle{
+    display:none;
+  }
+  .mobile-nsfw-fab{
+    display:inline-flex;
+    position:fixed;
+    left:12px;
+    bottom:16px;
+    z-index:900;
+    padding:7px 10px;
+    border:2.5px solid var(--ink);
+    border-radius:11px;
+    background:rgba(11,2,20,.94);
+    color:var(--cream);
+    box-shadow:3px 3px 0 var(--hot);
+    font-size:10px;
+  }
+
+  /* Витрина модов на мобильных: 16:9 без пустых полос и искажений */
+  .mod-placeholder{
+    width:100%;
+    height:auto;
+    aspect-ratio:16/9;
+  }
+  .mod-placeholder-image{
+    position:absolute;
+    inset:0;
+    width:100%;
+    height:100%;
+    max-width:none;
+    object-fit:cover;
+    object-position:center;
+    display:block;
+  }
+
+  /* Футер на мобильных: ровная центровка без смещений */
+  .footer-bar{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    text-align:center;
+    gap:12px;
+    padding:16px;
+  }
+  .footer-brand{
+    margin:0;
+  }
+  .footer-links{
+    order:0;
+    flex:none;
+    justify-content:center;
+    gap:12px 16px;
+  }
+  .footer-copyright{
+    margin:0;
+  }
+}
