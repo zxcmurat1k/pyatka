@@ -29,25 +29,26 @@
         <span class="nav-brand-mark">HH</span>
         <span class="nav-brand-name">Horny<span>Ho</span></span>
       </a>
-      <form class="nav-search" action="/catalog" method="GET" role="search">
+      <form class="nav-search" id="navSearchForm" action="/catalog" method="GET" role="search">
         <label class="sr-only" for="gameSearch">Искать игры или жанры</label>
         <input id="gameSearch" type="search" name="q" value="<%= typeof query !== 'undefined' && query && typeof query.q === 'string' ? query.q : '' %>" placeholder="Поиск игр..." autocomplete="off">
         <img src="/images/icons/search.svg" alt="" aria-hidden="true">
+        <button type="button" class="nav-search-close" id="navSearchClose" aria-label="Закрыть поиск">✕</button>
         <input type="hidden" name="sort" value="<%= typeof sort === 'string' ? sort : 'recommended' %>">
       </form>
       <div class="nav-links" id="navLinks">
         <a href="/catalog" class="<%= currentPage === 'catalog' ? 'active' : '' %>">Каталог игр</a>
         <a href="/modpack" class="<%= currentPage === 'builder' ? 'active' : '' %>">Сборщик <% if (typeof cartCount !== 'undefined' && cartCount > 0) { %><b class="nav-count"><%= cartCount %></b><% } %></a>
         <a href="/faq" class="<%= currentPage === 'faq' || (typeof title !== 'undefined' && title === 'FAQ') ? 'active' : '' %>">Гайды</a>
-        <a href="<%= currentPage === 'index' ? '#about' : '/#about' %>" data-nav-anchor="about">О проекте</a>
-        <a href="<%= currentPage === 'index' ? '#data' : '/#data' %>" data-nav-anchor="data">Данные</a>
-        <a href="<%= currentPage === 'index' ? '#contacts' : '/#contacts' %>" data-nav-anchor="contacts">Контакты</a>
       </div>
-      <button type="button" class="nav-nsfw-toggle" id="navNsfwToggle" aria-pressed="false" aria-label="Показать контент 18+" aria-controls="game-mod-filters">
+      <button type="button" class="nav-nsfw-toggle" id="navNsfwToggle" aria-pressed="false" aria-label="Показать контент 18+" aria-controls="game-mod-filters" data-nsfw-param="nsfw">
         <span>NSFW</span>
         <span class="nav-nsfw-switch" aria-hidden="true"><span></span></span>
       </button>
       <div class="nav-actions">
+        <button type="button" class="nav-search-toggle" id="navSearchToggle" aria-label="Открыть поиск" aria-expanded="false">
+          <img src="/images/icons/search.svg" alt="" aria-hidden="true">
+        </button>
         <% if (typeof user !== 'undefined' && user) { %>
           <a href="/profile" class="nav-button nav-button--light <%= currentPage === 'profile' ? 'active' : '' %>">Профиль</a>
           <% if (user.role === 'admin') { %><a href="/admin" class="nav-button nav-button--ghost <%= currentPage === 'admin' ? 'active' : '' %>">Админ</a><% } %>
