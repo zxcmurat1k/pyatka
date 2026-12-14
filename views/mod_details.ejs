@@ -44,9 +44,6 @@
           <% } else { %>
             <p>Инструкция пока не добавлена.</p>
           <% } %>
-          <% if (mod.source_url) { %>
-            <a class="text-back" href="<%= mod.source_url %>" target="_blank" rel="noopener noreferrer">Открыть источник ↗</a>
-          <% } %>
         </section>
 
         <section class="content-panel reviews-panel">
@@ -125,6 +122,16 @@
           <div><dt>Размер</dt><dd><%= mod.file_size_mb || 0 %> МБ</dd></div>
           <div><dt>Загрузки</dt><dd><%= Number(mod.downloads_count || 0).toLocaleString('ru-RU') %></dd></div>
         </dl>
+        <% if (mod.download_url || mod.source_url) { %>
+          <div class="mod-download-actions">
+            <% if (mod.download_url) { %>
+              <a class="btn btn--hot mod-download-button" href="<%= mod.download_url %>" target="_blank" rel="noopener noreferrer">↓ Скачать мод</a>
+            <% } %>
+            <% if (mod.source_url) { %>
+              <a class="btn btn--outline mod-source-button" href="<%= mod.source_url %>" target="_blank" rel="noopener noreferrer">Источник ↗</a>
+            <% } %>
+          </div>
+        <% } %>
         <form action="/modpack/add/<%= mod.id %>" method="POST">
           <input type="hidden" name="_csrf" value="<%= csrfToken %>">
           <button class="btn btn--hot btn--full" type="submit">＋ Добавить в сборку</button>

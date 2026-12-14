@@ -2,6 +2,10 @@
 <%
   const sourceMods = typeof popularMods !== 'undefined' && Array.isArray(popularMods) ? popularMods : [];
   const featuredCategories = [...new Set(sourceMods.map(mod => mod.cat_name).filter(Boolean))];
+  const showcaseTitleOptions = ['Моды в каталоге', 'Подборка модов', 'Моды сообщества'];
+  const showcaseTitle = sourceMods.length
+    ? 'Популярные моды'
+    : showcaseTitleOptions[Math.floor(Math.random() * showcaseTitleOptions.length)];
 %>
 <main>
   <section class="hero-section" id="hero">
@@ -67,7 +71,7 @@
   <section class="section mods-section" id="mods-showcase">
     <div class="container">
       <div class="section-head mods-head">
-        <div><p class="kicker">Витрина</p><h2>Популярные моды</h2></div>
+        <div><p class="kicker">Витрина</p><h2><%= showcaseTitle %></h2></div>
       </div>
       <div class="mods-controls-row">
         <div class="filter-tabs" id="modFilterTabs">

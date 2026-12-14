@@ -201,6 +201,18 @@ const parseAdminSortOrder = (value) => {
     return Number.isSafeInteger(order) ? order : null;
 };
 const adminText = (value, maxLength = 200) => typeof value === 'string' ? value.trim().slice(0, maxLength) : '';
+const isSafeHttpUrl = (value) => {
+    if (!value) return false;
+    try {
+        const url = new URL(value);
+        return ['http:', 'https:'].includes(url.protocol)
+            && Boolean(url.hostname)
+            && !url.username
+            && !url.password;
+    } catch {
+        return false;
+    }
+};
 const adminSlug = (value) => adminText(value, 120)
     .normalize('NFKD')
     .replace(/[\u0300-\u036f]/g, '')
@@ -900,7 +912,8 @@ app.get('/admin', requireAdmin, (req, res) => {
         pendingReviews,
         allMods,
         feedbackList,
-        recentActions
+        recentActions,
+        games: db.prepare('SELECT name FROM games ORDER BY name COLLATE NOCASE').all()
     });
 });
 
@@ -1159,10 +1172,12 @@ app.post('/admin/mods/:id/update', requireAdmin, checkCsrf, (req, res) => {
     const description = adminText(req.body.description, 5000);
     const instructions = adminText(req.body.install_instructions, 5000);
     const sourceUrl = adminText(req.body.source_url, 1000);
+    const downloadUrl = adminText(req.body.download_url, 1000);
     const imageUrl = adminText(req.body.image_url, 1000);
     const fileSize = Number(req.body.file_size_mb);
     if (!id || !title || !gameTitle || !gameVersion || !categoryId || !description || !instructions
-        || !/^https?:\/\//i.test(sourceUrl) || !Number.isFinite(fileSize) || fileSize < 0
+        || !isSafeHttpUrl(sourceUrl) || (downloadUrl && !isSafeHttpUrl(downloadUrl))
+        || !Number.isFinite(fileSize) || fileSize < 0
         || (imageUrl && !/^https:\/\//i.test(imageUrl) && !imageUrl.startsWith('/images/') && !imageUrl.startsWith('/uploads/'))) {
         return res.redirect('/admin/mods?error=invalid');
     }
@@ -1181,7 +1196,7 @@ app.post('/admin/mods/:id/update', requireAdmin, checkCsrf, (req, res) => {
         db.prepare(`
             UPDATE mods
             SET title = ?, game_title = ?, game_version = ?, category_id = ?, description = ?,
-                install_instructions = ?, source_url = ?, image_url = ?, file_size_mb = ?, is_nsfw = ?
+                install_instructions = ?, source_url = ?, download_url = ?, image_url = ?, file_size_mb = ?, is_nsfw = ?
             WHERE id = ?
         `).run(
             title,
@@ -1191,6 +1206,7 @@ app.post('/admin/mods/:id/update', requireAdmin, checkCsrf, (req, res) => {
             description,
             instructions,
             sourceUrl,
+            downloadUrl || null,
             imageUrl || null,
             fileSize,
             req.body.is_nsfw ? 1 : 0,
@@ -1254,19 +1270,44 @@ app.post('/admin/users/:id/status', requireAdmin, checkCsrf, (req, res) => {
 });
 
 app.post('/admin/mods', requireAdmin, upload.single('cover'), checkCsrf, validateUploadedImage, (req, res) => {
-    const imgUrl = req.file ? `/uploads/${req.file.filename}` : (req.body.image_url && req.body.image_url.trim() ? req.body.image_url.trim() : "/images/logo.png");
+    const title = adminText(req.body.title, 160);
+    const gameTitle = adminText(req.body.game_title, 120);
+    const sourceUrl = adminText(req.body.source_url, 1000);
+    const downloadUrl = adminText(req.body.download_url, 1000);
+    const categoryId = parseAdminId(req.body.category_id);
+    const fileSize = Number(req.body.file_size_mb);
+    const rejectInvalidMod = () => {
+        if (req.file && fs.existsSync(req.file.path)) fs.unlinkSync(req.file.path);
+        return res.redirect('/admin?error=invalid');
+    };
+    if (!title || !gameTitle || !sourceUrl || !categoryId
+        || !isSafeHttpUrl(sourceUrl) || (downloadUrl && !isSafeHttpUrl(downloadUrl))
+        || !Number.isFinite(fileSize) || fileSize < 0) {
+        return rejectInvalidMod();
+    }
+    const gameExists = db.prepare('SELECT id FROM games WHERE name = ?').get(gameTitle);
+    if (!gameExists || !db.prepare('SELECT id FROM categories WHERE id = ?').get(categoryId)) {
+        return rejectInvalidMod();
+    }
+    const imageUrl = adminText(req.body.image_url, 1000);
+    if (imageUrl && !/^https:\/\//i.test(imageUrl)
+        && !imageUrl.startsWith('/images/') && !imageUrl.startsWith('/uploads/')) {
+        return rejectInvalidMod();
+    }
+    const imgUrl = req.file ? `/uploads/${req.file.filename}` : (imageUrl || '/images/logo.png');
     const createMod = db.transaction(() => {
-        const result = db.prepare(`INSERT INTO mods (title, game_title, game_version, category_id, description, install_instructions, source_url, image_url, file_size_mb, is_nsfw, is_available) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`)
+        const result = db.prepare(`INSERT INTO mods (title, game_title, game_version, category_id, description, install_instructions, source_url, download_url, image_url, file_size_mb, is_nsfw, is_available) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`)
             .run(
-                req.body.title || 'Untitled',
-                req.body.game_title || 'Deadlock',
+                title,
+                gameTitle,
                 req.body.game_version || 'Latest',
-                req.body.category_id || 1,
+                categoryId,
                 req.body.description || 'Описание мода',
                 req.body.install_instructions || '1. Скачайте мод по ссылке.\n2. Установите в папку игры.',
-                req.body.source_url || 'https://gamebanana.com',
+                sourceUrl,
+                downloadUrl || null,
                 imgUrl,
-                Number(req.body.file_size_mb) || 1.0,
+                fileSize,
                 req.body.is_nsfw ? 1 : 0
             );
         auditAdminAction(req, 'mod.created', 'mod', result.lastInsertRowid, adminText(req.body.title, 160));

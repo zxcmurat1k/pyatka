@@ -1,6 +1,6 @@
 # HornyHo Project Map
 
-Last synced: 2026-12-14 | Branch: redisign | Base commit: 77e3372 (current changes uncommitted)
+Last audited: 2026-12-14 | Branch: redisign | Base commit: eca00ba (code and documentation changes uncommitted)
 
 ## Stack and Runtime
 
@@ -33,7 +33,46 @@ The database has 13 application tables; `sqlite_sequence` is SQLite bookkeeping,
 | `sessions` | Express session store |
 | `admin_audit_log` | Admin identity, action, target, details, and timestamp |
 
-Read-only audit on 2026-12-01: 21 active mods (`is_available = 1`), 50 games, and 71 `game_subcategories`.
+Post-cleanup audit on 2026-12-14: 0 mods, 20 retained games, and 41 `game_subcategories`. The database backup `db/modforge.db.bak_20261214_160140` was created before the transaction. Deleted 21 mods, 3 favorites, 7 reviews, 12 `modpack_items`, 30 games, and 30 game subcategories. All 5 `modpacks` were retained.
+
+### Live `mods` Columns
+
+`id`, `title`, `game_title`, `game_version`, `category_id`, `description`, `install_instructions`, `source_url`, `download_url`, `image_url`, `file_size_mb`, `downloads_count`, `is_available`, `created_at`, `is_nsfw`, `subcategory_slug`. `download_url` is nullable and is added to existing databases by an idempotent `ALTER TABLE` startup check. `source_url` remains required.
+
+### Retained 20 Games by `id ASC`
+
+The positions below reflect `ORDER BY id ASC LIMIT 20`, not contiguous IDs. ID 1 / slug `436643` is an anomalous numeric game name; it remains because it is included by the specified retention rule.
+
+| Position | ID | Name | Slug |
+|---:|---:|---|---|
+| 1 | 1 | 436643 | `436643` |
+| 2 | 2 | Baldur's Gate 3 | `baldurs-gate-3` |
+| 3 | 3 | Cities: Skylines | `cities-skylines` |
+| 4 | 4 | Cyberpunk 2077 | `cyberpunk-2077` |
+| 5 | 5 | Grand Theft Auto V | `grand-theft-auto-v` |
+| 6 | 6 | Minecraft | `minecraft` |
+| 7 | 7 | S.T.A.L.K.E.R.: Call of Pripyat | `s-t-a-l-k-e-r-call-of-pripyat` |
+| 8 | 8 | Stardew Valley | `stardew-valley` |
+| 9 | 9 | Terraria | `terraria` |
+| 10 | 10 | The Elder Scrolls V: Skyrim | `the-elder-scrolls-v-skyrim` |
+| 11 | 11 | The Witcher 3: Wild Hunt | `the-witcher-3-wild-hunt` |
+| 12 | 12 | Deadlock | `deadlock` |
+| 13 | 14 | Skyrim SE | `skyrim-se` |
+| 14 | 18 | Grand Theft Auto VI | `grand-theft-auto-vi` |
+| 15 | 19 | Dota 2 | `dota-2` |
+| 16 | 20 | Elden Ring | `elden-ring` |
+| 17 | 21 | Counter-Strike 2 | `counter-strike-2` |
+| 18 | 22 | World of Warcraft | `world-of-warcraft` |
+| 19 | 23 | Marvel Rivals | `marvel-rivals` |
+| 20 | 24 | Fortnite | `fortnite` |
+
+Only the first 20 rows by `id ASC` remain (IDs 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 14, 18, 19, 20, 21, 22, 23, 24). The other 30 game rows and their 30 subcategories were deleted. No `mods`, favorites, reviews, or `modpack_items` remain; 5 `modpacks` remain intact. The game-reference inventory is `game_subcategories.game_id` plus the now-empty string-valued `mods.game_title`.
+
+`db/database.js` now seeds the exact retained IDs (1–12, 14, 18–24), deletes other game rows and subcategories at startup, and recalculates each retained game's downloads from available mod rows. No sample mods are inserted; with 0 mods, game totals remain 0. ID 1 / slug `436643` remains because it is part of the literal first-20 rule.
+
+### Catalog, Builder, and Homepage Motion
+
+The homepage showcase uses the database's real available SFW mods and their real `downloads_count`; when the result set is empty, the heading chooses a neutral label at random rather than claiming the empty set is popular. The homepage's rotating/float animations are removed from its preview/background layers; the separate text marquees remain intentional motion. Header, catalog, and builder top spacing is controlled by the `.pill-navbar-wrap`, `.pill-navbar`, `.interior-main.catalog-main`, `.interior-main.builder-page`, `.catalog-topbar`, and `.builder-page-stack` rules in `public/css/style.css`. The catalog heading precedes the sort/view row; the builder heading remains left-aligned above its guide.
 
 ## Global `res.locals`
 
@@ -59,10 +98,10 @@ All requests use the global rate limiter. POST requests use CSRF validation exce
 | GET | `/catalog/:gameSlug` | — | Render game mods, subcategories, filters and sort |
 | GET | `/mods/:id` | — | Render mod details; age confirmation for NSFW content |
 | POST | `/mods/:id/reviews` | `requireAuth`, CSRF | Create review |
-| GET | `/about` | — | Render `generic` |
-| GET | `/faq` | — | Render `generic` |
-| GET | `/privacy` | — | Render `generic` |
-| GET | `/contacts` | — | Render contact form |
+| GET | `/about` | — | Redirect to `/#about` |
+| GET | `/faq` | — | Redirect to `/#guides` |
+| GET | `/privacy` | — | Redirect to `/#data` |
+| GET | `/contacts` | — | Redirect to `/#contacts` (or sent confirmation anchor) |
 | POST | `/contacts` | CSRF, auth limiter | Validate and store feedback |
 | GET | `/login` | — | Render login |
 | POST | `/login` | CSRF, auth limiter | Authenticate and create session |
@@ -103,6 +142,43 @@ All requests use the global rate limiter. POST requests use CSRF validation exce
 | POST | `/admin/feedback/:id/delete` | `requireAdmin`, CSRF | Delete feedback |
 
 Unknown paths render `views/error.ejs` with HTTP 404; the error middleware renders HTTP 500.
+
+### View Inventory and Link Coverage
+
+There are no separate route modules; HTTP routes are registered in `server.js`. The 48 endpoints above include the four two-method `app.route()` chains. Main navigation links the catalog and builder; the account icon links to login or authenticated profile, and admins get an admin link. Footer FAQ and contacts links lead to homepage anchors.
+
+| View(s) | Route/render use and discoverability |
+|---|---|
+| `views/index.ejs` | `GET /`; homepage, section links and contact form |
+| `views/catalog.ejs` | `GET /catalog`; top navigation |
+| `views/game_mods.ejs` | `GET /catalog/:gameSlug`; reached from game cards in catalog/home |
+| `views/mod_details.ejs` | `GET /mods/:id`; reached from mod cards, lists, and related-mod links |
+| `views/modpack_builder.ejs` | `GET /modpack`; top navigation and homepage |
+| `views/profile.ejs` | `GET /profile`; authenticated account link |
+| `views/login.ejs`, `views/register.ejs`, `views/forgot_password.ejs` | Auth routes; registration is included through login tabs, password reset through its login link |
+| `views/admin/dashboard.ejs`, `games.ejs`, `mods.ejs`, `users.ejs`, `activity.ejs` | Admin-guarded routes; dashboard links and `views/admin/_navigation.ejs`; create/edit forms keep CSRF and existing field names and now accept `download_url` alongside `source_url` |
+| `views/error.ejs` | 404 and 500 error handlers; not a normal navigation page |
+| `views/partials/header.ejs`, `footer.ejs`, `social_links.ejs`, `views/admin/_navigation.ejs` | Included partials, not route pages |
+
+`views/contacts.ejs` and `views/generic.ejs` are currently not passed to `res.render()`. `/contacts` POST is served by the form embedded on the homepage; `/contacts` GET redirects to that section. `/about`, `/faq`, and `/privacy` are redirect endpoints, not independent pages; no direct `/about` or `/privacy` menu link was found. FAQ is footer-linked. Dynamic game and mod detail routes are not top-level menu links but are linked from catalog/content cards.
+
+The route paths and HTTP endpoint count did not change. The mod create/edit forms validate source/download destinations as absolute HTTP(S) URLs without embedded credentials. `views/mod_details.ejs` displays download as the primary link and source immediately below it; both open in a new tab with `noopener noreferrer`.
+
+### Image Delivery Audit (2026-12-14)
+
+Express serves `/images/*` from `public/images/` (7-day cache), `/uploads/*` from `public/uploads/`, and other static files from `public/`. The tracked/static tree contains 33 image files outside runtime uploads: 2 game SVGs, 4 hero files, 10 icon SVGs, 10 mod JPGs, 5 builder UI WEBPs, and 2 root PNGs. Filenames are lowercase; Linux path resolution is case-sensitive.
+
+The 21 broken mod-image references identified before cleanup were removed along with their mod rows; the live `mods` table is now empty, so there are no active broken `mods.image_url` paths. Static files were not moved or renamed. `games.cover_url` remains empty for all 20 retained games. Startup assigns `/images/games/<slug>.webp` only when that exact file exists; the catalog resolver searches `games/vertical` and `games/tiles` for `.webp`, `.png`, `.jpg`, or `.jpeg`, and those directories currently contain only `.gitkeep`. The existing `cyberpunk.svg` and `skyrim.svg` are not resolver-supported cover files.
+
+For future entries, the admin create form defaults to the existing `/images/logo.png` asset or accepts an uploaded cover; any chosen static path must match an existing file's case and extension. No new or unsupported game-cover URL is generated. The local workstation could not be inspected, so the localhost/server discrepancy remains unverified.
+
+### Download and Source Links
+
+`mods.download_url` is nullable; it is in `db/schema.sql` and added to existing databases by an idempotent `ALTER TABLE` check in `db/database.js`. The existing `source_url` column, route paths, and its form name remain unchanged. `/admin` create and `/admin/mods/:id/update` edit forms accept `download_url` and `source_url`; the server validates both as credential-free HTTP(S) URLs and preserves CSRF middleware/hidden inputs. `views/mod_details.ejs` shows a large download link and a smaller source link directly underneath; both open in a new tab with `rel="noopener noreferrer"`. There are currently 0 mods, ready for manual catalog entry.
+
+### Mod Catalog Cleanup
+
+The approved cleanup transaction deleted 21 mods and their dependent 3 favorites, 7 reviews, and 12 `modpack_items`. All 5 `modpacks` were left intact. The timestamped pre-mutation backup is `db/modforge.db.bak_20261214_160140`. The 30 extra games and their 30 subcategories were also deleted; post-transaction FK check returned no violations.
 
 ## Limits and Configuration
 

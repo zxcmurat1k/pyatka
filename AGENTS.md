@@ -28,7 +28,7 @@
 - Push only when the ticket explicitly requests publication.
 
 ## Hard Do / Don't Guardrails
-- NEVER drop, wipe, or reset `db/modforge.db`; preserve all 21 active mods and 50 games.
+- NEVER drop, wipe, or reset `db/modforge.db`; current baseline is 0 mods and the exact 20 retained game IDs are 1–12, 14, and 18–24. Startup prunes other games and recalculates game downloads from available mod rows.
 - Schema/data changes require a `.bak` copy first and may use ONLY `ALTER TABLE` or `CREATE TABLE IF NOT EXISTS`.
 - NEVER touch, stop, or restart `tuna-tunnel`.
 - NEVER read, print, or edit `.env`.
@@ -46,8 +46,9 @@
 - Preserve existing ownership and branch boundaries when staging changes.
 - Report pre-existing problems separately; do not silently broaden the ticket.
 - Surface command errors and verify the requested behavior before reporting completion.
+- Keep download counts database-backed (0 when there are no downloads); do not fabricate counts or popularity labels for empty results. Homepage background layers stay static; tune header/catalog/builder spacing in `public/css/style.css`.
 
 ## Reference Pointers
-- Architecture, 12 SQLite tables, 34 routes, `res.locals`, and limits: `docs/PROJECT_MAP.md`.
+- Architecture, 13 SQLite tables, 48 HTTP endpoints, `res.locals`, and limits: `docs/PROJECT_MAP.md`.
 - Live branches, team (`zxcmurat1k`, `romka599`, `ivanus`, `fata`), and bug tracker: `docs/TEAM_SYNC.md`.
 - Image slots and cover specifications: `docs/ASSETS_MANIFEST.md`.

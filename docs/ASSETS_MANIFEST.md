@@ -1,6 +1,6 @@
 # Спецификация визуальных ресурсов HornyHo
 
-Ветка: `redisign`. Манифест описывает слоты сайта. Проводка для будущих игровых обложек и экранов предпросмотра выполнена; автоматическое получение игровых обложек в рамках этого изменения не выполнялось.
+Ветка: `redisign`. Состояние после очистки: 2026-12-14. Манифест описывает текущие image slots и фактическую файловую структуру `public/images/`; uploads runtime не перечисляются. Игровые обложки автоматически не загружались.
 
 ## Как читать спецификацию
 
@@ -9,15 +9,22 @@
 - В каталоге игр предусмотрены файлы `<slug>.webp`. При подготовке не копируйте существующие JPG под новыми именами: используйте их как исходники для конвертации, если они подходят.
 - «Текущий слот» означает, что страница уже содержит изображение, динамическое поле `image_url` или визуальную заглушку, которую можно заменить ресурсом. Отдельно помечены рекомендуемые, но пока не подключённые branding-файлы.
 
+## Layout and Motion Contract
+
+- The header pill is compact and sits 10px from the top; the shared catalog and builder content also starts with a 10px top offset. Catalog heading comes before its left sort/right view-switch row; the builder heading is left-aligned above its guide. Tune these in `public/css/style.css`.
+- Homepage hero preview/background layers are static. Text marquees remain animated; they are content ribbons, not background layers.
+- The homepage showcase uses actual available mods and database download totals. With an empty result set its heading is randomly selected from neutral labels, and no placeholder or empty state invents a download count.
+- The catalog currently retains exactly 20 seeded game IDs (1–12, 14, 18–24); all game download totals are computed from available mod rows and are 0 while the mods table is empty.
+
 ## Аудит страниц и текущих слотов
 
 | Страница / область | Текущие изображения и слоты | Что готовить |
 |---|---|---|
-| Главная `/` — Hero | Три изображения-предпросмотра с текстовыми fallback и один слот маскота. | Три снимка собственного интерфейса подключены; маскот остаётся текущей CSS-заглушкой до предоставления разрешённого изображения. |
-| Главная `/` — витрина модов | До 6 карточек; поле `image_url` отображается при наличии, иначе остаётся CSS-заглушка `MOD SCREENSHOT`. | Использовать изображения самих модов из динамических слотов, не создавать по отдельным именам главной. |
-| Каталог `/catalog` | 50 постеров поддерживают необязательный `games.cover_url` для ленты, плиток и строк; без него остаётся типографская заглушка. | 50 портретных обложек из таблицы 2; одна и та же обложка используется во всех режимах. Обложки в этом коммите не получены. |
+| Главная `/` — Hero | Три UI preview из `public/images/hero/window-*.webp`; маскот `public/images/jenny-logo.png`. | Все четыре файла присутствуют в репозитории. |
+| Главная `/` — витрина модов | До 6 карточек используют `mods.image_url`; при пустом каталоге блок не показывает записи. | Сейчас 0 mods. Старые 21 image URL вместе с модами удалены; формы будущих записей используют существующий `/images/logo.png` по умолчанию или загружаемый файл. |
+| Каталог `/catalog` | 20 DB игр поддерживают необязательный `games.cover_url`; все значения пусты, показывается типографская заглушка. | Оставлены первые 20 игр по `id ASC`. Два SVG в корне `games/` не находятся текущим cover resolver. |
 | Страница игры `/catalog/:gameSlug` | Заголовок, жанры и список модов; обложки игры или модов в текущем шаблоне нет. | Дополнительные изображения не нужны; при будущем добавлении обложки использовать файл игры из таблицы 2. |
-| Страница мода `/mods/:id` | Одно основное изображение `mod.image_url`, заглушка 16:9 при отсутствии; изображения похожих модов также берутся из их `image_url`. Отдельной галереи в шаблоне нет. | Один скриншот на мод; он же может использоваться в похожих модах, избранном и после подключения на главной. См. таблицу 1. |
+| Страница мода `/mods/:id` | Одно основное изображение `mod.image_url`; если значение задано, шаблон выводит `<img>`, а заглушку — только при пустом значении. Изображения похожих модов берутся из `image_url`. Отдельной галереи нет. | Исправить отсутствующие DB пути; для будущих URL предусмотреть fallback на случай 404. См. диагностику ниже. |
 | Сборщик `/modpack` | Один динамический экран-предпросмотр; изображение меняется вместе с активным шагом, при отсутствии файла видна CSS-заглушка. | Пять снимков собственного UI подключены; см. таблицу 1. |
 | Профиль `/profile` | Изображение каждого избранного мода берётся из `mod.image_url`; при отсутствии — заглушка 16:9. Карточки сохранённых сборок без обложек. | Повторно использовать изображения модов; отдельные файлы профиля не нужны. |
 | Вход, регистрация, сброс пароля | `login.ejs`, `register.ejs`, `forgot_password.ejs`: изображения не выводятся. | Не нужны. |
@@ -29,34 +36,97 @@
 
 | Целевой путь / имя | Где используется | Формат и пропорции | Рекомендуемый размер и вес | Композиция / статус |
 |---|---|---|---|---|
-| `public/images/brand/mascot.png` | Стикер маскота в Hero | PNG с прозрачностью, портрет 4:5 | 800×1000 px; до 250 KB | Персонаж целиком, центр, оставить по краям 8–10% прозрачного поля для поворота и белой die-cut обводки. **Не создан и не подключён:** сначала требуется подтвердить права на новый исходник. Существующий `public/images/logo.png` оставлен без копирования и подключения. |
+| `public/images/brand/mascot.png` | Возможный отдельный стикер маскота | PNG с прозрачностью, портрет 4:5 | 800×1000 px; до 250 KB | Не создан и не подключён. Hero уже использует `public/images/jenny-logo.png`; не копировать без согласования прав. |
 | `public/images/brand/wordmark.svg` | Опциональная замена текстового логотипа в header/footer | SVG, горизонтальный 3:1 | Artboard 1200×400; до 50 KB | Чёткий контраст на тёмном фоне, безопасные поля 5%. Сейчас header/footer используют текст и не запрашивают логотип-картинку. |
 | `public/images/brand/favicon.svg` | Опциональная favicon сайта (потребует отдельного подключения) | SVG, 1:1 | Artboard 64×64; до 20 KB | Простая монограмма HH с читаемым силуэтом в малом размере. Сейчас favicon отсутствует. Если нужен raster fallback: `public/images/brand/favicon-32.png` 32×32 и `favicon-180.png` 180×180, PNG. |
-| `public/images/hero/window-catalog.webp` | Главная → заднее окно «Каталог игр» | WEBP, 16:9 | 1280×720 px; 43 KB | Снимок собственного каталога из изолированного preview; включает текущие типографские fallback-постеры, не загруженные игровые обложки. |
-| `public/images/hero/window-showcase.webp` | Главная → переднее окно «MOD SHOWCASE» | WEBP, 16:9 | 1280×720 px; 45 KB | Снимок собственного каталога в плиточном режиме. |
-| `public/images/hero/window-builder.webp` | Главная → заднее окно «Конструктор сборок» | WEBP, 16:9 | 1280×720 px; 41 KB | Снимок собственного экрана сборщика, первый шаг. |
-| `public/images/hero/mod-<id>.webp` (динамическое имя, не фиксированный набор) | Главная → до 6 карточек витрины модов | WEBP/JPG/PNG, 16:9 | 1280×720 px; до 500 KB на файл | Готовить только для выбранных модов. У карточек нет фиксированных слотов-файлов: backend хранит путь в `mods.image_url`; слот разделяется со страницей мода, связанными карточками и избранным. |
+| `public/images/hero/window-catalog.webp` | Главная → заднее окно «Каталог игр» | WEBP, 16:9 | 1280×720 px; 43 KB | Существующий UI preview. |
+| `public/images/hero/window-showcase.webp` | Главная → переднее окно «MOD SHOWCASE» | WEBP, 16:9 | 1280×720 px; 45 KB | Существующий UI preview. |
+| `public/images/hero/window-builder.webp` | Главная → заднее окно «Конструктор сборок» | WEBP, 16:9 | 1280×720 px; 41 KB | Существующий UI preview. |
+| `public/images/hero/hero-sfw.svg` | Legacy/available hero artwork | SVG | — | Файл присутствует, но текущая разметка/стили его не подключают. DB URL `/images/hero-sfw.jpg` отсутствует. |
+| `public/images/mods/<slug>.jpg` (10 имеющихся JPG) | Потенциальные изображения модов | JPG | — | Файлы присутствуют, но ни одна из 21 DB записей не указывает в эту директорию; сопоставить с модами перед подключением. |
 | `public/uploads/<имя, выдаваемое сервером>` (путь runtime) | `/mods/:id`, похожие моды, профиль → избранное; форма админки | WEBP/JPG/PNG/JPEG, 16:9 | 1280×720 px; целиться в 500 KB или меньше | Один скриншот на мод, без важных деталей у краёв. Через админку сервер сам генерирует имя файла. Сервер принимает максимум 1 файл размером 5 MiB; проверяет расширение `.jpg`, `.jpeg`, `.png`, `.webp`, соответствующий MIME type и сигнатуру magic bytes. |
-| `public/images/ui/builder-step-1-game.webp` | `/modpack` → шаг «Игра» | WEBP, 16:9 | 1280×720 px; 42 KB | Снимок собственного UI активного шага. |
-| `public/images/ui/builder-step-2-version.webp` | `/modpack` → шаг «Версия» | WEBP, 16:9 | 1280×720 px; 42 KB | Снимок собственного UI активного шага. |
-| `public/images/ui/builder-step-3-mods.webp` | `/modpack` → шаг «Моды» | WEBP, 16:9 | 1280×720 px; 41 KB | Снимок собственного UI активного шага. |
-| `public/images/ui/builder-step-4-install.webp` | `/modpack` → шаг «Установка» | WEBP, 16:9 | 1280×720 px; 42 KB | Снимок собственного UI активного шага. |
-| `public/images/ui/builder-step-5-save.webp` | `/modpack` → шаг «Сохранение» | WEBP, 16:9 | 1280×720 px; 42 KB | Снимок собственного UI активного шага. |
+| `public/images/ui/builder-step-{1..5}-*.webp` | `/modpack` → пять шагов сборщика | WEBP, 16:9 | около 1280×720 px | Все пять файлов присутствуют и подключены через шаблон/JS. |
 | — | Игровые моды, auth, контакты, FAQ/about/privacy, error/empty states, admin lists | — | — | В текущей разметке нет самостоятельных image slots. Фоны и wireframe/empty-state иллюстрации сделаны CSS-градиентами, data URI и текстом; дополнительных файлов для них не готовить. |
 
-### Уже существующие ресурсы в `public/images/`
+### Фактические файлы в `public/images/` (33 image files; `public/uploads/` исключён)
 
 | Файл | Текущие параметры | Наблюдение |
 |---|---:|---|
-| `public/images/logo.png` | 232×210 px, 81 KB | Уже существующий PNG-маскот с прозрачным фоном. Также указан backend как запасное `image_url` для новых модов. Не перемещать и не дублировать без отдельного согласования. |
-| `public/images/hero-sfw.jpg` | 1024×576 px, 957 KB | Существующее изображение 16:9; сейчас шаблоны его не подключают. Проверить пригодность содержимого перед повторным использованием. |
-| `public/images/hero-nsfw.jpg` | 1280×720 px, 50 KB | Существующее изображение 16:9; сейчас шаблоны его не подключают. Проверить пригодность содержимого перед повторным использованием. |
-| `public/images/icons/` | 9 SVG-файлов | `columns.svg`, `discord.svg`, `down-arrow.svg`, `github.svg`, `grid-square.svg`, `grid-view.svg`, `list-view.svg`, `plus.svg`, `telegram.svg`. Уже используются в интерфейсе; новые копии не нужны. |
-| `public/images/games/` | `.gitkeep`, `cyberpunk.svg`, `skyrim.svg` | Семь legacy JPG-файлов в текущем репозитории отсутствуют. |
+| `public/images/` root | `jenny-logo.png`, `logo.png` | Оба файла существуют; `/images/logo.png` остаётся backend fallback для будущих mod entries. |
+| `public/images/games/` | `cyberpunk.svg`, `skyrim.svg` | Единственные game image files в корне; текущий resolver ищет raster formats в `vertical/` и `tiles/`, не эти SVG. |
+| `public/images/hero/` | `hero-sfw.svg`, `window-builder.webp`, `window-catalog.webp`, `window-showcase.webp` | Старые `/images/hero-sfw.jpg` и `/images/hero-nsfw.jpg` отсутствуют. |
+| `public/images/icons/` | 10 SVG: `columns.svg`, `discord.svg`, `down-arrow.svg`, `github.svg`, `grid-square.svg`, `grid-view.svg`, `list-view.svg`, `plus.svg`, `search.svg`, `telegram.svg` | Имена и расширения в нижнем регистре. |
+| `public/images/mods/` | 10 JPG: `calamity_content_expansion.jpg`, `cbbe_body_mature_skins_18.jpg`, `create.jpg`, `cyber_engine_tweaks.jpg`, `jenny_mod_schnurritvs_mod_18.jpg`, `magic_storage_system.jpg`, `skse64_script_extender.jpg`, `skyui_modern_inventory.jpg`, `sodium_performance_engine.jpg`, `unofficial_skyrim_se_patch_ussep.jpg` | Файлы существуют, но live DB сейчас не содержит `mods.image_url` записей. |
+| `public/images/ui/` | `builder-step-1-game.webp` … `builder-step-5-save.webp` | Все пять файлов существуют. |
 
-## Таблица 2 — 50 игровых обложек
+### Результат исправления image references
 
-Канонический будущий файл для каждого slug — `public/images/games/<slug>.webp`. Исходник портретный 3:4, рекомендуемое разрешение 600×800 px (минимум) или 750×1000 px, вес до 350 KB. Центральная безопасная зона — не менее 70% ширины: лицо, название и логотип держать ближе к центру, не у самого края. В ленте используется косой клип, поэтому композиция должна оставаться понятной и после срезания углов; плитки могут обрезать края при `object-fit: cover`.
+До очистки из 21 `mods.image_url` только `/images/logo.png` существовал; отсутствовали 12 ссылок `/images/hero-sfw.jpg` и по 2 ссылки `/images/games/{cyberpunk,minecraft,skyrim,terraria}.jpg`. Все 21 соответствующие mod row и зависимые записи были удалены транзакцией; активных `mods.image_url` ссылок теперь нет. Файлы не перемещались. Linux разрешает пути с учётом регистра.
+
+Десять JPG в `public/images/mods/` остаются статическими ресурсами без связанных mod rows. Для последующих ручных записей выбирайте только существующий exact-case путь или используйте админскую загрузку. `games.cover_url` пусты у всех 20 оставшихся игр; startup-код выставляет WebP URL только при наличии соответствующего файла.
+
+## Архивный pre-cleanup inventory (snapshot 2026-12-14, `id ASC`)
+
+Это inventory до очистки. В live DB оставлены позиции 1–20 по буквальному правилу `ORDER BY id ASC LIMIT 20`; позиции 21–50 (30 игр) и их подкатегории удалены. Сейчас `games` содержит ровно 20 строк, все `cover_url` пусты. Архивный список ниже сохранён для аудита; его строки 21–50 не являются текущими записями.
+
+| Позиция | ID | Игра | Slug | Файл |
+|---:|---:|---|---|---|
+| 1 | 1 | 436643 | `436643` | — |
+| 2 | 2 | Baldur's Gate 3 | `baldurs-gate-3` | — |
+| 3 | 3 | Cities: Skylines | `cities-skylines` | — |
+| 4 | 4 | Cyberpunk 2077 | `cyberpunk-2077` | `cyberpunk.svg` |
+| 5 | 5 | Grand Theft Auto V | `grand-theft-auto-v` | — |
+| 6 | 6 | Minecraft | `minecraft` | — |
+| 7 | 7 | S.T.A.L.K.E.R.: Call of Pripyat | `s-t-a-l-k-e-r-call-of-pripyat` | — |
+| 8 | 8 | Stardew Valley | `stardew-valley` | — |
+| 9 | 9 | Terraria | `terraria` | — |
+| 10 | 10 | The Elder Scrolls V: Skyrim | `the-elder-scrolls-v-skyrim` | — |
+| 11 | 11 | The Witcher 3: Wild Hunt | `the-witcher-3-wild-hunt` | — |
+| 12 | 12 | Deadlock | `deadlock` | — |
+| 13 | 14 | Skyrim SE | `skyrim-se` | `skyrim.svg` |
+| 14 | 18 | Grand Theft Auto VI | `grand-theft-auto-vi` | — |
+| 15 | 19 | Dota 2 | `dota-2` | — |
+| 16 | 20 | Elden Ring | `elden-ring` | — |
+| 17 | 21 | Counter-Strike 2 | `counter-strike-2` | — |
+| 18 | 22 | World of Warcraft | `world-of-warcraft` | — |
+| 19 | 23 | Marvel Rivals | `marvel-rivals` | — |
+| 20 | 24 | Fortnite | `fortnite` | — |
+| 21 | 25 | VALORANT | `valorant` | — |
+| 22 | 26 | Overwatch 2 | `overwatch-2` | — |
+| 23 | 27 | PUBG: BATTLEGROUNDS | `pubg-battlegrounds` | — |
+| 24 | 28 | ULTRAKILL | `ultrakill` | — |
+| 25 | 29 | Scrap Mechanic | `scrap-mechanic` | — |
+| 26 | 31 | The Witcher 3 | `the-witcher-3` | — |
+| 27 | 32 | Fallout 4 | `fallout-4` | — |
+| 28 | 33 | Fallout: New Vegas | `fallout-new-vegas` | — |
+| 29 | 35 | RimWorld | `rimworld` | — |
+| 30 | 36 | Factorio | `factorio` | — |
+| 31 | 37 | Valheim | `valheim` | — |
+| 32 | 38 | Palworld | `palworld` | — |
+| 33 | 39 | Lethal Company | `lethal-company` | — |
+| 34 | 40 | Helldivers 2 | `helldivers-2` | — |
+| 35 | 41 | S.T.A.L.K.E.R. 2 | `stalker-2` | — |
+| 36 | 42 | Red Dead Redemption 2 | `red-dead-redemption-2` | — |
+| 37 | 43 | Subnautica | `subnautica` | — |
+| 38 | 44 | No Man's Sky | `no-mans-sky` | — |
+| 39 | 45 | Garry's Mod | `garrys-mod` | — |
+| 40 | 46 | Left 4 Dead 2 | `left-4-dead-2` | — |
+| 41 | 47 | Team Fortress 2 | `team-fortress-2` | — |
+| 42 | 48 | Rust | `rust` | — |
+| 43 | 49 | DayZ | `dayz` | — |
+| 44 | 50 | Euro Truck Simulator 2 | `euro-truck-simulator-2` | — |
+| 45 | 51 | Assetto Corsa | `assetto-corsa` | — |
+| 46 | 52 | BeamNG.drive | `beamng-drive` | — |
+| 47 | 53 | Hollow Knight | `hollow-knight` | — |
+| 48 | 54 | Hades | `hades` | — |
+| 49 | 55 | The Binding of Isaac | `the-binding-of-isaac` | — |
+| 50 | 56 | Project Zomboid | `project-zomboid` | — |
+
+## Архивный предложенный cover lineup (устарел; не отражает live DB)
+
+Следующий исторический план обложек был составлен до live DB аудита и не должен использоваться как каталог игр:
+
+Любые пути и названия игр в архивном списке ниже — только прежнее предложение. Источником фактической текущей inventory является таблица выше.
 
 | № | Игра | Slug | Канонический файл | Текущий файл в репозитории |
 |---:|---|---|---|---|
@@ -111,15 +181,15 @@
 | 49 | Cities: Skylines II | `cities-skylines-ii` | `public/images/games/cities-skylines-ii.webp` | — |
 | 50 | Mobile Legends: Bang Bang | `mobile-legends-bang-bang` | `public/images/games/mobile-legends-bang-bang.webp` | — |
 
-В текущей папке игр находятся `.gitkeep`, `cyberpunk.svg` и `skyrim.svg`. Семь legacy JPG, перечислявшихся ранее, отсутствуют в репозитории; SVG-файлы являются текущими ресурсами для Skyrim и Cyberpunk.
+В фактическом каталоге `public/images/games/` находятся `.gitkeep`, `cyberpunk.svg` и `skyrim.svg`. Cover resolver не назначает эти SVG как covers и не формирует URL без существующего поддерживаемого WebP файла.
 
 ## Как подключать подготовленные файлы позднее
 
-Проводка выполнена в `views/index.ejs`, `views/catalog.ejs`, `views/modpack_builder.ejs`, `public/css/style.css`, `public/js/script.js` и `db/database.js`. Восемь UI-скриншотов созданы из собственного EJS preview с тестовыми данными, без подключения/чтения `db/modforge.db`; они не содержат фактических обложек игр.
+Текущая проводка находится в `views/index.ejs`, `views/catalog.ejs`, `views/modpack_builder.ejs`, `public/css/style.css`, `public/js/script.js` и `db/database.js`. Этот аудит не создавал изображений и не изменял runtime code.
 
 1. Каталог использует `game.cover_url` и рисует `<img loading="lazy">` только когда URL задан; при ошибке загрузки возвращается типографская заглушка. JS не вызывает загрузку URL-ов обложек, которые отсутствуют.
 2. Главные Hero-скриншоты и пять экранов шагов подключены с fallback на прежнюю заглушку. Изображения модов используют `mods.image_url`; без URL в витрине сохраняется wireframe-placeholder.
-3. Startup-код `db/database.js` проверяет наличие файла `public/images/games/<slug>.webp` и идемпотентно задаёт соответствующий `cover_url`:
+3. Startup-код `db/database.js` поддерживает только 20 retained game seeds, ограничивает первоначальный каталог 20 строками и проверяет наличие файла `public/images/games/<slug>.webp` перед установкой `cover_url`:
 
    ```sql
    UPDATE games
