@@ -2026,8 +2026,8 @@ textarea.field-control{min-height:110px;resize:vertical}
 /* Catalog header, compact navigation, and admin tools. */
 .pill-navbar{
   box-sizing:border-box;
-  width:min(30vw,600px);
-  min-width:420px;
+  width:min(34vw,620px);
+  min-width:460px;
   max-width:calc(100vw - 24px);
   justify-content:space-between;
   gap:clamp(5px,.5vw,10px);
@@ -2099,20 +2099,49 @@ textarea.field-control{min-height:110px;resize:vertical}
 .nav-user-avatar{width:100%;height:100%;border-radius:7px;object-fit:cover}
 
 .catalog-main .catalog-container{display:grid;gap:22px}
-.catalog-topbar{
-  display:grid;
-  grid-template-columns:minmax(0,1fr) auto;
-  align-items:start;
-  gap:18px;
+.catalog-topbar{display:grid;gap:10px}
+.catalog-controls-row{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:16px;
+  padding-inline:clamp(14px,3vw,44px);
 }
-.catalog-heading-column{min-width:0}
-.catalog-heading-column .page-heading{max-width:900px}
-.catalog-heading-topline{display:flex;align-items:center;justify-content:space-between;gap:14px}
-.catalog-heading-topline .eyebrow{margin-bottom:0}
-.catalog-heading-topline .games-sort-form{flex:none}
+.catalog-controls-row .games-sort-form{margin:0}
+.catalog-controls-row .sort-control{
+  gap:8px;
+  padding:4px 9px;
+  border-width:1.5px;
+  border-radius:8px;
+  box-shadow:2px 2px 0 var(--ink);
+  font-size:12px;
+}
+.catalog-controls-row .sort-control .field-control{
+  min-width:130px;
+  min-height:34px;
+  padding:5px 26px 5px 8px;
+  font-size:12px;
+}
 .catalog-view-switcher{justify-self:end}
+.catalog-controls-row .catalog-view-switcher{flex:none}
+.catalog-controls-row .catalog-view-button{
+  width:34px;
+  min-width:34px;
+  min-height:34px;
+  padding:6px;
+}
+.catalog-main .page-heading{max-width:900px}
+.catalog-main .page-heading .eyebrow{margin-bottom:6px}
+.catalog-main .page-title{font-size:clamp(30px,4vw,50px)}
+.catalog-main .page-intro{margin-top:8px}
+.interior-main.catalog-main{padding-top:56px}
+.interior-main.builder-page{padding-top:82px}
+.builder-page-stack{gap:20px}
+.builder-page-heading .eyebrow{margin-bottom:6px}
+.builder-page-heading .page-title{font-size:clamp(30px,4vw,50px)}
+.builder-page-heading .page-intro{margin-top:8px}
 
-@container (max-width:400px){
+@container (max-width:560px){
   .nav-brand-name{display:none}
   .nav-links{
     position:absolute;
@@ -2164,8 +2193,6 @@ textarea.field-control{min-height:110px;resize:vertical}
 .admin-stats{grid-template-columns:repeat(3,minmax(0,1fr))}
 
 @media(max-width:900px){
-  .catalog-topbar{grid-template-columns:1fr}
-  .catalog-view-switcher{justify-self:start}
   .admin-filter{grid-template-columns:repeat(2,minmax(0,1fr))}
   .admin-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
@@ -2174,7 +2201,11 @@ textarea.field-control{min-height:110px;resize:vertical}
   .admin-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(max-width:680px){
-  .catalog-heading-topline{align-items:flex-start;flex-direction:column;gap:8px}
+  .catalog-controls-row{align-items:flex-start;flex-direction:column;gap:8px}
+  .catalog-controls-row .catalog-view-switcher{justify-self:start}
+  .interior-main.catalog-main,.interior-main.builder-page{padding-top:74px}
+  .catalog-main .catalog-container{gap:16px}
+  .catalog-topbar{gap:8px}
   .admin-filter,.admin-subcategory-form{grid-template-columns:1fr}
   .admin-action-form{align-items:stretch;flex-direction:column}
   .admin-user-actions,.admin-user-actions form,.admin-user-actions .btn{width:100%}

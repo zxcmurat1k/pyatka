@@ -8,40 +8,38 @@
 <main class="interior-main game-directory-main catalog-main">
   <div class="container page-stack catalog-container">
     <section class="catalog-topbar" aria-label="Каталог игр и настройки отображения">
-      <div class="catalog-heading-column">
-        <header class="page-heading">
-          <div class="catalog-heading-topline">
-            <p class="eyebrow">Каталог игр</p>
-            <form class="games-sort-form" action="/catalog" method="GET">
-              <input type="hidden" name="q" value="<%= searchValue %>">
-              <label class="sort-control" for="gameSort"><span>Сортировка</span>
-                <select class="field-control" id="gameSort" name="sort">
-                  <option value="recommended" <%= activeSort === 'recommended' ? 'selected' : '' %>>Рекомендовано</option>
-                  <option value="downloads" <%= activeSort === 'downloads' ? 'selected' : '' %>>По скачиваниям</option>
-                  <option value="mods" <%= activeSort === 'mods' ? 'selected' : '' %>>По кол-ву модов</option>
-                  <option value="alpha" <%= activeSort === 'alpha' ? 'selected' : '' %>>По алфавиту</option>
-                </select>
-              </label>
-            </form>
-          </div>
-          <h1 class="page-title">Выбери свою <mark>игру</mark></h1>
-          <p class="page-intro">Сначала игра — потом проверенные моды, версии и подкатегории в одном удобном списке.</p>
-        </header>
+      <div class="catalog-controls-row">
+        <form class="games-sort-form" action="/catalog" method="GET">
+          <input type="hidden" name="q" value="<%= searchValue %>">
+          <label class="sort-control" for="gameSort"><span>Сортировка</span>
+            <select class="field-control" id="gameSort" name="sort">
+              <option value="recommended" <%= activeSort === 'recommended' ? 'selected' : '' %>>Рекомендовано</option>
+              <option value="downloads" <%= activeSort === 'downloads' ? 'selected' : '' %>>По скачиваниям</option>
+              <option value="mods" <%= activeSort === 'mods' ? 'selected' : '' %>>По кол-ву модов</option>
+              <option value="alpha" <%= activeSort === 'alpha' ? 'selected' : '' %>>По алфавиту</option>
+            </select>
+          </label>
+        </form>
+        <div class="catalog-view-switcher" role="group" aria-label="Режим отображения каталога">
+          <button class="catalog-view-button" type="button" data-catalog-view-button="ribbon" aria-label="Лента" title="Лента" aria-pressed="false">
+            <img src="/images/icons/columns.svg" alt="" aria-hidden="true">
+          </button>
+          <button class="catalog-view-button" type="button" data-catalog-view-button="grid" aria-label="Плитки" title="Плитки" aria-pressed="false">
+            <img src="/images/icons/grid-view.svg" alt="" aria-hidden="true">
+          </button>
+          <button class="catalog-view-button" type="button" data-catalog-view-button="large" aria-label="Крупные плитки" title="Крупные плитки" aria-pressed="false">
+            <img src="/images/icons/grid-square.svg" alt="" aria-hidden="true">
+          </button>
+          <button class="catalog-view-button" type="button" data-catalog-view-button="rows" aria-label="Строками" title="Строками" aria-pressed="false">
+            <img src="/images/icons/list-view.svg" alt="" aria-hidden="true">
+          </button>
+        </div>
       </div>
-      <div class="catalog-view-switcher" role="group" aria-label="Режим отображения каталога">
-        <button class="catalog-view-button" type="button" data-catalog-view-button="ribbon" aria-label="Лента" title="Лента" aria-pressed="false">
-          <img src="/images/icons/columns.svg" alt="" aria-hidden="true">
-        </button>
-        <button class="catalog-view-button" type="button" data-catalog-view-button="grid" aria-label="Плитки" title="Плитки" aria-pressed="false">
-          <img src="/images/icons/grid-view.svg" alt="" aria-hidden="true">
-        </button>
-        <button class="catalog-view-button" type="button" data-catalog-view-button="large" aria-label="Крупные плитки" title="Крупные плитки" aria-pressed="false">
-          <img src="/images/icons/grid-square.svg" alt="" aria-hidden="true">
-        </button>
-        <button class="catalog-view-button" type="button" data-catalog-view-button="rows" aria-label="Строками" title="Строками" aria-pressed="false">
-          <img src="/images/icons/list-view.svg" alt="" aria-hidden="true">
-        </button>
-      </div>
+      <header class="page-heading">
+        <p class="eyebrow">Каталог игр</p>
+        <h1 class="page-title">Выбери свою <mark>игру</mark></h1>
+        <p class="page-intro">Сначала игра — потом проверенные моды, версии и подкатегории в одном удобном списке.</p>
+      </header>
     </section>
 
     <div class="games-ribbon-viewport" data-ribbon-viewport>

@@ -14,6 +14,12 @@
 </head>
 <%
   const isInfoPage = typeof title !== 'undefined' && ['ABOUT', 'FAQ', 'PRIVACY'].includes(title);
+  const hasUser = typeof user !== 'undefined' && Boolean(user);
+  const userAvatarUrl = hasUser
+    ? (typeof user.avatar === 'string' && user.avatar.trim()
+      ? user.avatar.trim()
+      : typeof user.avatar_url === 'string' ? user.avatar_url.trim() : '')
+    : '';
   const pagePattern = currentPage === 'catalog' ? 'page-pattern-catalog'
     : currentPage === 'builder' ? 'page-pattern-builder'
       : currentPage === 'contacts' ? 'page-pattern-contacts'
@@ -48,15 +54,36 @@
         <button type="button" class="nav-search-toggle" id="navSearchToggle" aria-label="Открыть поиск" aria-expanded="false">
           <img src="/images/icons/search.svg" alt="" aria-hidden="true">
         </button>
-        <% if (typeof user !== 'undefined' && user) { %>
-          <a href="/profile" class="nav-button nav-button--light <%= currentPage === 'profile' ? 'active' : '' %>">Профиль</a>
+        <% if (hasUser) { %>
+          <a href="/profile" class="nav-button nav-user-link <%= currentPage === 'profile' ? 'active' : '' %>" aria-label="Профиль" title="Профиль">
+            <% if (userAvatarUrl) { %>
+              <img class="nav-user-avatar" src="<%= userAvatarUrl %>" alt="" aria-hidden="true">
+            <% } else { %>
+              <svg xmlns="http://w3.org" viewBox="0 0 64 64" width="64" height="64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="nav-user-icon nav-user-icon--authenticated" aria-hidden="true">
+                <circle cx="32" cy="14" r="6" />
+                <path d="M32 20v18" />
+                <path d="M18 28h28" />
+                <path d="M32 38l-10 18" />
+                <path d="M32 38l10 18" />
+              </svg>
+            <% } %>
+          </a>
           <% if (user.role === 'admin') { %><a href="/admin" class="nav-button nav-button--ghost <%= currentPage === 'admin' ? 'active' : '' %>">Админ</a><% } %>
           <form action="/logout" method="POST" style="display:inline;">
             <input type="hidden" name="_csrf" value="<%= csrfToken %>">
             <button type="submit" class="nav-button nav-button--ghost">Выход</button>
           </form>
-        <% } else { %>
-          <a href="/login" class="nav-button nav-button--ghost nav-button--login <%= currentPage === 'login' ? 'active' : '' %>">Вход</a>
+        <% } %>
+        <% if (!hasUser) { %>
+          <a href="/login" class="nav-button nav-user-link <%= currentPage === 'login' ? 'active' : '' %>" aria-label="Вход" title="Вход">
+            <svg xmlns="http://w3.org" viewBox="0 0 64 64" width="64" height="64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="nav-user-icon" aria-hidden="true">
+              <circle cx="32" cy="14" r="6" />
+              <path d="M32 20v18" />
+              <path d="M18 28h28" />
+              <path d="M32 38l-10 18" />
+              <path d="M32 38l10 18" />
+            </svg>
+          </a>
         <% } %>
         <button type="button" class="nav-burger" id="navBurger" aria-label="Открыть меню" aria-expanded="false">
           <span></span><span></span><span></span>
