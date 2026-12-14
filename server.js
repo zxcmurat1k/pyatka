@@ -339,7 +339,35 @@ app.get('/catalog', (req, res) => {
         return matchesSearch && (!selectedGenre || game.genres.includes(selectedGenre));
     });
 
-    res.render('catalog', { games: filteredGames, genres, query: req.query, selectedGenre, sort });
+    const COVER_EXTS = ['.webp', '.png', '.jpg', '.jpeg'];
+    const toSnakeCase = (str) => String(str || '')
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '_')
+        .replace(/^_+|_+$/g, '');
+
+    const findGameCover = (folder, key, fallback) => {
+        if (key) {
+            const dir = path.join(__dirname, 'public', 'images', 'games', folder);
+            for (const ext of COVER_EXTS) {
+                if (fs.existsSync(path.join(dir, `${key}${ext}`))) {
+                    return `/images/games/${folder}/${key}${ext}`;
+                }
+            }
+        }
+        return fallback || '';
+    };
+
+    const gamesWithCovers = filteredGames.map(game => {
+        const key = toSnakeCase(game.slug || game.name);
+        return {
+            ...game,
+            vertical_cover_url: findGameCover('vertical', key, game.cover_url),
+            tile_cover_url: findGameCover('tiles', key, game.cover_url)
+        };
+    });
+
+    res.render('catalog', { games: gamesWithCovers, genres, query: req.query, selectedGenre, sort });
 });
 
 app.get('/catalog/:gameSlug', (req, res) => {

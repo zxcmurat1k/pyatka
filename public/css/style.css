@@ -1923,3 +1923,53 @@ textarea.field-control{min-height:110px;resize:vertical}
     font-size:11px;
   }
 }
+
+/* ─── Правки: nowrap навбара, стык Гайды/Контакты, 6 карточек, Новое, Сортировка ─── */
+
+/* 1. Запрет переноса «Каталог игр» в верхней панели */
+.nav-links a{
+  white-space:nowrap;
+  flex-shrink:0;
+}
+
+/* 2. Бесшовный скошенный стык между «Гайды» и «Контакты» */
+.landing-section--contacts{
+  margin-top:calc(-1 * var(--cut) - 2px);
+  padding-top:calc(clamp(76px,9vw,124px) + var(--cut));
+  clip-path:polygon(0 var(--cut),100% 0,100% 100%,0 100%);
+  z-index:4;
+}
+
+/* 3. Каталог игр: 6 карточек + крошечный уголок 7-й, крупные бейджи «Новое» и «Сортировка» */
+@media(min-width:1024px){
+  .games-grid[data-view=ribbon]{
+    padding-inline:clamp(18px,3vw,44px);
+  }
+  .games-grid[data-view=ribbon] .game-directory-card{
+    flex:0 0 calc((100vw - 88px) / 6.04 + 18px);
+    min-width:195px;
+    margin-right:-18px;
+  }
+}
+
+.game-new-badge{
+  padding:6px 11px;
+  border:2px solid var(--ink);
+  border-radius:6px;
+  box-shadow:2px 2px 0 var(--ink);
+  font-size:11px;
+  font-weight:900;
+  letter-spacing:.06em;
+}
+
+.sort-control{
+  padding:8px 14px;
+  gap:12px;
+  font-size:13px;
+}
+.sort-control .field-control{
+  min-height:44px;
+  padding:8px 32px 8px 12px;
+  font-size:14px;
+  font-weight:700;
+}

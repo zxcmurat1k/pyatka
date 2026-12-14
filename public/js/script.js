@@ -321,6 +321,21 @@ document.addEventListener('DOMContentLoaded', () => {
       catalogViewButtons.forEach((button) => {
         button.setAttribute('aria-pressed', String(button.dataset.catalogViewButton === view));
       });
+      // Переключаем обложки между vertical (лента) и tiles (плитки/строки)
+      gamesGrid.querySelectorAll('.game-poster').forEach((poster) => {
+        const targetSrc = view === 'ribbon' ? poster.dataset.verticalSrc : poster.dataset.tileSrc;
+        const img = poster.querySelector('.game-poster-image');
+        if (targetSrc && img) {
+          if (img.getAttribute('src') !== targetSrc) img.setAttribute('src', targetSrc);
+          img.hidden = false;
+          poster.classList.add('game-poster--covered');
+          poster.classList.remove('game-poster--text-fallback');
+        } else if (!targetSrc) {
+          if (img) img.hidden = true;
+          poster.classList.remove('game-poster--covered');
+          poster.classList.add('game-poster--text-fallback');
+        }
+      });
       if (persist) window.localStorage.setItem(catalogViewKey, view);
       scheduleRibbonElevation();
     };
