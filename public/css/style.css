@@ -1973,3 +1973,47 @@ textarea.field-control{min-height:110px;resize:vertical}
   font-size:14px;
   font-weight:700;
 }
+
+/* ─── Точечные правки: Сортировка, единые плашки разделов, наклон Гайды/Контакты ─── */
+
+/* 1. Плашка и надпись «Сортировка» в каталоге игр */
+.sort-control{
+  padding:10px 16px;
+  gap:14px;
+  border:2.5px solid var(--cream);
+  border-radius:10px;
+  box-shadow:3px 3px 0 var(--ink);
+  font-family:var(--font-body);
+  font-size:16px;
+  font-weight:800;
+  color:var(--white);
+  letter-spacing:.01em;
+}
+.sort-control .field-control{
+  min-height:44px;
+  padding:8px 34px 8px 12px;
+  font-family:var(--font-body);
+  font-size:15px;
+  font-weight:700;
+}
+
+/* 2. Единый стиль плашек разделов («Данные», «Гайды», «Контакты» как «О проекте») */
+.landing-section--data .eyebrow,
+.landing-section--guides .eyebrow,
+.landing-section--contacts .eyebrow{
+  background:var(--hot);
+  color:var(--white);
+  border-color:var(--ink);
+  box-shadow:3px 3px 0 var(--ink);
+}
+
+/* 3. Противоположный наклон стыка «Гайды» → «Контакты» без пустых углов */
+.landing-section--guides{
+  clip-path:polygon(0 var(--cut),100% 0,100% 100%,0 calc(100% - var(--cut)));
+}
+.landing-section--contacts{
+  margin-top:calc(-1 * var(--cut) - 2px);
+  padding-top:calc(clamp(76px,9vw,124px) + var(--cut));
+  clip-path:polygon(0 0,100% var(--cut),100% 100%,0 100%);
+  z-index:4;
+}
