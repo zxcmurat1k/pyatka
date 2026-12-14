@@ -4,14 +4,47 @@
     <header class="page-heading">
       <p class="eyebrow">Панель управления</p>
       <h1 class="page-title">Администрирование</h1>
-      <p class="page-intro">Моды, отзывы и обратная связь сообщества.</p>
+      <p class="page-intro">Обзор каталога, доступов и последних действий администраторов.</p>
     </header>
 
+    <%- include('_navigation') %>
+    <% if (notice) { %><p class="admin-alert admin-alert--success" role="status"><%= notice %></p><% } %>
+    <% if (error) { %><p class="admin-alert admin-alert--error" role="alert"><%= error %></p><% } %>
+
     <section class="admin-stats" aria-label="Статистика сайта">
-      <article class="surface-card stat-card"><span class="eyebrow">Аккаунты</span><strong><%= stats.users %></strong></article>
-      <article class="surface-card stat-card"><span class="eyebrow">Моды</span><strong><%= stats.mods %></strong></article>
-      <article class="surface-card stat-card"><span class="eyebrow">Сборки</span><strong><%= stats.modpacks %></strong></article>
+      <article class="surface-card stat-card"><span class="eyebrow">Игры</span><strong><%= stats.games %></strong></article>
+      <article class="surface-card stat-card"><span class="eyebrow">Активные моды</span><strong><%= stats.activeMods %></strong></article>
+      <article class="surface-card stat-card"><span class="eyebrow">Скрытые моды</span><strong><%= stats.pendingMods %></strong></article>
+      <article class="surface-card stat-card"><span class="eyebrow">Пользователи</span><strong><%= stats.users %></strong></article>
       <article class="surface-card stat-card"><span class="eyebrow">Отзывы</span><strong><%= stats.reviews %></strong></article>
+      <article class="surface-card stat-card"><span class="eyebrow">Записи аудита</span><strong><%= stats.actions %></strong></article>
+    </section>
+
+    <section class="admin-section">
+      <div class="section-title-row"><div><p class="eyebrow">Быстрый доступ</p><h2>Управление платформой</h2></div></div>
+      <div class="admin-quick-links">
+        <a class="btn btn--outline" href="/admin/games">Игры и категории</a>
+        <a class="btn btn--outline" href="/admin/mods">Моды и модерация</a>
+        <a class="btn btn--outline" href="/admin/users">Пользователи и доступ</a>
+        <a class="btn btn--outline" href="/admin/activity">Журнал действий</a>
+      </div>
+    </section>
+
+    <section class="admin-section">
+      <div class="section-title-row"><div><p class="eyebrow">Аудит</p><h2>Последние действия</h2></div><a class="btn btn--outline" href="/admin/activity">Весь журнал</a></div>
+      <% if (Array.isArray(recentActions) && recentActions.length) { %>
+        <div class="admin-list">
+          <% recentActions.forEach(function(action) { %>
+            <article class="surface-card admin-row">
+              <div class="admin-row-main">
+                <strong><%= action.action %> · <%= action.target_type %> #<%= action.target_id || '—' %></strong>
+                <p><%= action.details || 'Без дополнительных сведений' %></p>
+                <small><%= action.admin_name %> · <%= action.created_at %></small>
+              </div>
+            </article>
+          <% }); %>
+        </div>
+      <% } else { %><p class="surface-card admin-empty">Записей пока нет. Изменения администраторов появятся здесь.</p><% } %>
     </section>
 
     <section class="admin-section">

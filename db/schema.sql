@@ -115,3 +115,14 @@ INSERT OR IGNORE INTO mods (id, title, game_title, game_version, category_id, de
 (18, 'Recipe Browser In-Game Wiki', 'Terraria', '1.4.4.9', 3, 'Удобный внутриигровой справочник всех рецептов крафта и дропа.', '1. Подпишитесь в Мастерской tModLoader.\n2. Назначьте горячую клавишу открытия окна в настройках.', 'https://steamcommunity.com/sharedfiles/filedetails/?id=2619954303', 2.3, 3300, 0),
 (19, 'Magic Storage System', 'Terraria', '1.4.4.9', 2, 'Единая цифровая сеть хранения предметов с поиском и автокрафтом.', '1. Установите через tModLoader.\n2. Скрафтьте Storage Heart для объединения сундуков.', 'https://steamcommunity.com/sharedfiles/filedetails/?id=2563309347', 4.1, 3600, 0),
 (20, 'Fargo''s Mutant Mod', 'Terraria', '1.4.4.9', 4, 'Ускорение рутины, призыв боссов и удобные улучшения геймплея.', '1. Установите через tModLoader.\n2. Перезагрузите список модов в главном меню.', 'https://steamcommunity.com/sharedfiles/filedetails/?id=2570931073', 8.5, 2500, 0);
+
+CREATE TABLE IF NOT EXISTS admin_audit_log (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    admin_user_id INTEGER,
+    admin_name TEXT NOT NULL,
+    action TEXT NOT NULL,
+    target_type TEXT NOT NULL,
+    target_id TEXT,
+    details TEXT NOT NULL DEFAULT '',
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+);

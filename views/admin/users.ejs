@@ -1,0 +1,50 @@
+<%- include('../partials/header', { pageTitle: 'Пользователи и доступ' }) %>
+<main class="interior-main">
+  <div class="container page-stack">
+    <header class="page-heading">
+      <p class="eyebrow">Панель управления</p>
+      <h1 class="page-title">Пользователи и доступ</h1>
+      <p class="page-intro">Просматривайте роли и состояние аккаунтов. Собственная учётная запись защищена от изменений.</p>
+    </header>
+    <%- include('_navigation') %>
+    <% if (notice) { %><p class="admin-alert admin-alert--success" role="status"><%= notice %></p><% } %>
+    <% if (error) { %><p class="admin-alert admin-alert--error" role="alert"><%= error %></p><% } %>
+
+    <form class="admin-filter" action="/admin/users" method="GET">
+      <label class="field"><span>Имя или email</span><input class="field-control" name="q" value="<%= search %>"></label>
+      <button class="btn btn--outline" type="submit">Найти</button>
+    </form>
+
+    <section class="admin-section">
+      <div class="section-title-row"><div><p class="eyebrow">Доступ</p><h2>Учётные записи</h2></div><span class="tag-pill"><%= users.length %></span></div>
+      <% if (users.length) { %>
+        <div class="admin-list">
+          <% users.forEach(function(account) { %>
+            <article class="surface-card admin-record">
+              <div class="admin-row-main">
+                <strong><%= account.name %> · <%= account.role %> · <%= account.is_blocked ? 'Заблокирован' : 'Активен' %></strong>
+                <small>#<%= account.id %> · <%= account.email %> · <%= account.phone %> · создан <%= account.created_at %></small>
+              </div>
+              <% if (account.id === user.id) { %>
+                <p class="admin-empty">Это ваша учётная запись; изменять собственную роль или статус нельзя.</p>
+              <% } else { %>
+                <div class="admin-user-actions">
+                  <form class="admin-action-form" action="/admin/users/<%= account.id %>/role" method="POST" onsubmit="return confirm('Изменить роль пользователя?');">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                    <label class="field"><span>Роль</span><select class="field-control" name="role"><option value="user" <%= account.role === 'user' ? 'selected' : '' %>>Пользователь</option><option value="admin" <%= account.role === 'admin' ? 'selected' : '' %>>Администратор</option></select></label>
+                    <button class="btn btn--outline" type="submit">Сохранить роль</button>
+                  </form>
+                  <form action="/admin/users/<%= account.id %>/status" method="POST" onsubmit="return confirm('<%= account.is_blocked ? 'Разблокировать' : 'Заблокировать' %> пользователя?');">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                    <button class="btn <%= account.is_blocked ? 'btn--hot' : 'btn--remove' %>" type="submit"><%= account.is_blocked ? 'Разблокировать' : 'Заблокировать' %></button>
+                  </form>
+                </div>
+              <% } %>
+            </article>
+          <% }); %>
+        </div>
+      <% } else { %><p class="surface-card admin-empty">Пользователи не найдены.</p><% } %>
+    </section>
+  </div>
+</main>
+<%- include('../partials/footer') %>

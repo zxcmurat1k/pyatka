@@ -169,8 +169,75 @@ app.use((req, res, next) => {
     next();
 });
 
-const requireAuth = (req, res, next) => req.session.user ? next() : res.redirect('/login');
-const requireAdmin = (req, res, next) => (req.session.user && req.session.user.role === 'admin') ? next() : res.status(403).send('Forbidden');
+const requireAuth = (req, res, next) => {
+    const sessionUser = req.session.user;
+    if (!sessionUser) return res.redirect('/login');
+    const user = db.prepare('SELECT is_blocked FROM users WHERE id = ?').get(sessionUser.id);
+    if (!user || user.is_blocked) {
+        return req.session.destroy((error) => {
+            if (error) return next(error);
+            res.redirect('/login?error=blocked');
+        });
+    }
+    next();
+};
+const requireAdmin = (req, res, next) => {
+    const sessionUser = req.session.user;
+    if (!sessionUser) return res.status(403).send('Forbidden');
+    const user = db.prepare('SELECT id, name, role, is_blocked FROM users WHERE id = ?').get(sessionUser.id);
+    if (!user || user.role !== 'admin' || user.is_blocked) return res.status(403).send('Forbidden');
+    sessionUser.name = user.name;
+    sessionUser.role = user.role;
+    next();
+};
+
+const parseAdminId = (value) => {
+    const id = Number(value);
+    return Number.isSafeInteger(id) && id > 0 ? id : null;
+};
+const parseAdminSortOrder = (value) => {
+    if (typeof value !== 'string' || value.trim() === '') return 0;
+    const order = Number(value);
+    return Number.isSafeInteger(order) ? order : null;
+};
+const adminText = (value, maxLength = 200) => typeof value === 'string' ? value.trim().slice(0, maxLength) : '';
+const adminSlug = (value) => adminText(value, 120)
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+const adminGenres = (value) => [...new Set(adminText(value, 500).split(',').map((genre) => genre.trim()).filter(Boolean))];
+const ADMIN_STATUSES = {
+    saved: 'Изменения сохранены.',
+    created: 'Запись создана.',
+    updated: 'Запись обновлена.',
+    changed: 'Статус изменён.'
+};
+const ADMIN_ERRORS = {
+    invalid: 'Проверьте заполненные поля и повторите попытку.',
+    conflict: 'Запись с таким адресом уже существует.',
+    not_found: 'Запись не найдена или уже удалена.',
+    self: 'Нельзя изменить собственную учётную запись.',
+    last_admin: 'Нельзя лишить доступа последнего активного администратора.'
+};
+const adminPageState = (req) => ({
+    notice: ADMIN_STATUSES[adminText(req.query.status, 20)] || '',
+    error: ADMIN_ERRORS[adminText(req.query.error, 20)] || ''
+});
+const auditAdminAction = (req, action, targetType, targetId, details = '') => {
+    db.prepare(`
+        INSERT INTO admin_audit_log (admin_user_id, admin_name, action, target_type, target_id, details)
+        VALUES (?, ?, ?, ?, ?, ?)
+    `).run(
+        Number(req.session.user.id),
+        adminText(req.session.user.name, 100) || 'Admin',
+        adminText(action, 80),
+        adminText(targetType, 40),
+        targetId === null || typeof targetId === 'undefined' ? null : String(targetId).slice(0, 80),
+        adminText(details, 200)
+    );
+};
 
 const upload = multer({
     storage: multer.diskStorage({
@@ -814,63 +881,461 @@ app.post('/modpack/checkout', requireAuth, (req, res) => {
 app.get('/admin', requireAdmin, (req, res) => {
     const stats = {
         users: db.prepare(`SELECT COUNT(*) as c FROM users`).get().c,
+        games: db.prepare(`SELECT COUNT(*) as c FROM games`).get().c,
         mods: db.prepare(`SELECT COUNT(*) as c FROM mods`).get().c,
+        activeMods: db.prepare(`SELECT COUNT(*) as c FROM mods WHERE is_available = 1`).get().c,
+        pendingMods: db.prepare(`SELECT COUNT(*) as c FROM mods WHERE is_available = 0`).get().c,
         modpacks: db.prepare(`SELECT COUNT(*) as c FROM modpacks`).get().c,
-        reviews: db.prepare(`SELECT COUNT(*) as c FROM reviews`).get().c
+        reviews: db.prepare(`SELECT COUNT(*) as c FROM reviews`).get().c,
+        actions: db.prepare(`SELECT COUNT(*) as c FROM admin_audit_log`).get().c
     };
     const pendingReviews = db.prepare(`SELECT r.*, u.name AS user_name, m.title AS mod_title FROM reviews r LEFT JOIN users u ON r.user_id = u.id LEFT JOIN mods m ON r.mod_id = m.id WHERE r.is_approved = 0 ORDER BY r.created_at DESC`).all();
     const allMods = db.prepare(`SELECT m.*, c.name AS cat_name FROM mods m LEFT JOIN categories c ON m.category_id = c.id ORDER BY m.id DESC`).all();
     const feedbackList = db.prepare(`SELECT * FROM feedback ORDER BY CASE WHEN status = 'new' THEN 0 ELSE 1 END, created_at DESC`).all();
-    res.render('admin/dashboard', { stats, pendingReviews, allMods, feedbackList });
+    const recentActions = db.prepare('SELECT * FROM admin_audit_log ORDER BY id DESC LIMIT 8').all();
+    res.render('admin/dashboard', {
+        ...adminPageState(req),
+        adminSection: 'overview',
+        stats,
+        pendingReviews,
+        allMods,
+        feedbackList,
+        recentActions
+    });
+});
+
+app.get('/admin/games', requireAdmin, (req, res) => {
+    const search = adminText(req.query.q, 100);
+    const searchPattern = `%${search}%`;
+    const games = db.prepare(`
+        SELECT games.*, COUNT(DISTINCT mods.id) AS mods_count
+        FROM games
+        LEFT JOIN mods ON mods.game_title = games.name
+            OR (games.slug = 'skyrim-se' AND mods.game_title = 'The Elder Scrolls V: Skyrim SE')
+        WHERE (? = '' OR games.name LIKE ? OR games.slug LIKE ?)
+        GROUP BY games.id
+        ORDER BY games.name COLLATE NOCASE
+    `).all(search, searchPattern, searchPattern).map((game) => ({
+        ...parseGameGenres(game),
+        subcategories: []
+    }));
+    const subcategories = db.prepare(`
+        SELECT game_subcategories.*, games.name AS game_name
+        FROM game_subcategories
+        JOIN games ON games.id = game_subcategories.game_id
+        ORDER BY games.name COLLATE NOCASE, game_subcategories.sort_order, game_subcategories.name COLLATE NOCASE
+    `).all();
+    const gamesById = new Map(games.map((game) => [game.id, game]));
+    subcategories.forEach((subcategory) => {
+        const game = gamesById.get(subcategory.game_id);
+        if (game) game.subcategories.push(subcategory);
+    });
+    res.render('admin/games', {
+        ...adminPageState(req),
+        adminSection: 'games',
+        search,
+        games,
+        categories: db.prepare('SELECT * FROM categories ORDER BY name COLLATE NOCASE').all()
+    });
+});
+
+app.get('/admin/mods', requireAdmin, (req, res) => {
+    const search = adminText(req.query.q, 100);
+    const availability = ['active', 'pending'].includes(req.query.availability) ? req.query.availability : '';
+    const categoryId = parseAdminId(req.query.category_id);
+    const gameTitle = adminText(req.query.game_title, 120);
+    const conditions = [];
+    const values = [];
+    if (search) {
+        conditions.push('(mods.title LIKE ? OR mods.game_title LIKE ?)');
+        values.push(`%${search}%`, `%${search}%`);
+    }
+    if (availability) {
+        conditions.push('mods.is_available = ?');
+        values.push(availability === 'active' ? 1 : 0);
+    }
+    if (categoryId) {
+        conditions.push('mods.category_id = ?');
+        values.push(categoryId);
+    }
+    if (gameTitle) {
+        conditions.push('mods.game_title = ?');
+        values.push(gameTitle);
+    }
+    const allMods = db.prepare(`
+        SELECT mods.*, categories.name AS category_name
+        FROM mods
+        LEFT JOIN categories ON categories.id = mods.category_id
+        ${conditions.length ? `WHERE ${conditions.join(' AND ')}` : ''}
+        ORDER BY mods.id DESC
+    `).all(...values);
+    res.render('admin/mods', {
+        ...adminPageState(req),
+        adminSection: 'mods',
+        search,
+        availability,
+        categoryId: categoryId || '',
+        gameTitle,
+        allMods,
+        categories: db.prepare('SELECT * FROM categories ORDER BY name COLLATE NOCASE').all(),
+        games: db.prepare('SELECT DISTINCT name FROM games ORDER BY name COLLATE NOCASE').all()
+    });
+});
+
+app.get('/admin/users', requireAdmin, (req, res) => {
+    const search = adminText(req.query.q, 100);
+    const pattern = `%${search}%`;
+    const users = db.prepare(`
+        SELECT id, name, email, phone, role, is_blocked, created_at
+        FROM users
+        WHERE (? = '' OR name LIKE ? OR email LIKE ?)
+        ORDER BY id DESC
+    `).all(search, pattern, pattern);
+    res.render('admin/users', {
+        ...adminPageState(req),
+        adminSection: 'users',
+        search,
+        users
+    });
+});
+
+app.get('/admin/activity', requireAdmin, (req, res) => {
+    const actions = db.prepare('SELECT * FROM admin_audit_log ORDER BY id DESC LIMIT 100').all();
+    res.render('admin/activity', {
+        ...adminPageState(req),
+        adminSection: 'activity',
+        actions
+    });
+});
+
+app.post('/admin/games/create', requireAdmin, checkCsrf, (req, res) => {
+    const name = adminText(req.body.name, 120);
+    const slug = adminSlug(req.body.slug);
+    const genres = adminGenres(req.body.genres);
+    const coverUrl = adminText(req.body.cover_url, 500);
+    if (!name || !slug || (coverUrl && !/^https:\/\//i.test(coverUrl) && !coverUrl.startsWith('/images/'))) {
+        return res.redirect('/admin/games?error=invalid');
+    }
+    if (db.prepare('SELECT id FROM games WHERE slug = ? OR name = ? COLLATE NOCASE').get(slug, name)) {
+        return res.redirect('/admin/games?error=conflict');
+    }
+    const createGame = db.transaction(() => {
+        const result = db.prepare(`
+            INSERT INTO games (slug, name, genres, cover_url, is_new)
+            VALUES (?, ?, ?, ?, ?)
+        `).run(slug, name, JSON.stringify(genres), coverUrl || null, req.body.is_new ? 1 : 0);
+        db.prepare(`
+            INSERT INTO game_subcategories (game_id, slug, name, sort_order)
+            VALUES (?, 'all', 'Все', 0)
+        `).run(result.lastInsertRowid);
+        auditAdminAction(req, 'game.created', 'game', result.lastInsertRowid, name);
+    });
+    createGame();
+    res.redirect('/admin/games?status=created');
+});
+
+app.post('/admin/games/:id/update', requireAdmin, checkCsrf, (req, res) => {
+    const id = parseAdminId(req.params.id);
+    const name = adminText(req.body.name, 120);
+    const slug = adminSlug(req.body.slug);
+    const genres = adminGenres(req.body.genres);
+    const coverUrl = adminText(req.body.cover_url, 500);
+    if (!id || !name || !slug || (coverUrl && !/^https:\/\//i.test(coverUrl) && !coverUrl.startsWith('/images/'))) {
+        return res.redirect('/admin/games?error=invalid');
+    }
+    const existing = db.prepare('SELECT id, name, slug FROM games WHERE id = ?').get(id);
+    if (!existing) return res.redirect('/admin/games?error=not_found');
+    if (db.prepare('SELECT id FROM games WHERE (slug = ? OR name = ? COLLATE NOCASE) AND id != ?').get(slug, name, id)) {
+        return res.redirect('/admin/games?error=conflict');
+    }
+    const updateGame = db.transaction(() => {
+        db.prepare(`
+            UPDATE games SET slug = ?, name = ?, genres = ?, cover_url = ?, is_new = ?
+            WHERE id = ?
+        `).run(slug, name, JSON.stringify(genres), coverUrl || null, req.body.is_new ? 1 : 0, id);
+        if (existing.name !== name) {
+            for (const previousTitle of getGameTitles(existing)) {
+                db.prepare('UPDATE mods SET game_title = ? WHERE game_title = ?').run(name, previousTitle);
+            }
+        }
+        auditAdminAction(req, 'game.updated', 'game', id, name);
+    });
+    updateGame();
+    res.redirect('/admin/games?status=updated');
+});
+
+app.post('/admin/games/:id/subcategories', requireAdmin, checkCsrf, (req, res) => {
+    const gameId = parseAdminId(req.params.id);
+    const name = adminText(req.body.name, 100);
+    const slug = adminSlug(req.body.slug);
+    const sortOrder = parseAdminSortOrder(req.body.sort_order);
+    if (!gameId || !name || !slug || sortOrder === null) {
+        return res.redirect('/admin/games?error=invalid');
+    }
+    const game = db.prepare('SELECT name FROM games WHERE id = ?').get(gameId);
+    if (!game) return res.redirect('/admin/games?error=not_found');
+    if (db.prepare('SELECT id FROM game_subcategories WHERE game_id = ? AND slug = ?').get(gameId, slug)) {
+        return res.redirect('/admin/games?error=conflict');
+    }
+    const createSubcategory = db.transaction(() => {
+        const result = db.prepare(`
+            INSERT INTO game_subcategories (game_id, slug, name, sort_order)
+            VALUES (?, ?, ?, ?)
+        `).run(gameId, slug, name, sortOrder);
+        auditAdminAction(req, 'subcategory.created', 'subcategory', result.lastInsertRowid, `${game.name}: ${name}`);
+    });
+    createSubcategory();
+    res.redirect('/admin/games?status=created');
+});
+
+app.post('/admin/subcategories/:id/update', requireAdmin, checkCsrf, (req, res) => {
+    const id = parseAdminId(req.params.id);
+    const name = adminText(req.body.name, 100);
+    const slug = adminSlug(req.body.slug);
+    const sortOrder = parseAdminSortOrder(req.body.sort_order);
+    if (!id || !name || !slug || sortOrder === null) {
+        return res.redirect('/admin/games?error=invalid');
+    }
+    const current = db.prepare('SELECT game_id, slug FROM game_subcategories WHERE id = ?').get(id);
+    if (!current) return res.redirect('/admin/games?error=not_found');
+    if (current.slug === 'all' && slug !== 'all') return res.redirect('/admin/games?error=invalid');
+    if (db.prepare('SELECT id FROM game_subcategories WHERE game_id = ? AND slug = ? AND id != ?').get(current.game_id, slug, id)) {
+        return res.redirect('/admin/games?error=conflict');
+    }
+    const updateSubcategory = db.transaction(() => {
+        db.prepare('UPDATE game_subcategories SET slug = ?, name = ?, sort_order = ? WHERE id = ?').run(slug, name, sortOrder, id);
+        const game = db.prepare('SELECT name, slug FROM games WHERE id = ?').get(current.game_id);
+        for (const gameTitle of getGameTitles(game)) {
+            db.prepare('UPDATE mods SET subcategory_slug = ? WHERE game_title = ? AND subcategory_slug = ?')
+                .run(slug, gameTitle, current.slug);
+        }
+        auditAdminAction(req, 'subcategory.updated', 'subcategory', id, name);
+    });
+    updateSubcategory();
+    res.redirect('/admin/games?status=updated');
+});
+
+app.post('/admin/categories/create', requireAdmin, checkCsrf, (req, res) => {
+    const name = adminText(req.body.name, 100);
+    const slug = adminSlug(req.body.slug);
+    const description = adminText(req.body.description, 300);
+    if (!name || !slug) return res.redirect('/admin/games?error=invalid');
+    if (db.prepare('SELECT id FROM categories WHERE slug = ?').get(slug)) {
+        return res.redirect('/admin/games?error=conflict');
+    }
+    const createCategory = db.transaction(() => {
+        const result = db.prepare('INSERT INTO categories (name, slug, description) VALUES (?, ?, ?)').run(name, slug, description);
+        auditAdminAction(req, 'category.created', 'category', result.lastInsertRowid, name);
+    });
+    createCategory();
+    res.redirect('/admin/games?status=created');
+});
+
+app.post('/admin/categories/:id/update', requireAdmin, checkCsrf, (req, res) => {
+    const id = parseAdminId(req.params.id);
+    const name = adminText(req.body.name, 100);
+    const slug = adminSlug(req.body.slug);
+    const description = adminText(req.body.description, 300);
+    if (!id || !name || !slug) return res.redirect('/admin/games?error=invalid');
+    const category = db.prepare('SELECT slug FROM categories WHERE id = ?').get(id);
+    if (!category) {
+        return res.redirect('/admin/games?error=not_found');
+    }
+    if (slug !== category.slug) return res.redirect('/admin/games?error=invalid');
+    const updateCategory = db.transaction(() => {
+        db.prepare('UPDATE categories SET name = ?, slug = ?, description = ? WHERE id = ?').run(name, slug, description, id);
+        auditAdminAction(req, 'category.updated', 'category', id, name);
+    });
+    updateCategory();
+    res.redirect('/admin/games?status=updated');
+});
+
+app.post('/admin/mods/:id/update', requireAdmin, checkCsrf, (req, res) => {
+    const id = parseAdminId(req.params.id);
+    const title = adminText(req.body.title, 160);
+    const gameTitle = adminText(req.body.game_title, 120);
+    const gameVersion = adminText(req.body.game_version, 80);
+    const categoryId = parseAdminId(req.body.category_id);
+    const description = adminText(req.body.description, 5000);
+    const instructions = adminText(req.body.install_instructions, 5000);
+    const sourceUrl = adminText(req.body.source_url, 1000);
+    const imageUrl = adminText(req.body.image_url, 1000);
+    const fileSize = Number(req.body.file_size_mb);
+    if (!id || !title || !gameTitle || !gameVersion || !categoryId || !description || !instructions
+        || !/^https?:\/\//i.test(sourceUrl) || !Number.isFinite(fileSize) || fileSize < 0
+        || (imageUrl && !/^https:\/\//i.test(imageUrl) && !imageUrl.startsWith('/images/') && !imageUrl.startsWith('/uploads/'))) {
+        return res.redirect('/admin/mods?error=invalid');
+    }
+    if (!db.prepare('SELECT id FROM mods WHERE id = ?').get(id)) {
+        return res.redirect('/admin/mods?error=not_found');
+    }
+    const gameExists = db.prepare('SELECT id FROM games WHERE name = ?').get(gameTitle)
+        || (gameTitle === 'The Elder Scrolls V: Skyrim SE'
+            ? db.prepare("SELECT id FROM games WHERE slug = 'skyrim-se'").get()
+            : null);
+    if (!gameExists) return res.redirect('/admin/mods?error=invalid');
+    if (!db.prepare('SELECT id FROM categories WHERE id = ?').get(categoryId)) {
+        return res.redirect('/admin/mods?error=invalid');
+    }
+    const updateMod = db.transaction(() => {
+        db.prepare(`
+            UPDATE mods
+            SET title = ?, game_title = ?, game_version = ?, category_id = ?, description = ?,
+                install_instructions = ?, source_url = ?, image_url = ?, file_size_mb = ?, is_nsfw = ?
+            WHERE id = ?
+        `).run(
+            title,
+            gameTitle,
+            gameVersion,
+            categoryId,
+            description,
+            instructions,
+            sourceUrl,
+            imageUrl || null,
+            fileSize,
+            req.body.is_nsfw ? 1 : 0,
+            id
+        );
+        auditAdminAction(req, 'mod.updated', 'mod', id, title);
+    });
+    updateMod();
+    res.redirect('/admin/mods?status=updated');
+});
+
+app.post('/admin/mods/:id/availability', requireAdmin, checkCsrf, (req, res) => {
+    const id = parseAdminId(req.params.id);
+    const mod = id ? db.prepare('SELECT title, is_available FROM mods WHERE id = ?').get(id) : null;
+    if (!mod) return res.redirect('/admin/mods?error=not_found');
+    const nextAvailability = mod.is_available ? 0 : 1;
+    const toggleAvailability = db.transaction(() => {
+        db.prepare('UPDATE mods SET is_available = ? WHERE id = ?').run(nextAvailability, id);
+        auditAdminAction(req, 'mod.availability_changed', 'mod', id, mod.title);
+    });
+    toggleAvailability();
+    res.redirect('/admin/mods?status=changed');
+});
+
+app.post('/admin/users/:id/role', requireAdmin, checkCsrf, (req, res) => {
+    const id = parseAdminId(req.params.id);
+    const role = req.body.role;
+    if (!id || !['admin', 'user'].includes(role)) return res.redirect('/admin/users?error=invalid');
+    if (id === Number(req.session.user.id)) return res.redirect('/admin/users?error=self');
+    const target = db.prepare('SELECT name, role, is_blocked FROM users WHERE id = ?').get(id);
+    if (!target) return res.redirect('/admin/users?error=not_found');
+    if (target.role === 'admin' && !target.is_blocked && role !== 'admin') {
+        const activeAdmins = db.prepare("SELECT COUNT(*) AS count FROM users WHERE role = 'admin' AND is_blocked = 0").get().count;
+        if (activeAdmins <= 1) return res.redirect('/admin/users?error=last_admin');
+    }
+    const updateRole = db.transaction(() => {
+        db.prepare('UPDATE users SET role = ? WHERE id = ?').run(role, id);
+        auditAdminAction(req, 'user.role_changed', 'user', id, `${target.name}: ${role}`);
+    });
+    updateRole();
+    res.redirect('/admin/users?status=updated');
+});
+
+app.post('/admin/users/:id/status', requireAdmin, checkCsrf, (req, res) => {
+    const id = parseAdminId(req.params.id);
+    if (!id) return res.redirect('/admin/users?error=invalid');
+    if (id === Number(req.session.user.id)) return res.redirect('/admin/users?error=self');
+    const target = db.prepare('SELECT name, role, is_blocked FROM users WHERE id = ?').get(id);
+    if (!target) return res.redirect('/admin/users?error=not_found');
+    const nextBlocked = target.is_blocked ? 0 : 1;
+    if (nextBlocked && target.role === 'admin') {
+        const activeAdmins = db.prepare("SELECT COUNT(*) AS count FROM users WHERE role = 'admin' AND is_blocked = 0").get().count;
+        if (activeAdmins <= 1) return res.redirect('/admin/users?error=last_admin');
+    }
+    const updateStatus = db.transaction(() => {
+        db.prepare('UPDATE users SET is_blocked = ? WHERE id = ?').run(nextBlocked, id);
+        auditAdminAction(req, 'user.status_changed', 'user', id, `${target.name}: ${nextBlocked ? 'blocked' : 'active'}`);
+    });
+    updateStatus();
+    res.redirect('/admin/users?status=changed');
 });
 
 app.post('/admin/mods', requireAdmin, upload.single('cover'), checkCsrf, validateUploadedImage, (req, res) => {
     const imgUrl = req.file ? `/uploads/${req.file.filename}` : (req.body.image_url && req.body.image_url.trim() ? req.body.image_url.trim() : "/images/logo.png");
-    db.prepare(`INSERT INTO mods (title, game_title, game_version, category_id, description, install_instructions, source_url, image_url, file_size_mb, is_nsfw, is_available) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`)
-      .run(
-          req.body.title || 'Untitled',
-          req.body.game_title || 'Deadlock',
-          req.body.game_version || 'Latest',
-          req.body.category_id || 1,
-          req.body.description || 'Описание мода',
-          req.body.install_instructions || '1. Скачайте мод по ссылке.\n2. Установите в папку игры.',
-          req.body.source_url || 'https://gamebanana.com',
-          imgUrl,
-          Number(req.body.file_size_mb) || 1.0,
-          req.body.is_nsfw ? 1 : 0
-      );
-    res.redirect('/admin');
+    const createMod = db.transaction(() => {
+        const result = db.prepare(`INSERT INTO mods (title, game_title, game_version, category_id, description, install_instructions, source_url, image_url, file_size_mb, is_nsfw, is_available) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`)
+            .run(
+                req.body.title || 'Untitled',
+                req.body.game_title || 'Deadlock',
+                req.body.game_version || 'Latest',
+                req.body.category_id || 1,
+                req.body.description || 'Описание мода',
+                req.body.install_instructions || '1. Скачайте мод по ссылке.\n2. Установите в папку игры.',
+                req.body.source_url || 'https://gamebanana.com',
+                imgUrl,
+                Number(req.body.file_size_mb) || 1.0,
+                req.body.is_nsfw ? 1 : 0
+            );
+        auditAdminAction(req, 'mod.created', 'mod', result.lastInsertRowid, adminText(req.body.title, 160));
+    });
+    createMod();
+    res.redirect('/admin?status=created');
 });
 
-app.post('/admin/mods/delete/:id', requireAdmin, (req, res) => {
+app.post('/admin/mods/delete/:id', requireAdmin, checkCsrf, (req, res) => {
+    const modId = parseAdminId(req.params.id);
+    const mod = modId ? db.prepare('SELECT title FROM mods WHERE id = ?').get(modId) : null;
+    if (!mod) return res.redirect('/admin?error=not_found');
     const deleteTx = db.transaction((modId) => {
         db.prepare(`DELETE FROM modpack_items WHERE mod_id = ?`).run(modId);
         db.prepare(`DELETE FROM reviews WHERE mod_id = ?`).run(modId);
         db.prepare(`DELETE FROM favorites WHERE mod_id = ?`).run(modId);
         db.prepare(`DELETE FROM mods WHERE id = ?`).run(modId);
+        auditAdminAction(req, 'mod.deleted', 'mod', modId, mod.title);
     });
-    deleteTx(req.params.id);
-    res.redirect('/admin');
+    deleteTx(modId);
+    res.redirect('/admin?status=saved');
 });
 
-app.post('/admin/reviews/:id/approve', requireAdmin, (req, res) => {
-    db.prepare(`UPDATE reviews SET is_approved = 1 WHERE id = ?`).run(req.params.id);
-    res.redirect('/admin');
+app.post('/admin/reviews/:id/approve', requireAdmin, checkCsrf, (req, res) => {
+    const id = parseAdminId(req.params.id);
+    const review = id ? db.prepare('SELECT mod_id FROM reviews WHERE id = ?').get(id) : null;
+    if (!review) return res.redirect('/admin?error=not_found');
+    const approveReview = db.transaction(() => {
+        db.prepare(`UPDATE reviews SET is_approved = 1 WHERE id = ?`).run(id);
+        auditAdminAction(req, 'review.approved', 'review', id, `mod:${review.mod_id}`);
+    });
+    approveReview();
+    res.redirect('/admin?status=saved');
 });
 
-app.post('/admin/reviews/:id/delete', requireAdmin, (req, res) => {
-    db.prepare(`DELETE FROM reviews WHERE id = ?`).run(req.params.id);
-    res.redirect('/admin');
+app.post('/admin/reviews/:id/delete', requireAdmin, checkCsrf, (req, res) => {
+    const id = parseAdminId(req.params.id);
+    const review = id ? db.prepare('SELECT mod_id FROM reviews WHERE id = ?').get(id) : null;
+    if (!review) return res.redirect('/admin?error=not_found');
+    const deleteReview = db.transaction(() => {
+        db.prepare(`DELETE FROM reviews WHERE id = ?`).run(id);
+        auditAdminAction(req, 'review.deleted', 'review', id, `mod:${review.mod_id}`);
+    });
+    deleteReview();
+    res.redirect('/admin?status=saved');
 });
 
-app.post('/admin/feedback/:id/process', requireAdmin, (req, res) => {
-    db.prepare(`UPDATE feedback SET status = CASE WHEN status = 'new' THEN 'processed' ELSE 'new' END WHERE id = ?`).run(req.params.id);
-    res.redirect('/admin');
+app.post('/admin/feedback/:id/process', requireAdmin, checkCsrf, (req, res) => {
+    const id = parseAdminId(req.params.id);
+    const feedback = id ? db.prepare('SELECT subject FROM feedback WHERE id = ?').get(id) : null;
+    if (!feedback) return res.redirect('/admin?error=not_found');
+    const processFeedback = db.transaction(() => {
+        db.prepare(`UPDATE feedback SET status = CASE WHEN status = 'new' THEN 'processed' ELSE 'new' END WHERE id = ?`).run(id);
+        auditAdminAction(req, 'feedback.status_changed', 'feedback', id, feedback.subject);
+    });
+    processFeedback();
+    res.redirect('/admin?status=saved');
 });
 
-app.post('/admin/feedback/:id/delete', requireAdmin, (req, res) => {
-    db.prepare(`DELETE FROM feedback WHERE id = ?`).run(req.params.id);
-    res.redirect('/admin');
+app.post('/admin/feedback/:id/delete', requireAdmin, checkCsrf, (req, res) => {
+    const id = parseAdminId(req.params.id);
+    const feedback = id ? db.prepare('SELECT subject FROM feedback WHERE id = ?').get(id) : null;
+    if (!feedback) return res.redirect('/admin?error=not_found');
+    const deleteFeedback = db.transaction(() => {
+        db.prepare(`DELETE FROM feedback WHERE id = ?`).run(id);
+        auditAdminAction(req, 'feedback.deleted', 'feedback', id, feedback.subject);
+    });
+    deleteFeedback();
+    res.redirect('/admin?status=saved');
 });
 
 app.use((req, res) => res.status(404).render('error', { msg: '404 - Not Found' }));

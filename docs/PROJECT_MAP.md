@@ -1,6 +1,6 @@
 # HornyHo Project Map
 
-Last synced: 2026-12-01 | Branch: redisign | Commit: 8f61f68
+Last synced: 2026-12-14 | Branch: redisign | Base commit: 77e3372 (current changes uncommitted)
 
 ## Stack and Runtime
 
@@ -15,7 +15,7 @@ Last synced: 2026-12-01 | Branch: redisign | Commit: 8f61f68
 
 ## SQLite Tables and Live Counts
 
-The database has 12 application tables; `sqlite_sequence` is SQLite bookkeeping, not an application table.
+The database has 13 application tables; `sqlite_sequence` is SQLite bookkeeping, not an application table.
 
 | Table | Purpose |
 |---|---|
@@ -31,6 +31,7 @@ The database has 12 application tables; `sqlite_sequence` is SQLite bookkeeping,
 | `games` | Game directory |
 | `game_subcategories` | Per-game subcategories |
 | `sessions` | Express session store |
+| `admin_audit_log` | Admin identity, action, target, details, and timestamp |
 
 Read-only audit on 2026-12-01: 21 active mods (`is_available = 1`), 50 games, and 71 `game_subcategories`.
 
@@ -46,9 +47,9 @@ Read-only audit on 2026-12-01: 21 active mods (`is_available = 1`), 50 games, an
 | `categories` | All category rows |
 | `currentPage` | `index`, `catalog`, `builder`, `contacts`, `admin`, `profile`, `login`, or empty string |
 
-## HTTP Endpoints (34)
+## HTTP Endpoints (48)
 
-All requests use the global rate limiter. POST requests use CSRF validation except multipart requests; `/admin/mods` has explicit CSRF validation. Auth/contact POST routes also use the auth limiter. `requireAuth` and `requireAdmin` are listed where applied.
+All requests use the global rate limiter. POST requests use CSRF validation except multipart requests; `/admin/mods` has explicit CSRF validation. Auth/contact POST routes also use the auth limiter. `requireAuth` rechecks blocked status, and `requireAdmin` rechecks the current database role and block state on each request.
 
 | Method | Path | Middleware | View or action |
 |---|---|---|---|
@@ -79,7 +80,21 @@ All requests use the global rate limiter. POST requests use CSRF validation exce
 | POST | `/modpack/add/:id` | CSRF | Add valid mod ID to session cart |
 | POST | `/modpack/remove/:id` | CSRF | Remove mod ID from session cart |
 | POST | `/modpack/checkout` | `requireAuth`, CSRF | Save modpack and items |
-| GET | `/admin` | `requireAdmin` | Render admin dashboard |
+| GET | `/admin` | `requireAdmin` | Dashboard metrics, review moderation, feedback, and recent audit actions |
+| GET | `/admin/games` | `requireAdmin` | Search games; edit games, categories, and subcategories |
+| POST | `/admin/games/create` | `requireAdmin`, CSRF | Create game |
+| POST | `/admin/games/:id/update` | `requireAdmin`, CSRF | Update game and synchronize its mod game titles |
+| POST | `/admin/games/:id/subcategories` | `requireAdmin`, CSRF | Create game subcategory |
+| POST | `/admin/subcategories/:id/update` | `requireAdmin`, CSRF | Update subcategory and associated mod slugs |
+| POST | `/admin/categories/create` | `requireAdmin`, CSRF | Create mod category |
+| POST | `/admin/categories/:id/update` | `requireAdmin`, CSRF | Update category metadata |
+| GET | `/admin/mods` | `requireAdmin` | Search and filter mods |
+| POST | `/admin/mods/:id/update` | `requireAdmin`, CSRF | Update mod metadata |
+| POST | `/admin/mods/:id/availability` | `requireAdmin`, CSRF | Toggle mod availability |
+| GET | `/admin/users` | `requireAdmin` | Search users and inspect role/account status |
+| POST | `/admin/users/:id/role` | `requireAdmin`, CSRF | Change user/admin role, protecting self and last active admin |
+| POST | `/admin/users/:id/status` | `requireAdmin`, CSRF | Toggle account block state, protecting self and last active admin |
+| GET | `/admin/activity` | `requireAdmin` | View the latest 100 administrator audit events |
 | POST | `/admin/mods` | `requireAdmin`, Multer, CSRF, image validation | Create mod and optional uploaded image |
 | POST | `/admin/mods/delete/:id` | `requireAdmin`, CSRF | Delete mod and related rows |
 | POST | `/admin/reviews/:id/approve` | `requireAdmin`, CSRF | Approve review |

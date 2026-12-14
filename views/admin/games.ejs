@@ -1,0 +1,110 @@
+<%- include('../partials/header', { pageTitle: 'Игры и категории' }) %>
+<main class="interior-main">
+  <div class="container page-stack">
+    <header class="page-heading">
+      <p class="eyebrow">Панель управления</p>
+      <h1 class="page-title">Игры и категории</h1>
+      <p class="page-intro">Редактируйте игры, жанры, категории модов и подкатегории.</p>
+    </header>
+    <%- include('_navigation') %>
+    <% if (notice) { %><p class="admin-alert admin-alert--success" role="status"><%= notice %></p><% } %>
+    <% if (error) { %><p class="admin-alert admin-alert--error" role="alert"><%= error %></p><% } %>
+
+    <section class="surface-card admin-form-card">
+      <h2>Добавить игру</h2>
+      <form class="form-stack" action="/admin/games/create" method="POST">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <div class="form-grid">
+          <div class="field"><label for="new-game-name">Название</label><input class="field-control" id="new-game-name" name="name" maxlength="120" required></div>
+          <div class="field"><label for="new-game-slug">Slug</label><input class="field-control" id="new-game-slug" name="slug" maxlength="120" pattern="[A-Za-z0-9-]+" required></div>
+          <div class="field"><label for="new-game-genres">Жанры через запятую</label><input class="field-control" id="new-game-genres" name="genres"></div>
+          <div class="field"><label for="new-game-cover">URL обложки (необязательно)</label><input class="field-control" id="new-game-cover" name="cover_url" type="url"></div>
+        </div>
+        <label class="check-field"><input type="checkbox" name="is_new" value="1"><span>Отметить как новинку</span></label>
+        <button class="btn btn--hot" type="submit">Создать игру</button>
+      </form>
+    </section>
+
+    <form class="admin-filter" action="/admin/games" method="GET">
+      <label class="field"><span>Поиск игр</span><input class="field-control" name="q" value="<%= search %>" placeholder="Название или slug"></label>
+      <button class="btn btn--outline" type="submit">Найти</button>
+    </form>
+
+    <section class="admin-section">
+      <div class="section-title-row"><div><p class="eyebrow">Каталог</p><h2>Игры</h2></div><span class="tag-pill"><%= games.length %></span></div>
+      <% if (games.length) { %>
+        <div class="admin-list">
+          <% games.forEach(function(game) { %>
+            <article class="surface-card admin-record">
+              <div class="admin-row-main">
+                <strong><%= game.name %> · <%= game.mods_count %> модов</strong>
+                <small>Игра #<%= game.id %> · <%= game.slug %></small>
+              </div>
+              <form class="form-stack admin-record-form" action="/admin/games/<%= game.id %>/update" method="POST">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <div class="form-grid">
+                  <div class="field"><label for="game-name-<%= game.id %>">Название</label><input class="field-control" id="game-name-<%= game.id %>" name="name" value="<%= game.name %>" maxlength="120" required></div>
+                  <div class="field"><label for="game-slug-<%= game.id %>">Slug</label><input class="field-control" id="game-slug-<%= game.id %>" name="slug" value="<%= game.slug %>" maxlength="120" pattern="[A-Za-z0-9-]+" required></div>
+                  <div class="field"><label for="game-genres-<%= game.id %>">Жанры через запятую</label><input class="field-control" id="game-genres-<%= game.id %>" name="genres" value="<%= game.genres.join(', ') %>"></div>
+                  <div class="field"><label for="game-cover-<%= game.id %>">URL обложки</label><input class="field-control" id="game-cover-<%= game.id %>" name="cover_url" value="<%= game.cover_url || '' %>"></div>
+                </div>
+                <label class="check-field"><input type="checkbox" name="is_new" value="1" <%= game.is_new ? 'checked' : '' %>><span>Новинка</span></label>
+                <button class="btn btn--outline" type="submit">Сохранить игру</button>
+              </form>
+
+              <section class="admin-subcategories" aria-label="Подкатегории игры <%= game.name %>">
+                <h3>Подкатегории</h3>
+                <% if (game.subcategories.length) { %>
+                  <% game.subcategories.forEach(function(subcategory) { %>
+                    <form class="admin-subcategory-form" action="/admin/subcategories/<%= subcategory.id %>/update" method="POST">
+                      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                      <label><span>Название</span><input class="field-control" name="name" value="<%= subcategory.name %>" maxlength="100" required></label>
+                      <label><span>Slug</span><input class="field-control" name="slug" value="<%= subcategory.slug %>" maxlength="120" pattern="[A-Za-z0-9-]+" <%= subcategory.slug === 'all' ? 'readonly' : '' %> required></label>
+                      <label><span>Порядок</span><input class="field-control" name="sort_order" type="number" value="<%= subcategory.sort_order %>" step="1"></label>
+                      <button class="btn btn--outline" type="submit">Сохранить</button>
+                    </form>
+                  <% }); %>
+                <% } else { %><p class="admin-empty">Подкатегорий пока нет.</p><% } %>
+                <form class="admin-subcategory-form" action="/admin/games/<%= game.id %>/subcategories" method="POST">
+                  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                  <label><span>Новая подкатегория</span><input class="field-control" name="name" maxlength="100" required></label>
+                  <label><span>Slug</span><input class="field-control" name="slug" maxlength="120" pattern="[A-Za-z0-9-]+" required></label>
+                  <label><span>Порядок</span><input class="field-control" name="sort_order" type="number" value="0" step="1"></label>
+                  <button class="btn btn--hot" type="submit">Добавить</button>
+                </form>
+              </section>
+            </article>
+          <% }); %>
+        </div>
+      <% } else { %><p class="surface-card admin-empty">По запросу игр не найдено.</p><% } %>
+    </section>
+
+    <section class="admin-section">
+      <div class="section-title-row"><div><p class="eyebrow">Категории</p><h2>Категории модов</h2></div><span class="tag-pill"><%= categories.length %></span></div>
+      <section class="surface-card admin-form-card">
+        <h3>Добавить категорию</h3>
+        <form class="admin-subcategory-form" action="/admin/categories/create" method="POST">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <label><span>Название</span><input class="field-control" name="name" maxlength="100" required></label>
+          <label><span>Slug</span><input class="field-control" name="slug" maxlength="120" pattern="[A-Za-z0-9-]+" required></label>
+          <label><span>Описание</span><input class="field-control" name="description" maxlength="300"></label>
+          <button class="btn btn--hot" type="submit">Создать</button>
+        </form>
+      </section>
+      <% if (categories.length) { %>
+        <div class="admin-list">
+          <% categories.forEach(function(category) { %>
+            <form class="surface-card admin-subcategory-form" action="/admin/categories/<%= category.id %>/update" method="POST">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <label><span>Название</span><input class="field-control" name="name" value="<%= category.name %>" maxlength="100" required></label>
+              <label><span>Slug (неизменяемый)</span><input class="field-control" name="slug" value="<%= category.slug %>" maxlength="120" pattern="[A-Za-z0-9-]+" readonly required></label>
+              <label><span>Описание</span><input class="field-control" name="description" value="<%= category.description || '' %>" maxlength="300"></label>
+              <button class="btn btn--outline" type="submit">Сохранить</button>
+            </form>
+          <% }); %>
+        </div>
+      <% } else { %><p class="surface-card admin-empty">Категорий пока нет.</p><% } %>
+    </section>
+  </div>
+</main>
+<%- include('../partials/footer') %>

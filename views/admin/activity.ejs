@@ -1,0 +1,30 @@
+<%- include('../partials/header', { pageTitle: 'Журнал действий' }) %>
+<main class="interior-main">
+  <div class="container page-stack">
+    <header class="page-heading">
+      <p class="eyebrow">Панель управления</p>
+      <h1 class="page-title">Журнал действий</h1>
+      <p class="page-intro">Последние 100 изменений, выполненных администраторами.</p>
+    </header>
+    <%- include('_navigation') %>
+    <% if (notice) { %><p class="admin-alert admin-alert--success" role="status"><%= notice %></p><% } %>
+    <% if (error) { %><p class="admin-alert admin-alert--error" role="alert"><%= error %></p><% } %>
+    <section class="admin-section">
+      <div class="section-title-row"><div><p class="eyebrow">Аудит</p><h2>Последние события</h2></div><span class="tag-pill"><%= actions.length %></span></div>
+      <% if (actions.length) { %>
+        <div class="admin-list">
+          <% actions.forEach(function(action) { %>
+            <article class="surface-card admin-row">
+              <div class="admin-row-main">
+                <strong><%= action.action %> · <%= action.target_type %> #<%= action.target_id || '—' %></strong>
+                <p><%= action.details || 'Без дополнительных сведений' %></p>
+                <small><%= action.admin_name %> · <%= action.created_at %><% if (action.admin_user_id) { %> · аккаунт #<%= action.admin_user_id %><% } %></small>
+              </div>
+            </article>
+          <% }); %>
+        </div>
+      <% } else { %><p class="surface-card admin-empty">Журнал пока пуст. Действия будут записываться после изменений в панели.</p><% } %>
+    </section>
+  </div>
+</main>
+<%- include('../partials/footer') %>

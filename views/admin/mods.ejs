@@ -1,0 +1,58 @@
+<%- include('../partials/header', { pageTitle: 'Управление модами' }) %>
+<main class="interior-main">
+  <div class="container page-stack">
+    <header class="page-heading">
+      <p class="eyebrow">Панель управления</p>
+      <h1 class="page-title">Моды и модерация</h1>
+      <p class="page-intro">Ищите записи, обновляйте содержание и управляйте доступностью в каталоге.</p>
+    </header>
+    <%- include('_navigation') %>
+    <% if (notice) { %><p class="admin-alert admin-alert--success" role="status"><%= notice %></p><% } %>
+    <% if (error) { %><p class="admin-alert admin-alert--error" role="alert"><%= error %></p><% } %>
+
+    <form class="admin-filter" action="/admin/mods" method="GET">
+      <label class="field"><span>Название или игра</span><input class="field-control" name="q" value="<%= search %>"></label>
+      <label class="field"><span>Доступность</span><select class="field-control" name="availability"><option value="">Все</option><option value="active" <%= availability === 'active' ? 'selected' : '' %>>Активные</option><option value="pending" <%= availability === 'pending' ? 'selected' : '' %>>Скрытые</option></select></label>
+      <label class="field"><span>Категория</span><select class="field-control" name="category_id"><option value="">Все</option><% categories.forEach(function(category) { %><option value="<%= category.id %>" <%= String(categoryId) === String(category.id) ? 'selected' : '' %>><%= category.name %></option><% }); %></select></label>
+      <label class="field"><span>Игра</span><select class="field-control" name="game_title"><option value="">Все</option><% games.forEach(function(game) { %><option value="<%= game.name %>" <%= gameTitle === game.name ? 'selected' : '' %>><%= game.name %></option><% }); %></select></label>
+      <button class="btn btn--outline" type="submit">Фильтровать</button>
+    </form>
+
+    <section class="admin-section">
+      <div class="section-title-row"><div><p class="eyebrow">Каталог</p><h2>Моды</h2></div><span class="tag-pill"><%= allMods.length %></span></div>
+      <% if (allMods.length) { %>
+        <div class="admin-list">
+          <% allMods.forEach(function(mod) { %>
+            <article class="surface-card admin-record">
+              <div class="admin-row-main">
+                <strong><a href="/mods/<%= mod.id %>"><%= mod.title %></a> · <%= mod.is_available ? 'Активен' : 'Скрыт' %></strong>
+                <small>#<%= mod.id %> · <%= mod.game_title %> · <%= mod.category_name || 'Без категории' %> · <%= mod.file_size_mb %> МБ</small>
+              </div>
+              <form class="form-stack admin-record-form" action="/admin/mods/<%= mod.id %>/update" method="POST">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <div class="form-grid">
+                  <div class="field"><label for="mod-title-<%= mod.id %>">Название</label><input class="field-control" id="mod-title-<%= mod.id %>" name="title" value="<%= mod.title %>" maxlength="160" required></div>
+                  <div class="field"><label for="mod-game-<%= mod.id %>">Игра</label><select class="field-control" id="mod-game-<%= mod.id %>" name="game_title" required><% if (!games.some(function(game) { return game.name === mod.game_title; })) { %><option value="<%= mod.game_title %>" selected><%= mod.game_title %></option><% } %><% games.forEach(function(game) { %><option value="<%= game.name %>" <%= game.name === mod.game_title ? 'selected' : '' %>><%= game.name %></option><% }); %></select></div>
+                  <div class="field"><label for="mod-version-<%= mod.id %>">Версия</label><input class="field-control" id="mod-version-<%= mod.id %>" name="game_version" value="<%= mod.game_version %>" maxlength="80" required></div>
+                  <div class="field"><label for="mod-category-<%= mod.id %>">Категория</label><select class="field-control" id="mod-category-<%= mod.id %>" name="category_id" required><% categories.forEach(function(category) { %><option value="<%= category.id %>" <%= mod.category_id === category.id ? 'selected' : '' %>><%= category.name %></option><% }); %></select></div>
+                  <div class="field"><label for="mod-size-<%= mod.id %>">Размер · МБ</label><input class="field-control" id="mod-size-<%= mod.id %>" name="file_size_mb" type="number" min="0" step="0.1" value="<%= mod.file_size_mb %>" required></div>
+                  <div class="field"><label for="mod-image-<%= mod.id %>">URL изображения</label><input class="field-control" id="mod-image-<%= mod.id %>" name="image_url" value="<%= mod.image_url || '' %>"></div>
+                  <div class="field"><label for="mod-source-<%= mod.id %>">Источник</label><input class="field-control" id="mod-source-<%= mod.id %>" name="source_url" type="url" value="<%= mod.source_url %>" required></div>
+                </div>
+                <div class="field"><label for="mod-description-<%= mod.id %>">Описание</label><textarea class="field-control" id="mod-description-<%= mod.id %>" name="description" rows="3" required><%= mod.description %></textarea></div>
+                <div class="field"><label for="mod-instructions-<%= mod.id %>">Инструкция</label><textarea class="field-control" id="mod-instructions-<%= mod.id %>" name="install_instructions" rows="3" required><%= mod.install_instructions %></textarea></div>
+                <label class="check-field"><input type="checkbox" name="is_nsfw" value="1" <%= mod.is_nsfw ? 'checked' : '' %>><span>Контент 18+</span></label>
+                <button class="btn btn--outline" type="submit">Сохранить изменения</button>
+              </form>
+              <form action="/admin/mods/<%= mod.id %>/availability" method="POST" onsubmit="return confirm('Изменить видимость этого мода?');">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <button class="btn <%= mod.is_available ? 'btn--remove' : 'btn--hot' %>" type="submit"><%= mod.is_available ? 'Скрыть из каталога' : 'Опубликовать' %></button>
+              </form>
+            </article>
+          <% }); %>
+        </div>
+      <% } else { %><p class="surface-card admin-empty">По заданным фильтрам модов не найдено.</p><% } %>
+    </section>
+  </div>
+</main>
+<%- include('../partials/footer') %>
