@@ -2213,18 +2213,6 @@ textarea.field-control{min-height:110px;resize:vertical}
 
 
 /* === CATALOG CLEAN FIX V2 START === */
-.catalog-main .games-sort-form {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 0px;
-  padding-right: clamp(14px,3vw,44px);
-}
-.catalog-main .catalog-view-switcher {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 8px;
-  padding-right: clamp(14px,3vw,44px);
-}
 .catalog-main .game-card,
 .catalog-main .game-card-media,
 .catalog-main .game-cover,
@@ -2267,17 +2255,6 @@ textarea.field-control{min-height:110px;resize:vertical}
 .catalog-main .game-card img,
 .catalog-main .game-cover img {
   object-position: top center !important;
-}
-.catalog-main .games-grid[data-view="grid"],
-.catalog-main .games-grid[data-view="compact"],
-.catalog-main .games-grid[data-view="cards"],
-.catalog-main .games-grid[data-view="three-col"] {
-  display: grid !important;
-  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-  gap: 16px !important;
-  padding-inline: clamp(14px,3vw,44px) !important;
-  width: 100% !important;
-  box-sizing: border-box !important;
 }
 /* === CATALOG LAYOUT FIX V1 END === */
 
@@ -2402,28 +2379,4 @@ textarea.field-control{min-height:110px;resize:vertical}
   .pill-navbar .nav-burger { display: none !important; }
 }
 /* === CLEAN BAR ONLY END === */
-
-
-/* === CATALOG HEADING & RIGHT SORT STACK START === */
-.interior-main.catalog-main {
-  padding-top: 6px !important;
-}
-.catalog-main .page-heading {
-  padding-left: clamp(14px,3vw,44px);
-  padding-right: clamp(14px,3vw,44px);
-  margin-top: 0 !important;
-}
-.catalog-main .games-sort-form {
-  display: flex !important;
-  justify-content: flex-end !important;
-  margin-top: -28px !important;
-  padding-right: clamp(14px,3vw,44px) !important;
-}
-.catalog-main .catalog-view-switcher {
-  display: flex !important;
-  justify-content: flex-end !important;
-  margin-top: 8px !important;
-  padding-right: clamp(14px,3vw,44px) !important;
-}
-/* === CATALOG HEADING & RIGHT SORT STACK END === */
 
