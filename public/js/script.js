@@ -316,6 +316,11 @@ document.addEventListener('DOMContentLoaded', () => {
     const catalogViewKey = 'hornyho_catalog_view';
     const setCatalogView = (view, persist = true) => {
       if (!catalogViews.has(view)) return;
+      const isRibbonView = view === 'ribbon';
+      const wasRibbonView = document.body.classList.contains('catalog-ribbon-mode');
+      if (isRibbonView && !wasRibbonView && window.scrollY > 0) window.scrollTo(0, 0);
+      document.documentElement.classList.toggle('catalog-ribbon-mode', isRibbonView);
+      document.body.classList.toggle('catalog-ribbon-mode', isRibbonView);
       gamesGrid.dataset.view = view;
       if (ribbonViewport) ribbonViewport.dataset.view = view;
       catalogViewButtons.forEach((button) => {
