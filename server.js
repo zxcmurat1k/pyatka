@@ -9,7 +9,7 @@ const crypto = require('crypto');
 const path = require('path');
 const fs = require('fs');
 const db = require('./db/database');
-const { sendCodeEmail } = require('./utils/mailer');
+const { sendPasswordResetCodeEmail } = require('./utils/mailer');
 
 const MAX_USERS = 50;
 const REGISTRATION_LIMIT_ERROR = 'Регистрация временно закрыта: достигнут лимит участников тестирования (50 человек).';
@@ -624,7 +624,7 @@ app.route('/register')
         }
         res.render('register', { step: 'form', formData: {} });
     })
-    .post(async (req, res) => {
+    .post((req, res) => {
         const name = (req.body.name || '').trim();
         const email = (req.body.email || '').trim().toLowerCase();
         const phone = (req.body.phone || '').trim() || 'Не указан';
@@ -662,7 +662,7 @@ app.route('/register')
             return res.render('register', {
                 step: 'verify',
                 formData: { email },
-                info: `Код уже был отправлен ранее. Повторная отправка доступна через ${waitSec} сек.`
+                info: `Код подтверждения уже создан. Новый код можно запросить через ${waitSec} сек.`
             });
         }
 
@@ -675,14 +675,12 @@ app.route('/register')
               .run(email, codeHash, payload, now + OTP_TTL_MS, now);
         })();
 
-        const mailRes = await sendCodeEmail(email, code, 'register');
-        const info = mailRes.mode === 'smtp'
-            ? 'Письмо с 6-значным кодом отправлено на вашу почту.'
-            : (mailRes.mode === 'fallback'
-                ? 'SMTP временно недоступен — код записан в лог сервера.'
-                : 'Код сформирован (SMTP ещё не подключён).');
-
-        res.render('register', { step: 'verify', formData: { email }, info, devCode: mailRes.devCode });
+        res.render('register', {
+            step: 'verify',
+            formData: { email },
+            info: 'Введите показанный код подтверждения. Он действует 10 минут.',
+            verificationCode: code
+        });
     });
 
 app.post('/register/verify', (req, res) => {
@@ -755,7 +753,7 @@ app.route('/forgot-password')
               .run(email, codeHash, now + OTP_TTL_MS, now);
         })();
 
-        const mailRes = await sendCodeEmail(email, code, 'reset');
+        const mailRes = await sendPasswordResetCodeEmail(email, code);
         const info = mailRes.mode === 'smtp'
             ? 'Код восстановления отправлен на вашу почту.'
             : 'Код восстановления сформирован (SMTP ещё не подключён).';

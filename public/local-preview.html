@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HornyHo — Локальный просмотр макета</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    body.local-preview-page {
+      margin: 0;
+      padding: 24px;
+      background: #120422;
+      color: #f7e6ec;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+    .local-preview-banner {
+      max-width: 1120px;
+      margin: 0 auto 20px;
+      padding: 14px 18px;
+      border: 1px solid rgba(247, 230, 236, 0.25);
+      border-radius: 12px;
+      background: rgba(24, 10, 32, 0.9);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .local-preview-banner p {
+      margin: 0;
+      font-size: 13px;
+      opacity: 0.9;
+    }
+    .local-preview-frame-wrap {
+      max-width: 1120px;
+      margin: 0 auto;
+      border: 1px solid rgba(247, 230, 236, 0.2);
+      border-radius: 14px;
+      overflow: hidden;
+      background: #19072d;
+    }
+    .local-preview-frame-wrap iframe {
+      display: block;
+      width: 100%;
+      min-height: 78vh;
+      border: 0;
+      background: #120422;
+    }
+  </style>
+</head>
+<body class="local-preview-page">
+  <div class="local-preview-banner">
+    <div>
+      <strong>Локальное превью HornyHo</strong>
+      <p>Автономный файл для просмотра без запуска Node.js. Укажите адрес запущенного стенда/туннеля или откройте с локального сервера.</p>
+    </div>
+    <div>
+      <label for="preview-target-url" style="font-size:12px; margin-right:6px;">URL:</label>
+      <input id="preview-target-url" type="url" value="http://127.0.0.1:3000/" style="padding:6px 10px; border-radius:8px; border:1px solid #c20a62; background:#120422; color:#f7e6ec;" />
+      <button id="preview-load-btn" type="button" style="padding:6px 12px; border-radius:8px; border:0; background:#c20a62; color:#f7e6ec; cursor:pointer; margin-left:6px;">Открыть</button>
+    </div>
+  </div>
+  <div class="local-preview-frame-wrap">
+    <iframe id="preview-frame" src="http://127.0.0.1:3000/" title="HornyHo Preview"></iframe>
+  </div>
+  <script>
+    (function () {
+      const input = document.getElementById("preview-target-url");
+      const btn = document.getElementById("preview-load-btn");
+      const frame = document.getElementById("preview-frame");
+      if (!input || !btn || !frame) return;
+      function applyUrl() {
+        const val = (input.value || "").trim();
+        if (val) frame.src = val;
+      }
+      btn.addEventListener("click", applyUrl);
+      input.addEventListener("keydown", function (e) {
+        if (e.key === "Enter") applyUrl();
+      });
+    })();
+  </script>
+</body>
+</html>

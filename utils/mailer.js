@@ -27,17 +27,11 @@ function createTransporter() {
     });
 }
 
-async function sendCodeEmail(to, code, purpose) {
+async function sendPasswordResetCodeEmail(to, code) {
     const allowDevPreview = process.env.NODE_ENV !== 'production' && process.env.MAIL_DEV_PREVIEW === '1';
-    const isReset = purpose === 'reset';
-    const subject = isReset
-        ? 'HornyHo — Код для сброса пароля'
-        : 'HornyHo — Подтверждение регистрации';
-
-    const title = isReset ? 'Сброс пароля' : 'Подтверждение регистрации';
-    const actionText = isReset
-        ? 'Вы запросили восстановление пароля в HornyHo.'
-        : 'Спасибо за регистрацию на портале HornyHo.';
+    const subject = 'HornyHo — Код для сброса пароля';
+    const title = 'Сброс пароля';
+    const actionText = 'Вы запросили восстановление пароля в HornyHo.';
 
     const html = `
       <div style="font-family:Inter,Arial,sans-serif;max-width:480px;margin:0 auto;padding:24px;background:#14161D;color:#F8FAFC;border-radius:12px;border:1px solid #2A2F3D;">
@@ -55,7 +49,7 @@ async function sendCodeEmail(to, code, purpose) {
     // Режим скелета: SMTP ещё не задан в .env
     if (!isSmtpConfigured()) {
         if (allowDevPreview) {
-            console.info(`[HORNYHO DEV MAIL PREVIEW] To: ${to} | Purpose: ${purpose} | Code: ${code}`);
+            console.info(`[HORNYHO DEV MAIL PREVIEW] To: ${to} | Purpose: reset | Code: ${code}`);
         }
         return {
             ok: true,
@@ -85,4 +79,4 @@ async function sendCodeEmail(to, code, purpose) {
     }
 }
 
-module.exports = { isSmtpConfigured, sendCodeEmail };
+module.exports = { isSmtpConfigured, sendPasswordResetCodeEmail };

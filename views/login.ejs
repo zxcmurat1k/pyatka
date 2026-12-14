@@ -42,10 +42,10 @@
         <% } else { %>
           <p class="eyebrow">Аккаунт · Шаг <%= currentStep === 'verify' ? '2 из 2' : '1 из 2' %></p>
           <h1 class="page-title"><%= currentStep === 'verify' ? 'Подтверди почту' : 'Создай аккаунт' %></h1>
-          <p class="page-intro"><%= currentStep === 'verify' ? 'Введи шестизначный код из письма.' : 'Регистрация откроет сохранение модпаков и отзывов.' %></p>
+          <p class="page-intro"><%= currentStep === 'verify' ? 'Введи шестизначный код, показанный ниже.' : 'Регистрация откроет сохранение модпаков и отзывов.' %></p>
           <% if (selectedAuthTab === 'register' && typeof error !== 'undefined' && error) { %><div class="notice notice--error"><%= error %></div><% } %>
           <% if (typeof info !== 'undefined' && info) { %><div class="notice"><%= info %></div><% } %>
-          <% if (typeof devCode !== 'undefined' && devCode) { %><div class="notice notice--dev">Код подтверждения: <strong><%= devCode %></strong></div><% } %>
+          <% if (typeof verificationCode !== 'undefined' && verificationCode) { %><div class="notice notice--dev" role="status">Код подтверждения: <strong><%= verificationCode %></strong> · действует 10 минут</div><% } %>
           <% if (currentStep === 'verify') { %>
             <form action="/register/verify" method="POST" class="form-stack">
               <input type="hidden" name="_csrf" value="<%= csrfToken %>">
@@ -62,7 +62,7 @@
               <div class="field"><label for="register-phone">Телефон · необязательно</label><input class="field-control" id="register-phone" type="tel" name="phone" value="<%= formValues.phone || '' %>"></div>
               <div class="field"><label for="register-password">Пароль · от 6 символов</label><input class="field-control" id="register-password" type="password" name="password" minlength="6" autocomplete="new-password" required></div>
               <div class="field"><label for="register-confirm">Повтори пароль</label><input class="field-control" id="register-confirm" type="password" name="password_confirm" minlength="6" autocomplete="new-password" required></div>
-              <button class="btn btn--hot btn--full" type="submit">Отправить код на почту</button>
+              <button class="btn btn--hot btn--full" type="submit">Создать аккаунт и показать код</button>
             </form>
           <% } %>
         <% } %>
