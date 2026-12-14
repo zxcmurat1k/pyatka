@@ -458,7 +458,7 @@ app.post('/mods/:id/reviews', requireAuth, (req, res) => {
 
 app.get('/about', (req, res) => res.redirect('/#about'));
 app.get('/privacy', (req, res) => res.redirect('/#data'));
-app.get('/faq', (req, res) => res.render('generic', { title: 'FAQ' }));
+app.get('/faq', (req, res) => res.redirect('/#guides'));
 
 app.route('/contacts')
     .get((req, res) => res.redirect(req.query.sent === '1' ? '/?sent=1#contacts' : '/#contacts'))
