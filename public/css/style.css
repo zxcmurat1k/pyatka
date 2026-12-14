@@ -1999,10 +1999,15 @@ textarea.field-control{min-height:110px;resize:vertical}
 
 /* 2. Единый стиль плашек разделов («Данные», «Гайды», «Контакты» как «О проекте») */
 .landing-section--data .eyebrow,
-.landing-section--guides .eyebrow,
-.landing-section--contacts .eyebrow{
+.landing-section--guides .eyebrow{
   background:var(--hot);
   color:var(--white);
+  border-color:var(--ink);
+  box-shadow:3px 3px 0 var(--ink);
+}
+.landing-section--contacts .eyebrow{
+  background:var(--cream);
+  color:var(--ink);
   border-color:var(--ink);
   box-shadow:3px 3px 0 var(--ink);
 }
