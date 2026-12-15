@@ -193,19 +193,6 @@ const seedCatalog = db.transaction(() => {
         seedGame.run(slug, game.name, JSON.stringify(game.genres), game.downloadsCount, game.isNew);
     }
 
-    let gameCount = db.prepare('SELECT COUNT(*) AS count FROM games').get().count;
-    for (const game of gameSeeds) {
-        if (gameCount >= 50) break;
-        const result = seedGame.run(
-            game.slug,
-            game.name,
-            JSON.stringify(game.genres),
-            0,
-            game.isNew || 0
-        );
-        gameCount += result.changes;
-    }
-
     const updateGameDownloads = db.prepare('UPDATE games SET downloads_count = ? WHERE slug = ?');
     for (const [slug, game] of existingGames) {
         updateGameDownloads.run(game.downloadsCount, slug);
