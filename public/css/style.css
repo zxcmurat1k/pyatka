@@ -2483,3 +2483,46 @@ body.catalog-ribbon-mode .games-grid[data-view=ribbon]{
   min-height:0;
 }
 
+/* Match interior pages to catalog background and heading rhythm. */
+.page-pattern-builder,
+.page-pattern-info,
+.page-pattern-contacts,
+.page-pattern-account{
+  background-color:var(--void);
+  background-image:
+    linear-gradient(rgba(247,230,236,.06) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(247,230,236,.06) 1px,transparent 1px);
+  background-size:26px 26px;
+  background-attachment:fixed;
+}
+.page-pattern-default .interior-main{
+  background-color:var(--void);
+  background-image:
+    linear-gradient(rgba(247,230,236,.06) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(247,230,236,.06) 1px,transparent 1px);
+  background-size:26px 26px;
+}
+.interior-main:not(.catalog-main){
+  padding-top:16px;
+}
+.interior-main:not(.catalog-main) .page-stack{
+  gap:22px;
+}
+.interior-main:not(.catalog-main) .page-heading{
+  max-width:900px;
+}
+.interior-main:not(.catalog-main) .page-heading .eyebrow{
+  margin-bottom:6px;
+}
+.interior-main:not(.catalog-main) .page-title{
+  font-size:clamp(30px,4vw,50px);
+}
+.interior-main:not(.catalog-main) .page-intro{
+  margin-top:8px;
+}
+@media(max-width:680px){
+  .interior-main:not(.catalog-main) .page-stack{
+    gap:16px;
+  }
+}
+
