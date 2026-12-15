@@ -2536,3 +2536,40 @@ body.catalog-ribbon-mode .games-grid[data-view=ribbon]{
   gap:12px;
 }
 
+/* Keep header controls compact and adjacent in both account states. */
+.pill-navbar{
+  width:fit-content;
+  min-width:0;
+  max-width:calc(100vw - 24px);
+  justify-content:flex-start;
+  gap:12px;
+  padding-inline:10px;
+}
+.pill-navbar .nav-brand{
+  margin:0;
+  padding:0;
+  gap:0;
+}
+.pill-navbar .nav-search-toggle{
+  margin:0 !important;
+}
+.pill-navbar .nav-links{
+  margin:0;
+  gap:12px;
+}
+.pill-navbar .nav-links a{
+  padding-inline:6px;
+}
+.pill-navbar .nav-actions{
+  margin:0;
+  gap:12px;
+}
+@media(max-width:768px){
+  .pill-navbar .nav-nsfw-toggle{
+    display:inline-flex;
+  }
+  .mobile-nsfw-fab{
+    display:none;
+  }
+}
+
