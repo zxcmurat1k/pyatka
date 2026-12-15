@@ -708,6 +708,8 @@ textarea.field-control{min-height:110px;resize:vertical}
 .nav-nsfw-toggle[aria-pressed=true] .nav-nsfw-switch{border-color:var(--hot);background:var(--hot)}
 .nav-nsfw-toggle[aria-pressed=true] .nav-nsfw-switch>span{transform:translateX(14px)}
 .nav-nsfw-toggle:focus-visible{outline:2px solid var(--cream);outline-offset:3px}
+.nav-nsfw-toggle.nsfw-toggle-initializing,
+.nav-nsfw-toggle.nsfw-toggle-initializing *{transition:none!important}
 .btn-icon img{width:18px;height:18px;object-fit:contain;filter:brightness(0)}
 .btn--hot .btn-icon img{filter:brightness(0) invert(1)}
 .social-link img{width:22px;height:22px;object-fit:contain;filter:brightness(0) invert(1)}

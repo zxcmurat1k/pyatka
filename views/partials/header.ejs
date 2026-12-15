@@ -52,7 +52,7 @@
         <a href="/catalog" class="<%= currentPage === 'catalog' ? 'active' : '' %>">Каталог игр</a>
         <a href="/modpack" class="<%= currentPage === 'builder' ? 'active' : '' %>">Сборщик <% if (typeof cartCount !== 'undefined' && cartCount > 0) { %><b class="nav-count"><%= cartCount %></b><% } %></a>
       </div>
-      <button type="button" class="nav-nsfw-toggle" id="navNsfwToggle" aria-pressed="false" aria-label="Показать контент 18+" aria-controls="game-mod-filters" data-nsfw-param="nsfw">
+      <button type="button" class="nav-nsfw-toggle nsfw-toggle-initializing" id="navNsfwToggle" aria-pressed="false" aria-label="Показать контент 18+" aria-controls="game-mod-filters" data-nsfw-param="nsfw">
         <span>NSFW</span>
         <span class="nav-nsfw-switch" aria-hidden="true"><span></span></span>
       </button>

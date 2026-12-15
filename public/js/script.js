@@ -294,6 +294,7 @@ document.addEventListener('DOMContentLoaded', () => {
       ? urlState
       : window.localStorage.getItem(nsfwStorageKey) === 'true';
     applyToggleState(initEnabled);
+    nsfwButtons.forEach((btn) => btn.classList.remove('nsfw-toggle-initializing'));
 
     nsfwButtons.forEach((btn) => {
       btn.addEventListener('click', () => {
