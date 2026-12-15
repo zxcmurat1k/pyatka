@@ -1,0 +1,18 @@
+<%- include('partials/header', { pageTitle: 'Подтверждение выхода' }) %>
+<main class="interior-main">
+  <div class="container page-stack">
+    <header class="page-heading">
+      <p class="eyebrow">Аккаунт · Выход</p>
+      <h1 class="page-title">Точно выйти?</h1>
+      <p class="page-intro">Вы уверены, что хотите завершить сеанс?</p>
+    </header>
+    <section class="surface-card logout-confirm-card">
+      <form action="/logout" method="POST" class="logout-confirm-actions">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <button class="btn btn--hot" type="submit">Да, выйти</button>
+        <a class="btn btn--outline" href="/profile">Нет, вернуться в профиль</a>
+      </form>
+    </section>
+  </div>
+</main>
+<%- include('partials/footer') %>

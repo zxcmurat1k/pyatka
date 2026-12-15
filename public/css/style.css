@@ -2527,4 +2527,12 @@ body.catalog-ribbon-mode .games-grid[data-view=ribbon]{
     gap:16px;
   }
 }
+.logout-confirm-card{
+  padding:20px;
+}
+.logout-confirm-actions{
+  display:flex;
+  flex-wrap:wrap;
+  gap:12px;
+}
 

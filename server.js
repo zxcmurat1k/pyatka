@@ -797,6 +797,10 @@ app.post('/forgot-password/verify', (req, res) => {
     res.redirect('/login?msg=ResetSent');
 });
 
+app.get('/logout', requireAuth, (req, res) => {
+    res.render('logout_confirm');
+});
+
 app.post('/logout', (req, res) => {
     req.session.destroy(() => {
         res.clearCookie('connect.sid');

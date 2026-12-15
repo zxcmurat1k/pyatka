@@ -86,7 +86,7 @@ The homepage showcase uses the database's real available SFW mods and their real
 | `categories` | All category rows |
 | `currentPage` | `index`, `catalog`, `builder`, `contacts`, `admin`, `profile`, `login`, or empty string |
 
-## HTTP Endpoints (48)
+## HTTP Endpoints (49)
 
 All requests use the global rate limiter. POST requests use CSRF validation except multipart requests; `/admin/mods` has explicit CSRF validation. Auth/contact POST routes also use the auth limiter. `requireAuth` rechecks blocked status, and `requireAdmin` rechecks the current database role and block state on each request.
 
@@ -106,11 +106,12 @@ All requests use the global rate limiter. POST requests use CSRF validation exce
 | GET | `/login` | — | Render login |
 | POST | `/login` | CSRF, auth limiter | Authenticate and create session |
 | GET | `/register` | — | Render registration form or closed state |
-| POST | `/register` | CSRF, auth limiter | Validate form and send registration OTP |
+| POST | `/register` | CSRF, auth limiter | Validate form, create registration OTP and render it on-page |
 | POST | `/register/verify` | CSRF, auth limiter | Verify registration OTP and create user |
 | GET | `/forgot-password` | — | Render OTP request step |
 | POST | `/forgot-password` | CSRF, auth limiter | Create and send password reset OTP |
 | POST | `/forgot-password/verify` | CSRF, auth limiter | Verify reset OTP and update password |
+| GET | `/logout` | `requireAuth` | Render logout confirmation |
 | POST | `/logout` | CSRF | Destroy session and redirect home |
 | GET | `/profile` | `requireAuth` | Render saved modpacks and favorites |
 | POST | `/profile/password` | `requireAuth`, CSRF | Validate and update password |
@@ -145,7 +146,7 @@ Unknown paths render `views/error.ejs` with HTTP 404; the error middleware rende
 
 ### View Inventory and Link Coverage
 
-There are no separate route modules; HTTP routes are registered in `server.js`. The 48 endpoints above include the four two-method `app.route()` chains. Main navigation links the catalog and builder; the account icon links to login or authenticated profile, and admins get an admin link. Footer FAQ and contacts links lead to homepage anchors.
+There are no separate route modules; HTTP routes are registered in `server.js`. The 49 endpoints above include the four two-method `app.route()` chains. Main navigation links the catalog and builder; the account icon links to login or authenticated profile, and admins get an admin link. The authenticated logout icon opens a confirmation page with a CSRF-protected POST form. Footer FAQ and contacts links lead to homepage anchors.
 
 | View(s) | Route/render use and discoverability |
 |---|---|
@@ -155,6 +156,7 @@ There are no separate route modules; HTTP routes are registered in `server.js`. 
 | `views/mod_details.ejs` | `GET /mods/:id`; reached from mod cards, lists, and related-mod links |
 | `views/modpack_builder.ejs` | `GET /modpack`; top navigation and homepage |
 | `views/profile.ejs` | `GET /profile`; authenticated account link |
+| `views/logout_confirm.ejs` | `GET /logout`; authenticated logout trigger, confirm by CSRF-protected POST or cancel to profile |
 | `views/login.ejs`, `views/register.ejs`, `views/forgot_password.ejs` | Auth routes; registration is included through login tabs, password reset through its login link |
 | `views/admin/dashboard.ejs`, `games.ejs`, `mods.ejs`, `users.ejs`, `activity.ejs` | Admin-guarded routes; dashboard links and `views/admin/_navigation.ejs`; create/edit forms keep CSRF and existing field names and now accept `download_url` alongside `source_url` |
 | `views/error.ejs` | 404 and 500 error handlers; not a normal navigation page |
