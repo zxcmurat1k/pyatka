@@ -2485,6 +2485,33 @@ body.catalog-ribbon-mode .games-grid[data-view=ribbon]{
   min-height:0;
 }
 
+body.page-auth .page-shell{
+  display:flex;
+  flex-direction:column;
+  min-height:100vh;
+  min-height:100svh;
+}
+body.page-auth .interior-main{
+  flex:1 0 auto;
+  padding-top:126px;
+  padding-bottom:48px;
+}
+body.page-auth .auth-tab{
+  min-height:48px;
+  font-size:16px;
+}
+@media(max-width:680px){
+  body.page-auth .interior-main{
+    padding-top:116px;
+    padding-bottom:36px;
+  }
+}
+@media(max-width:420px){
+  body.page-auth .auth-tab{
+    font-size:14px;
+  }
+}
+
 /* Match interior pages to catalog background and heading rhythm. */
 .page-pattern-builder,
 .page-pattern-info,
