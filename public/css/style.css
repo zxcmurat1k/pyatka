@@ -2621,4 +2621,23 @@ body.page-logout .interior-main{
     padding-bottom:36px;
   }
 }
+@media(max-height:480px){
+  body.page-logout .interior-main{
+    padding-top:84px;
+    padding-bottom:12px;
+  }
+  body.page-logout .interior-main .page-stack{
+    gap:12px;
+  }
+  body.page-logout .page-title{
+    font-size:clamp(28px,4vw,42px);
+  }
+  body.page-logout .logout-confirm-card{
+    padding:12px;
+  }
+  body.page-logout .logout-confirm-actions .btn{
+    min-height:40px;
+    padding-block:8px;
+  }
+}
 
