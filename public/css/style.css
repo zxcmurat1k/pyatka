@@ -2600,3 +2600,25 @@ body.page-auth .auth-tab{
   }
 }
 
+body.page-pattern-account .interior-main{
+  padding-top:126px;
+}
+body.page-logout .page-shell{
+  display:flex;
+  flex-direction:column;
+  min-height:100vh;
+  min-height:100svh;
+}
+body.page-logout .interior-main{
+  flex:1 0 auto;
+  padding-bottom:48px;
+}
+@media(max-width:680px){
+  body.page-pattern-account .interior-main{
+    padding-top:116px;
+  }
+  body.page-logout .interior-main{
+    padding-bottom:36px;
+  }
+}
+

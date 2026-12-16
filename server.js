@@ -150,6 +150,7 @@ app.use((req, res, next) => {
         p.startsWith('/contacts') ? 'contacts' :
         p.startsWith('/admin') ? 'admin' :
         p.startsWith('/profile') ? 'profile' :
+        p === '/logout' ? 'logout' :
         (p.startsWith('/login') || p.startsWith('/register') || p.startsWith('/forgot-password')) ? 'login' : '';
     next();
 });
