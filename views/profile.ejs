@@ -16,8 +16,8 @@
         <form action="/profile/password" method="POST" class="form-stack">
           <input type="hidden" name="_csrf" value="<%= csrfToken %>">
           <% if (typeof passwordError !== 'undefined' && passwordError) { %><p class="form-error"><%= passwordError %></p><% } %>
-          <div class="field"><label for="admin-password">Новый пароль</label><input class="field-control" id="admin-password" type="password" name="password" minlength="12" required></div>
-          <div class="field"><label for="admin-password-confirm">Повторите пароль</label><input class="field-control" id="admin-password-confirm" type="password" name="password_confirm" minlength="12" required></div>
+          <div class="field"><label for="admin-password">Новый пароль</label><input class="field-control" id="admin-password" type="password" name="password" autocomplete="new-password" minlength="12" required></div>
+          <div class="field"><label for="admin-password-confirm">Повторите пароль</label><input class="field-control" id="admin-password-confirm" type="password" name="password_confirm" autocomplete="new-password" minlength="12" required></div>
           <button type="submit" class="btn btn--hot">Сменить пароль</button>
         </form>
       </section>

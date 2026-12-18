@@ -53,7 +53,7 @@
           <article class="game-directory-card" data-game-card data-search="<%= `${game.name} ${game.genres.join(' ')}` %>">
             <%# BUG-038 + vertical/tiles resolver: показываем обложку под активный режим или типографический fallback %>
             <% const initialCover = game.vertical_cover_url || game.tile_cover_url || game.cover_url || ''; %>
-            <a class="game-poster <%= initialCover ? 'game-poster--covered' : 'game-poster--text-fallback' %>" href="/catalog/<%= game.slug %>" draggable="false" aria-label="Открыть моды для <%= game.name %>" data-vertical-src="<%= game.vertical_cover_url || '' %>" data-tile-src="<%= game.tile_cover_url || '' %>">
+            <a class="game-poster <%= initialCover ? 'game-poster--covered' : 'game-poster--text-fallback' %>" href="/catalog/<%= game.slug %>" draggable="false" aria-label="Открыть моды для <%= game.name %>" data-vertical-src="<%= game.vertical_cover_url || '' %>" data-tile-src="<%= game.tile_cover_url || '' %>" data-cover-src="<%= game.cover_url || '' %>">
               <% if (initialCover) { %>
                 <img class="game-poster-image" src="<%= initialCover %>" alt="<%= game.name %>" loading="lazy"
                   onerror="this.hidden=true;this.parentElement.classList.remove('game-poster--covered');this.parentElement.classList.add('game-poster--text-fallback')">
@@ -93,6 +93,7 @@
     <p class="surface-card empty-state game-empty-state" data-empty-games hidden>
       <strong>Игр не найдено</strong>
       <span>Измени поисковый запрос или сортировку.</span>
+      <a class="btn btn--outline" href="/catalog">Сбросить фильтры</a>
     </p>
   </div>
 </main>

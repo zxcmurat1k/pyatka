@@ -6,7 +6,8 @@
     .map(function(step) { return step.replace(/^\s*\d+[\.)]\s*/, '').trim(); })
     .filter(Boolean);
 %>
-<main class="interior-main">
+<main class="interior-main mod-details-main" <%= mod.is_nsfw ? 'data-nsfw-content="true"' : '' %>>
+  <% if (mod.is_nsfw) { %><p class="nsfw-detail-lock" role="status">18+ · Включи показ контента в настройках</p><% } %>
   <div class="container page-stack">
     <a class="text-back" href="/catalog">← Назад в каталог</a>
     <div class="detail-layout">

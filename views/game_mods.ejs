@@ -98,7 +98,7 @@
     <% if (mods.length) { %>
       <div class="game-mod-list">
         <% mods.forEach(function(mod) { %>
-          <article class="surface-card game-mod-row">
+          <article class="surface-card game-mod-row" data-nsfw-content="<%= mod.is_nsfw ? 'true' : 'false' %>">
             <div class="game-mod-row-content">
               <div class="game-mod-row-heading">
                 <div>
@@ -132,6 +132,7 @@
                 <% } %>
               </div>
             </footer>
+            <% if (mod.is_nsfw) { %><span class="nsfw-content-lock" role="status">18+ · Включи показ контента</span><% } %>
           </article>
         <% }); %>
       </div>
