@@ -538,6 +538,29 @@ textarea.field-control{min-height:110px;resize:vertical}
   .game-mod-actions .btn{font-size:10px}
   .game-mod-row{padding:15px}
 }
+@media(max-width:520px){
+  .builder-guide .builder-tab span{font-size:9px}
+}
+@media(max-width:480px){
+  .builder-guide .builder-tabs{
+    grid-template-columns:.85fr 1fr .85fr 1.2fr 1.4fr;
+    gap:4px;
+  }
+  .builder-guide .builder-tab span{font-size:9.5px}
+}
+@media(max-width:400px){
+  .builder-guide .builder-tab span{font-size:8.5px}
+}
+@media(max-width:360px){
+  .builder-guide .builder-tabs{
+    grid-template-columns:repeat(6,minmax(0,1fr));
+    gap:5px;
+  }
+  .builder-guide .builder-tab:nth-child(-n+3){grid-column:span 2}
+  .builder-guide .builder-tab:nth-child(4){grid-column:2/span 2}
+  .builder-guide .builder-tab:nth-child(5){grid-column:4/span 2}
+  .builder-guide .builder-tab span{font-size:8.5px}
+}
 
 .page-pattern-catalog{background-color:var(--void);background-image:linear-gradient(rgba(247,230,236,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(247,230,236,.045) 1px,transparent 1px);background-size:28px 28px;background-attachment:fixed}
 .page-pattern-builder{background-color:var(--void);background-image:repeating-linear-gradient(-45deg,rgba(247,230,236,.035) 0 1px,transparent 1px 14px);background-attachment:fixed}
