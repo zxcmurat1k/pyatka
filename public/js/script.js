@@ -24,7 +24,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const navBurger = document.getElementById('navBurger');
   const navLinks = document.getElementById('navLinks');
-  const navMenuClose = document.getElementById('navMenuClose');
   const closeMobileNav = () => {
     document.body.classList.remove('nav-open');
     if (navBurger) {
@@ -38,7 +37,6 @@ document.addEventListener('DOMContentLoaded', () => {
       navBurger.setAttribute('aria-expanded', String(open));
       navBurger.setAttribute('aria-label', open ? 'Закрыть меню' : 'Открыть меню');
     });
-    if (navMenuClose) navMenuClose.addEventListener('click', closeMobileNav);
     if (navLinks) {
       navLinks.querySelectorAll('a').forEach((link) => {
         link.addEventListener('click', closeMobileNav);
