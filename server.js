@@ -817,8 +817,26 @@ app.get('/profile', requireAuth, (req, res) => {
     res.render('profile', {
         modpacks,
         favorites,
+        modpackDeleted: req.query.modpack === 'deleted',
+        modpackNotFound: req.query.modpack === 'not-found',
         passwordResetRequired: !!req.session.passwordResetRequired
     });
+});
+
+app.post('/profile/modpacks/:id/delete', requireAuth, checkCsrf, (req, res) => {
+    const modpackId = Number(req.params.id);
+    if (!Number.isSafeInteger(modpackId) || modpackId < 1) return res.redirect(303, '/profile?modpack=not-found');
+
+    const deleteModpack = db.transaction((id, userId) => {
+        const ownedModpack = db.prepare(`SELECT id FROM modpacks WHERE id = ? AND user_id = ?`).get(id, userId);
+        if (!ownedModpack) return false;
+        db.prepare(`DELETE FROM modpack_items WHERE modpack_id = ?`).run(id);
+        db.prepare(`DELETE FROM modpacks WHERE id = ? AND user_id = ?`).run(id, userId);
+        return true;
+    });
+
+    if (!deleteModpack(modpackId, req.session.user.id)) return res.redirect(303, '/profile?modpack=not-found');
+    res.redirect(303, '/profile?modpack=deleted');
 });
 
 app.post('/profile/password', requireAuth, (req, res) => {

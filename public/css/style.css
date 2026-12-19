@@ -269,6 +269,8 @@ textarea.field-control{min-height:110px;resize:vertical}
 .saved-pack-main{flex:1;min-width:0}
 .saved-pack-main h3{margin:0;font:800 17px var(--font-display)}
 .saved-pack-main>p{margin:6px 0;color:var(--muted);font-size:12px}
+.saved-pack-actions{display:flex;align-items:center;gap:10px;flex:none}
+.saved-pack-actions .btn{min-height:36px;padding:7px 10px}
 .pack-items{margin-top:12px;color:var(--cream);font-size:12px}
 .pack-items summary{cursor:pointer;font-weight:800}
 .pack-items ul{padding-left:18px;color:var(--muted)}

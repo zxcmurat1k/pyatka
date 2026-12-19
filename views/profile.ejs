@@ -25,6 +25,8 @@
 
     <section class="page-section">
       <div class="section-title-row"><div><p class="eyebrow">Сохранённое</p><h2>Мои сборки</h2></div><a class="text-back" href="/modpack">Открыть сборщик →</a></div>
+      <% if (typeof modpackDeleted !== 'undefined' && modpackDeleted) { %><p class="notice notice--success" role="status">Сборка удалена.</p><% } %>
+      <% if (typeof modpackNotFound !== 'undefined' && modpackNotFound) { %><p class="notice notice--error" role="alert">Сборка не найдена или у вас нет доступа к ней.</p><% } %>
       <% if (Array.isArray(modpacks) && modpacks.length) { %>
         <div class="saved-packs">
           <% modpacks.forEach(function(pack, index) { %>
@@ -44,7 +46,13 @@
                   </details>
                 <% } else { %><p>Список модов недоступен.</p><% } %>
               </div>
-              <span class="tag-pill"><%= pack.status || 'new' %></span>
+              <div class="saved-pack-actions">
+                <span class="tag-pill"><%= pack.status || 'new' %></span>
+                <form action="/profile/modpacks/<%= pack.id %>/delete" method="POST" onsubmit="return confirm('Удалить сохранённую сборку?');">
+                  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                  <button class="btn btn--remove" type="submit">Удалить</button>
+                </form>
+              </div>
             </article>
           <% }); %>
         </div>
