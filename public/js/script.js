@@ -24,20 +24,33 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const navBurger = document.getElementById('navBurger');
   const navLinks = document.getElementById('navLinks');
+  const navMenuClose = document.getElementById('navMenuClose');
   const closeMobileNav = () => {
     document.body.classList.remove('nav-open');
-    if (navBurger) navBurger.setAttribute('aria-expanded', 'false');
+    if (navBurger) {
+      navBurger.setAttribute('aria-expanded', 'false');
+      navBurger.setAttribute('aria-label', 'Открыть меню');
+    }
   };
   if (navBurger) {
     navBurger.addEventListener('click', () => {
       const open = document.body.classList.toggle('nav-open');
       navBurger.setAttribute('aria-expanded', String(open));
+      navBurger.setAttribute('aria-label', open ? 'Закрыть меню' : 'Открыть меню');
     });
+    if (navMenuClose) navMenuClose.addEventListener('click', closeMobileNav);
     if (navLinks) {
       navLinks.querySelectorAll('a').forEach((link) => {
         link.addEventListener('click', closeMobileNav);
       });
     }
+    document.addEventListener('click', (event) => {
+      if (document.body.classList.contains('nav-open')
+        && event.target instanceof Element
+        && !event.target.closest('.pill-navbar')) {
+        closeMobileNav();
+      }
+    });
     document.addEventListener('keydown', (event) => {
       if (event.key === 'Escape') closeMobileNav();
     });
@@ -315,6 +328,7 @@ document.addEventListener('DOMContentLoaded', () => {
   let scheduleRibbonElevation = () => {};
   if (gamesGrid && catalogViewButtons.length) {
     const catalogViewKey = 'hornyho_catalog_view';
+    const mobileCatalogQuery = window.matchMedia('(max-width: 760px)');
     const setCatalogView = (view, persist = true) => {
       if (!catalogViews.has(view)) return;
       const isRibbonView = view === 'ribbon';
@@ -345,8 +359,23 @@ document.addEventListener('DOMContentLoaded', () => {
       if (persist) window.localStorage.setItem(catalogViewKey, view);
       scheduleRibbonElevation();
     };
+    const normalizeMobileView = (view) => mobileCatalogQuery.matches && view === 'large' ? 'grid' : view;
+    const syncCatalogViewForViewport = () => {
+      if (mobileCatalogQuery.matches && gamesGrid.dataset.view === 'large') {
+        setCatalogView('grid', false);
+      } else if (!mobileCatalogQuery.matches
+        && window.localStorage.getItem(catalogViewKey) === 'large'
+        && gamesGrid.dataset.view !== 'large') {
+        setCatalogView('large', false);
+      }
+    };
     const storedView = window.localStorage.getItem(catalogViewKey);
-    setCatalogView(storedView && catalogViews.has(storedView) ? storedView : 'ribbon', false);
+    setCatalogView(normalizeMobileView(storedView && catalogViews.has(storedView) ? storedView : 'ribbon'), false);
+    if (typeof mobileCatalogQuery.addEventListener === 'function') {
+      mobileCatalogQuery.addEventListener('change', syncCatalogViewForViewport);
+    } else {
+      mobileCatalogQuery.addListener(syncCatalogViewForViewport);
+    }
     catalogViewButtons.forEach((button) => {
       button.addEventListener('click', () => setCatalogView(button.dataset.catalogViewButton));
     });

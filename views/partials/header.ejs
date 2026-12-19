@@ -8,7 +8,7 @@
   <%# BUG-037: Google Fonts заменены на локальный CSS-fallback (ERR_SSL_PROTOCOL_ERROR на живом сервере) %>
   <%# Когда ivanus подготовит .woff2-файлы — положи их в /public/fonts/ и подключи через @font-face в style.css %>
   <link rel="stylesheet" href="/css/fonts.css">
-  <link rel="stylesheet" href="/css/style.css?v=18">
+  <link rel="stylesheet" href="/css/style.css?v=20">
   <%# BUG-036..041: патчи UI %>
   <link rel="stylesheet" href="/css/bugs.css?v=1">
 </head>
@@ -53,6 +53,7 @@
         <span class="nav-nsfw-switch" aria-hidden="true"><span></span></span>
       </button>
       <div class="nav-links" id="navLinks">
+        <button type="button" class="nav-menu-close" id="navMenuClose" aria-label="Закрыть меню">×</button>
         <a href="/catalog" class="<%= currentPage === 'catalog' ? 'active' : '' %>">Каталог игр</a>
         <a href="/modpack" class="<%= currentPage === 'builder' ? 'active' : '' %>">Сборщик <% if (typeof cartCount !== 'undefined' && cartCount > 0) { %><b class="nav-count"><%= cartCount %></b><% } %></a>
       </div>
@@ -72,7 +73,7 @@
         <% if (!hasUser) { %>
             <a href="/login" class="nav-button nav-user-link nav-login-btn <%= currentPage === 'login' ? 'active' : '' %>" aria-label="Вход" title="Вход"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" class="nav-login-icon" aria-hidden="true"><path d="M13.5 3h5A2.5 2.5 0 0 1 21 5.5v13a2.5 2.5 0 0 1-2.5 2.5h-5a1.5 1.5 0 0 1 0-3h5a.5.5 0 0 0 .5-.5v-13a.5.5 0 0 0-.5-.5h-5a1.5 1.5 0 0 1 0-3zm-3.06 4.44 3.5 3.5a1.5 1.5 0 0 1 0 2.12l-3.5 3.5a1.5 1.5 0 1 1-2.12-2.12l.94-.94H3.5a1.5 1.5 0 0 1 0-3h5.74l-.94-.94a1.5 1.5 0 1 1 2.12-2.12z"/></svg></a>
           <% } %>
-        <button type="button" class="nav-burger" id="navBurger" aria-label="Открыть меню" aria-expanded="false">
+        <button type="button" class="nav-burger" id="navBurger" aria-label="Открыть меню" aria-expanded="false" aria-controls="navLinks">
           <span></span><span></span><span></span>
         </button>
       </div>

@@ -2641,3 +2641,99 @@ body.page-logout .interior-main{
   }
 }
 
+.nav-menu-close{
+  display:none;
+}
+@media(max-width:1120px){
+  .pill-navbar .nav-links{
+    position:absolute;
+    top:calc(100% + 10px);
+    right:0;
+    bottom:auto;
+    left:auto;
+    z-index:101;
+    display:flex;
+    flex-direction:column;
+    align-items:stretch;
+    justify-content:flex-start;
+    gap:5px;
+    width:min(280px,calc(100vw - 32px));
+    min-width:0;
+    max-height:calc(100vh - 92px);
+    max-height:calc(100dvh - 92px);
+    overflow-y:auto;
+    margin:0;
+    padding:50px 12px 12px;
+    border:2px solid var(--cream);
+    border-radius:12px;
+    background:var(--ink);
+    box-shadow:4px 4px 0 var(--hot);
+    opacity:0;
+    visibility:hidden;
+    pointer-events:none;
+    transform:translateY(-8px) scale(.98);
+    transform-origin:top right;
+    transition:opacity .2s ease,transform .2s var(--ease),visibility .2s linear;
+  }
+  body.nav-open .pill-navbar .nav-links{
+    opacity:1;
+    visibility:visible;
+    pointer-events:auto;
+    transform:translateY(0) scale(1);
+  }
+  .pill-navbar .nav-links a{
+    padding:10px 12px;
+    font:800 18px var(--font-display);
+    color:var(--cream);
+  }
+  .pill-navbar .nav-menu-close{
+    position:absolute;
+    top:8px;
+    right:8px;
+    width:34px;
+    height:34px;
+    display:grid;
+    place-items:center;
+    padding:0;
+    border:1.5px solid var(--cream);
+    border-radius:8px;
+    background:var(--hot);
+    color:var(--white);
+    font-size:24px;
+    line-height:1;
+  }
+  .pill-navbar .nav-burger{
+    display:inline-flex;
+  }
+  .pill-navbar .nav-burger span{
+    transition:transform .2s var(--ease),opacity .15s ease;
+  }
+  body.nav-open .pill-navbar .nav-burger span:first-child{
+    transform:translateY(7px) rotate(45deg);
+  }
+  body.nav-open .pill-navbar .nav-burger span:nth-child(2){
+    opacity:0;
+  }
+  body.nav-open .pill-navbar .nav-burger span:last-child{
+    transform:translateY(-7px) rotate(-45deg);
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  .pill-navbar .nav-links,
+  .pill-navbar .nav-burger span{
+    transition:none;
+  }
+}
+@media(max-width:760px){
+  .interior-main.catalog-main,
+  .interior-main.builder-page{
+    padding-top:100px;
+  }
+  .catalog-main .catalog-view-switcher{
+    grid-template-columns:repeat(3,minmax(0,1fr));
+  }
+  .catalog-main .catalog-view-button[data-catalog-view-button=large]{
+    display:none;
+  }
+}
+
