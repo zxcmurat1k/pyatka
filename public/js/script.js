@@ -96,6 +96,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  const nsfwStorageKey = 'hornyho_nsfw_toggle';
   const nav = document.querySelector('.pill-navbar');
   const navIndicator = document.getElementById('navActiveIndicator');
   if (nav && navIndicator) {
@@ -161,6 +162,13 @@ document.addEventListener('DOMContentLoaded', () => {
         if (target.target === '_blank') return;
         const destination = new URL(target.href, window.location.href);
         if (destination.origin === window.location.origin) {
+          if (destination.pathname === '/catalog') {
+            const nsfwEnabled = document.body.dataset.nsfwAgeVerified === 'true'
+              && window.localStorage.getItem(nsfwStorageKey) === 'true';
+            if (nsfwEnabled) destination.searchParams.set('nsfw', '1');
+            else destination.searchParams.delete('nsfw');
+            target.href = destination.toString();
+          }
           const currentTarget = activeNavTarget || target;
           if (currentTarget) {
             const position = measureNavTarget(currentTarget);
@@ -292,7 +300,6 @@ document.addEventListener('DOMContentLoaded', () => {
     emptyGames.hidden = false;
   }
 
-  const nsfwStorageKey = 'hornyho_nsfw_toggle';
   const nsfwTriggers = [
     document.getElementById('navNsfwToggle'),
     document.getElementById('mobileNsfwToggle')
