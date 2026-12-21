@@ -3014,7 +3014,12 @@ body.page-logout .interior-main{
 @media(min-width:769px){
   .pill-navbar .nsfw-menu-trigger{
     min-width:154px;
-    font-size:13px;
+    font:800 11px/1.2 var(--font-body);
+  }
+  .pill-navbar .nsfw-menu-trigger > span[data-nsfw-mode-label]{
+    font-size:11px;
+    line-height:1.2;
+    letter-spacing:normal;
   }
   .nsfw-menu-option{
     min-height:50px;
