@@ -9,7 +9,7 @@
   <%# BUG-037: Google Fonts заменены на локальный CSS-fallback (ERR_SSL_PROTOCOL_ERROR на живом сервере) %>
   <%# Когда ivanus подготовит .woff2-файлы — положи их в /public/fonts/ и подключи через @font-face в style.css %>
   <link rel="stylesheet" href="/css/fonts.css">
-  <link rel="stylesheet" href="/css/style.css?v=43">
+  <link rel="stylesheet" href="/css/style.css?v=44">
   <%# BUG-036..041: патчи UI %>
   <link rel="stylesheet" href="/css/bugs.css?v=1">
 </head>
@@ -33,7 +33,7 @@
     <nav class="pill-navbar" aria-label="Основная навигация">
       <span class="nav-active-indicator" id="navActiveIndicator" aria-hidden="true"></span>
       <a href="/" class="nav-brand <%= currentPage === 'index' ? 'active' : '' %>" aria-label="HornyHo, на главную">
-        <span class="nav-brand-mark">HH</span>
+        <span class="nav-brand-mark nav-brand-mark--image"><img src="/images/hero/jenny_minilogo.png" alt="" aria-hidden="true"></span>
         <span class="nav-brand-name">Horny<span>Ho</span></span>
       </a>
       
