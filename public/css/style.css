@@ -2567,6 +2567,9 @@ body.page-auth .auth-tab{
 body:not(.page-pattern-account) .interior-main:not(.catalog-main):not(.builder-page){
   padding-top:16px;
 }
+body.page-pattern-catalog .interior-main:not(.catalog-main):not(.builder-page){
+  padding-top:100px;
+}
 .interior-main:not(.catalog-main) .page-stack{
   gap:22px;
 }
