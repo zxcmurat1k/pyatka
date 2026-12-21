@@ -2752,3 +2752,20 @@ body.page-logout .interior-main{
   }
 }
 
+@media(min-width:1051px){
+  .games-ribbon-viewport[data-view=rows]{
+    display:flex;
+    justify-content:safe center;
+    overflow-x:auto;
+    overflow-y:hidden;
+    overscroll-behavior-x:contain;
+  }
+  .games-grid[data-view=rows]{
+    grid-template-columns:repeat(3,min(583px,calc(50vw - 23px)));
+    width:max-content;
+    max-width:none;
+    flex:none;
+    margin-inline:0;
+  }
+}
+
