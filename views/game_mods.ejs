@@ -121,6 +121,7 @@
               <div class="game-mod-actions">
                 <form action="/modpack/add/<%= mod.id %>" method="POST">
                   <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                  <input type="hidden" name="return_to" value="<%= returnTo %>">
                   <button class="btn btn--hot" type="submit">＋ В сборку</button>
                 </form>
                 <% if (typeof user !== 'undefined' && user) { %>

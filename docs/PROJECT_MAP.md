@@ -118,7 +118,7 @@ All requests use the global rate limiter. POST requests use CSRF validation exce
 | POST | `/profile/password` | `requireAuth`, CSRF | Validate and update password |
 | POST | `/favorites/toggle/:id` | `requireAuth`, CSRF | Toggle favorite and return to the current page |
 | GET | `/modpack` | — | Render session cart |
-| POST | `/modpack/add/:id` | CSRF | Add valid mod ID to session cart |
+| POST | `/modpack/add/:id` | CSRF | Add valid mod ID to session cart and return to the current page |
 | POST | `/modpack/remove/:id` | CSRF | Remove mod ID from session cart |
 | POST | `/modpack/checkout` | `requireAuth`, CSRF | Save named modpack and items |
 | GET | `/admin` | `requireAdmin` | Dashboard metrics, review moderation, feedback, and recent audit actions |
