@@ -71,7 +71,7 @@
               <div class="favorite-card-body"><p class="eyebrow"><%= mod.game_title %></p><h3><a href="/mods/<%= mod.id %>"><%= mod.title %></a></h3><p><%= mod.file_size_mb || 0 %> МБ</p></div>
               <div class="favorite-actions">
                 <a class="btn btn--outline" href="/mods/<%= mod.id %>">Открыть</a>
-                <form action="/favorites/toggle/<%= mod.id %>" method="POST"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn--remove" type="submit">Убрать</button></form>
+                <form action="/favorites/toggle/<%= mod.id %>" method="POST"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="return_to" value="<%= returnTo %>"><button class="btn btn--remove" type="submit">Убрать</button></form>
               </div>
             </article>
           <% }); %>

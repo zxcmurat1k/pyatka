@@ -126,6 +126,7 @@
                 <% if (typeof user !== 'undefined' && user) { %>
                   <form action="/favorites/toggle/<%= mod.id %>" method="POST">
                     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                    <input type="hidden" name="return_to" value="<%= returnTo %>">
                     <button class="btn btn--outline" type="submit" aria-label="<%= favoriteModIds.includes(mod.id) ? 'Удалить ' + mod.title + ' из избранного' : 'Добавить ' + mod.title + ' в избранное' %>"><%= favoriteModIds.includes(mod.id) ? '♥ В избранном' : '♡ В избранное' %></button>
                   </form>
                 <% } else { %>

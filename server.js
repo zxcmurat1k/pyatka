@@ -537,6 +537,7 @@ app.get('/catalog/:gameSlug', (req, res) => {
         selectedSubcategory,
         categories: res.locals.categories,
         favoriteIds,
+        returnTo: req.originalUrl,
         query: req.query,
         sort
     });
@@ -553,7 +554,14 @@ app.get('/mods/:id', (req, res) => {
     const isFavorited = req.session.user
         ? !!db.prepare('SELECT 1 FROM favorites WHERE user_id = ? AND mod_id = ?').get(req.session.user.id, mod.id)
         : false;
-    res.render('mod_details', { mod, reviews, relatedMods, isFavorited, reviewSubmitted: req.query.msg === 'ReviewSubmitted' });
+    res.render('mod_details', {
+        mod,
+        reviews,
+        relatedMods,
+        isFavorited,
+        returnTo: req.originalUrl,
+        reviewSubmitted: req.query.msg === 'ReviewSubmitted'
+    });
 });
 
 app.post('/mods/:id/reviews', requireAuth, (req, res) => {
@@ -821,6 +829,7 @@ app.get('/profile', requireAuth, (req, res) => {
     res.render('profile', {
         modpacks,
         favorites,
+        returnTo: req.originalUrl,
         modpackDeleted: req.query.modpack === 'deleted',
         modpackNotFound: req.query.modpack === 'not-found',
         passwordResetRequired: !!req.session.passwordResetRequired
@@ -865,18 +874,20 @@ app.post('/favorites/toggle/:id', requireAuth, (req, res) => {
     if (exists) db.prepare(`DELETE FROM favorites WHERE user_id = ? AND mod_id = ?`).run(req.session.user.id, req.params.id);
     else db.prepare(`INSERT INTO favorites (user_id, mod_id) VALUES (?, ?)`).run(req.session.user.id, req.params.id);
 
-    let redirectTarget = '/catalog';
-    const referrer = req.get('Referrer');
-    if (referrer) {
+    let redirectUrl = new URL('/catalog', 'http://localhost');
+    const returnTo = req.body.return_to;
+    if (typeof returnTo === 'string' && returnTo.startsWith('/') && !returnTo.startsWith('//') && !returnTo.includes('\\')) {
         try {
-            const redirectUrl = new URL(referrer, `${req.protocol}://${req.get('host')}`);
-            if (redirectUrl.host === req.get('host')) {
-                redirectUrl.searchParams.set('favorite', favoriteAction);
-                redirectTarget = redirectUrl.pathname + redirectUrl.search + redirectUrl.hash;
-            }
+            const requestedUrl = new URL(returnTo, 'http://localhost');
+            const allowedPath = requestedUrl.pathname === '/catalog'
+                || requestedUrl.pathname.startsWith('/catalog/')
+                || /^\/mods\/\d+$/.test(requestedUrl.pathname)
+                || requestedUrl.pathname === '/profile';
+            if (requestedUrl.origin === 'http://localhost' && allowedPath) redirectUrl = requestedUrl;
         } catch {}
     }
-    res.redirect(redirectTarget);
+    redirectUrl.searchParams.set('favorite', favoriteAction);
+    res.redirect(`${redirectUrl.pathname}${redirectUrl.search}${redirectUrl.hash}`);
 });
 
 // --- MODPACK BUILDER ---
