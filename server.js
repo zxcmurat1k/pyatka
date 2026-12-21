@@ -38,6 +38,25 @@ function resolveBrandImages(imageNames) {
     return images;
 }
 
+function isAtLeast18(birthDateValue) {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(birthDateValue || ''));
+    if (!match) return false;
+    const year = Number(match[1]);
+    const month = Number(match[2]);
+    const day = Number(match[3]);
+    if (year < 100) return false;
+    const birthDate = new Date(Date.UTC(year, month - 1, day));
+    if (birthDate.getUTCFullYear() !== year || birthDate.getUTCMonth() + 1 !== month || birthDate.getUTCDate() !== day) {
+        return false;
+    }
+    const today = new Date();
+    let age = today.getUTCFullYear() - year;
+    if (today.getUTCMonth() + 1 < month || (today.getUTCMonth() + 1 === month && today.getUTCDate() < day)) {
+        age -= 1;
+    }
+    return age >= 18;
+}
+
 const app = express();
 const isProd = process.env.NODE_ENV === 'production';
 if (isProd) app.set('trust proxy', 1);
@@ -166,6 +185,7 @@ app.use((req, res, next) => {
     const { total } = db.prepare('SELECT COUNT(*) AS total FROM users').get();
     res.locals.registrationClosed = total >= MAX_USERS;
     res.locals.categories = db.prepare('SELECT * FROM categories').all();
+    res.locals.nsfwAgeVerified = req.session.nsfwBirthVerified === true;
     const p = req.path;
     res.locals.currentPage =
         p === '/' ? 'index' :
@@ -176,6 +196,12 @@ app.use((req, res, next) => {
         p.startsWith('/profile') ? 'profile' :
         p === '/logout' ? 'logout' :
         (p.startsWith('/login') || p.startsWith('/register') || p.startsWith('/forgot-password')) ? 'login' : '';
+    if (req.method === 'GET' && req.query.nsfw === '1' && !res.locals.nsfwAgeVerified) {
+        const ageGateUrl = new URL(req.originalUrl, 'http://localhost');
+        ageGateUrl.searchParams.delete('nsfw');
+        ageGateUrl.searchParams.set('age', 'required');
+        return res.redirect(303, `${ageGateUrl.pathname}${ageGateUrl.search}`);
+    }
     next();
 });
 
@@ -367,7 +393,6 @@ const parseGameGenres = (game) => ({ ...game, genres: JSON.parse(game.genres || 
 const getGameTitles = (game) => [game.name, ...(GAME_TITLE_ALIASES[game.slug] || [])];
 
 app.post('/nsfw/confirm', (req, res) => {
-    req.session.nsfwConfirmed = true;
     const redirect = String(req.body.redirect || '');
     let safeRedirect = '/catalog';
     try {
@@ -377,7 +402,14 @@ app.post('/nsfw/confirm', (req, res) => {
     } catch (error) {
         safeRedirect = '/catalog';
     }
-    res.redirect(safeRedirect);
+    if (!isAtLeast18(req.body.birth_date)) {
+        const retryUrl = new URL(safeRedirect, 'http://localhost');
+        retryUrl.searchParams.delete('nsfw');
+        retryUrl.searchParams.set('age', 'invalid');
+        return res.redirect(303, `${retryUrl.pathname}${retryUrl.search}`);
+    }
+    req.session.nsfwBirthVerified = true;
+    res.redirect(303, safeRedirect);
 });
 
 app.get('/', (req, res) => {
@@ -421,10 +453,8 @@ app.get('/catalog', (req, res) => {
         alpha: 'games.name COLLATE NOCASE ASC'
     };
     const sort = typeof req.query.sort === 'string' && orderBy[req.query.sort] ? req.query.sort : 'recommended';
-    const catalogNsfw = req.query.nsfw === '0' || req.query.nsfw === '1' ? req.query.nsfw : '';
-    const catalogNsfwFilter = catalogNsfw
-        ? ` AND mods.is_nsfw = ${Number(catalogNsfw)}`
-        : '';
+    const catalogNsfw = req.query.nsfw === '1' ? '1' : '0';
+    const catalogNsfwFilter = ` AND mods.is_nsfw = ${Number(catalogNsfw)}`;
     const games = db.prepare(`
         ${GAME_CATALOG_SELECT(catalogNsfwFilter)}
         GROUP BY games.id
@@ -434,9 +464,7 @@ app.get('/catalog', (req, res) => {
         ...parseGameGenres(game),
         downloads_count: game.total_downloads
     }));
-    const subcategoryNsfwFilter = catalogNsfw
-        ? ` AND COALESCE(mods.is_nsfw, 0) = ${Number(catalogNsfw)}`
-        : '';
+    const subcategoryNsfwFilter = ` AND COALESCE(mods.is_nsfw, 0) = ${Number(catalogNsfw)}`;
     const subcategoryRows = db.prepare(`
         SELECT subcategories.game_id, subcategories.slug, subcategories.name, subcategories.sort_order,
                COUNT(mods.id) AS mods_count
@@ -499,8 +527,10 @@ app.get('/catalog', (req, res) => {
 });
 
 app.get('/catalog/:gameSlug', (req, res) => {
+    const catalogNsfw = req.query.nsfw === '1' ? '1' : '0';
+    const catalogNsfwFilter = ` AND mods.is_nsfw = ${Number(catalogNsfw)}`;
     const gameRow = db.prepare(`
-        ${GAME_CATALOG_SELECT()}
+        ${GAME_CATALOG_SELECT(catalogNsfwFilter)}
         WHERE games.slug = ?
         GROUP BY games.id
     `).get(req.params.gameSlug);
@@ -519,6 +549,7 @@ app.get('/catalog/:gameSlug', (req, res) => {
         LEFT JOIN mods ON mods.is_available = 1
             AND mods.game_title IN (${placeholders})
             AND (subcategories.slug = 'all' OR COALESCE(mods.subcategory_slug, 'all') = subcategories.slug)
+            AND COALESCE(mods.is_nsfw, 0) = ${Number(catalogNsfw)}
         WHERE subcategories.game_id = ?
         GROUP BY subcategories.id
         ORDER BY subcategories.sort_order, subcategories.name COLLATE NOCASE
@@ -529,9 +560,10 @@ app.get('/catalog/:gameSlug', (req, res) => {
         : 'all';
     const conditions = [
         `mods.is_available = 1`,
-        `mods.game_title IN (${placeholders})`
+        `mods.game_title IN (${placeholders})`,
+        `COALESCE(mods.is_nsfw, 0) = ?`
     ];
-    const params = [...gameTitles];
+    const params = [...gameTitles, Number(catalogNsfw)];
 
     if (selectedSubcategory !== 'all') {
         conditions.push(`COALESCE(mods.subcategory_slug, 'all') = ?`);
@@ -549,11 +581,6 @@ app.get('/catalog/:gameSlug', (req, res) => {
         conditions.push(`mods.game_version = ?`);
         params.push(req.query.version);
     }
-    if (req.query.nsfw === '0' || req.query.nsfw === '1') {
-        conditions.push(`mods.is_nsfw = ?`);
-        params.push(Number(req.query.nsfw));
-    }
-
     const modOrderBy = {
         recommended: 'mods.downloads_count DESC, mods.created_at DESC',
         downloads: 'mods.downloads_count DESC, mods.created_at DESC',
@@ -593,9 +620,12 @@ app.get('/catalog/:gameSlug', (req, res) => {
 app.get('/mods/:id', (req, res) => {
     const mod = db.prepare(`SELECT mods.*, categories.name as cat_name, categories.slug as cat_slug FROM mods LEFT JOIN categories ON mods.category_id = categories.id WHERE mods.id = ?`).get(req.params.id);
     if (!mod) return res.status(404).render('error', { msg: 'Mod not found' });
-    if (mod.is_nsfw && !req.session.nsfwConfirmed) {
+    if (mod.is_nsfw && !req.session.nsfwBirthVerified) {
         const redirect = `/mods/${mod.id}`;
-        return res.status(403).send(`<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Подтверждение возраста</title><body style="font:16px sans-serif;max-width:36rem;margin:10vh auto;padding:2rem;background:#120422;color:#F7E6EC"><main><h1>Контент 18+</h1><p>Подтвердите, что вам исполнилось 18 лет, чтобы продолжить.</p><form action="/nsfw/confirm" method="POST"><input type="hidden" name="_csrf" value="${res.locals.csrfToken}"><input type="hidden" name="redirect" value="${redirect}"><button type="submit">Мне есть 18 лет</button></form><p><a href="/catalog" style="color:inherit">Вернуться в каталог</a></p></main></body></html>`);
+        const ageError = req.query.age === 'invalid'
+            ? '<p role="alert">Укажите корректную дату рождения, подтверждающую возраст 18+.</p>'
+            : '';
+        return res.status(403).send(`<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Подтверждение возраста</title><body style="font:16px sans-serif;max-width:36rem;margin:10vh auto;padding:2rem;background:#120422;color:#F7E6EC"><main><h1>Контент 18+</h1><p>Укажите дату рождения для проверки возраста. Дата не сохраняется.</p>${ageError}<form action="/nsfw/confirm" method="POST"><input type="hidden" name="_csrf" value="${res.locals.csrfToken}"><input type="hidden" name="redirect" value="${redirect}"><label for="birth_date">Дата рождения</label><input id="birth_date" type="date" name="birth_date" required><button type="submit">Проверить возраст</button></form><p><a href="/catalog">Вернуться в каталог</a></p></main></body></html>`);
     }
     const reviews = db.prepare(`SELECT reviews.*, users.name AS user_name FROM reviews JOIN users ON reviews.user_id = users.id WHERE mod_id = ? AND is_approved = 1`).all(mod.id);
     const relatedMods = db.prepare(`SELECT * FROM mods WHERE game_title = ? AND id != ? LIMIT 3`).all(mod.game_title, mod.id);
@@ -614,7 +644,7 @@ app.get('/mods/:id', (req, res) => {
 
 app.post('/mods/:id/reviews', requireAuth, (req, res) => {
     const targetMod = db.prepare('SELECT id, is_nsfw FROM mods WHERE id = ?').get(req.params.id);
-    if (targetMod && targetMod.is_nsfw && !req.session.nsfwConfirmed) {
+    if (targetMod && targetMod.is_nsfw && !req.session.nsfwBirthVerified) {
         return res.redirect(`/mods/${req.params.id}`);
     }
     const rating = Math.min(5, Math.max(1, parseInt(req.body.rating, 10) || 5));

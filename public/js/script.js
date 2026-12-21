@@ -292,54 +292,156 @@ document.addEventListener('DOMContentLoaded', () => {
     emptyGames.hidden = false;
   }
 
-  // BUG-036: NSFW toggle — синхронизация nsfw=0|1 в URL при переходах в /catalog и /catalog/:gameSlug
-  const nsfwToggle = document.getElementById('navNsfwToggle');
-  const mobileNsfwToggle = document.getElementById('mobileNsfwToggle');
-  const nsfwButtons = [nsfwToggle, mobileNsfwToggle].filter(Boolean);
-  if (nsfwButtons.length) {
-    const nsfwStorageKey = 'hornyho_nsfw_toggle';
-
-    /** Читаем текущее состояние из URL, иначе из localStorage */
+  const nsfwStorageKey = 'hornyho_nsfw_toggle';
+  const nsfwTriggers = [
+    document.getElementById('navNsfwToggle'),
+    document.getElementById('mobileNsfwToggle')
+  ].filter(Boolean);
+  const nsfwMenu = document.getElementById('nsfwModeMenu');
+  const nsfwOptions = Array.from(document.querySelectorAll('[data-nsfw-option]'));
+  const ageDialog = document.getElementById('nsfwAgeDialog');
+  const ageForm = document.getElementById('nsfwAgeForm');
+  const birthDateInput = document.getElementById('nsfwBirthDate');
+  const ageRedirectInput = document.getElementById('nsfwAgeRedirect');
+  const ageError = document.getElementById('nsfwAgeError');
+  if (nsfwTriggers.length && nsfwMenu && ageDialog && ageForm && birthDateInput && ageRedirectInput && ageError) {
+    const ageVerified = document.body.dataset.nsfwAgeVerified === 'true';
+    const isCatalogPage = window.location.pathname === '/catalog' || window.location.pathname.startsWith('/catalog/');
     const getNsfwFromUrl = () => {
-      const p = new URLSearchParams(window.location.search).get('nsfw');
-      return p === '1' ? true : p === '0' ? false : null;
+      const value = new URLSearchParams(window.location.search).get('nsfw');
+      return value === '1' ? true : value === '0' ? false : null;
     };
-
-    /** Перестраиваем URL, сохраняя search/sort/view, добавляя nsfw=0|1 */
     const buildNsfwUrl = (enabled) => {
       const url = new URL(window.location.href);
+      url.searchParams.delete('age');
       url.searchParams.set('nsfw', enabled ? '1' : '0');
       const currentView = document.querySelector('[data-games-grid]')?.dataset.view;
       if (currentView) url.searchParams.set('view', currentView);
-      return url.toString();
+      return url.pathname + url.search + url.hash;
     };
-
-    const applyToggleState = (enabled) => {
-      nsfwButtons.forEach((btn) => {
-        btn.setAttribute('aria-pressed', String(enabled));
-        btn.setAttribute('aria-label', enabled ? 'Скрыть контент 18+' : 'Показать контент 18+');
+    const clearNsfwUrl = () => {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('nsfw');
+      url.searchParams.delete('age');
+      window.history.replaceState({}, '', url.pathname + url.search + url.hash);
+    };
+    const applyNsfwState = (enabled) => {
+      const active = Boolean(enabled && ageVerified);
+      document.querySelectorAll('[data-nsfw-mode-label]').forEach((label) => {
+        label.textContent = active ? 'Контент: 18+' : 'Контент: SFW';
       });
-      window.localStorage.setItem(nsfwStorageKey, String(enabled));
+      nsfwOptions.forEach((option) => {
+        option.setAttribute('aria-checked', String(option.dataset.nsfwOption === (active ? '1' : '0')));
+      });
+      nsfwTriggers.forEach((trigger) => {
+        trigger.setAttribute('aria-label', active ? 'Режим контента: 18+' : 'Режим контента: SFW');
+        trigger.classList.remove('nsfw-toggle-initializing');
+      });
+      window.localStorage.setItem(nsfwStorageKey, String(active));
+      return active;
     };
-
-    // Инициализация: URL-параметр имеет приоритет над localStorage
-    const urlState = getNsfwFromUrl();
-    const initEnabled = urlState !== null
-      ? urlState
-      : window.localStorage.getItem(nsfwStorageKey) === 'true';
-    applyToggleState(initEnabled);
-    nsfwButtons.forEach((btn) => btn.classList.remove('nsfw-toggle-initializing'));
-
-    nsfwButtons.forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const newEnabled = btn.getAttribute('aria-pressed') !== 'true';
-        applyToggleState(newEnabled);
-        const path = window.location.pathname;
-        if (path === '/catalog' || path.startsWith('/catalog/')) {
-          window.location.href = buildNsfwUrl(newEnabled);
+    const closeNsfwMenu = () => {
+      nsfwMenu.hidden = true;
+      nsfwMenu.classList.remove('nsfw-menu-panel--mobile');
+      nsfwTriggers.forEach((trigger) => trigger.setAttribute('aria-expanded', 'false'));
+    };
+    const openAgeDialog = (message = '') => {
+      closeNsfwMenu();
+      ageError.textContent = message;
+      ageError.hidden = !message;
+      ageRedirectInput.value = buildNsfwUrl(true);
+      ageDialog.showModal();
+      window.setTimeout(() => birthDateInput.focus(), 0);
+    };
+    nsfwTriggers.forEach((trigger) => {
+      trigger.addEventListener('click', () => {
+        const opening = nsfwMenu.hidden;
+        closeNsfwMenu();
+        if (opening) {
+          nsfwMenu.hidden = false;
+          nsfwMenu.classList.toggle('nsfw-menu-panel--mobile', trigger.id === 'mobileNsfwToggle');
+          trigger.setAttribute('aria-expanded', 'true');
         }
       });
     });
+    nsfwOptions.forEach((option) => {
+      option.addEventListener('click', () => {
+        const enabled = option.dataset.nsfwOption === '1';
+        closeNsfwMenu();
+        if (enabled && !ageVerified) {
+          openAgeDialog();
+          return;
+        }
+        applyNsfwState(enabled);
+        if (isCatalogPage) {
+          window.location.href = buildNsfwUrl(enabled);
+        } else if (enabled) {
+          window.history.replaceState({}, '', buildNsfwUrl(true));
+        } else {
+          clearNsfwUrl();
+        }
+      });
+    });
+    document.addEventListener('click', (event) => {
+      if (!nsfwMenu.hidden && !nsfwMenu.contains(event.target) && !nsfwTriggers.some((trigger) => trigger.contains(event.target))) {
+        closeNsfwMenu();
+      }
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') closeNsfwMenu();
+    });
+    document.querySelectorAll('[data-close-age-dialog]').forEach((button) => {
+      button.addEventListener('click', () => ageDialog.close());
+    });
+    ageDialog.addEventListener('close', () => {
+      birthDateInput.value = '';
+      ageError.textContent = '';
+      ageError.hidden = true;
+    });
+    ageDialog.addEventListener('click', (event) => {
+      if (event.target === ageDialog) ageDialog.close();
+    });
+    const isAdultBirthDate = (value) => {
+      const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+      if (!match) return false;
+      const year = Number(match[1]);
+      const month = Number(match[2]);
+      const day = Number(match[3]);
+      const parsed = new Date(Date.UTC(year, month - 1, day));
+      if (year < 100 || parsed.getUTCFullYear() !== year || parsed.getUTCMonth() + 1 !== month || parsed.getUTCDate() !== day) {
+        return false;
+      }
+      const today = new Date();
+      let age = today.getUTCFullYear() - year;
+      if (today.getUTCMonth() + 1 < month || (today.getUTCMonth() + 1 === month && today.getUTCDate() < day)) {
+        age -= 1;
+      }
+      return age >= 18;
+    };
+    ageForm.addEventListener('submit', (event) => {
+      if (!isAdultBirthDate(birthDateInput.value)) {
+        event.preventDefault();
+        ageError.textContent = 'Для включения режима 18+ вам должно исполниться 18 лет.';
+        ageError.hidden = false;
+        birthDateInput.focus();
+        return;
+      }
+      ageRedirectInput.value = buildNsfwUrl(true);
+    });
+    const urlState = getNsfwFromUrl();
+    const storedState = window.localStorage.getItem(nsfwStorageKey) === 'true';
+    const initEnabled = ageVerified && (urlState !== null ? urlState : storedState);
+    applyNsfwState(initEnabled);
+    if (ageVerified && urlState === null && storedState && isCatalogPage) {
+      window.location.replace(buildNsfwUrl(true));
+    }
+    const ageState = new URLSearchParams(window.location.search).get('age');
+    if (ageState === 'required' || ageState === 'invalid') {
+      openAgeDialog(ageState === 'invalid' ? 'Проверьте дату: для доступа нужно быть старше 18 лет.' : '');
+      const url = new URL(window.location.href);
+      url.searchParams.delete('age');
+      window.history.replaceState({}, '', url.pathname + url.search + url.hash);
+    }
   }
 
   const gamesGrid = document.querySelector('[data-games-grid]');

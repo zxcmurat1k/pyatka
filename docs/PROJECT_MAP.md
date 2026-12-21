@@ -85,6 +85,7 @@ The homepage showcase uses the database's real available SFW mods and their real
 | `registrationClosed` | User count is at least `MAX_USERS` |
 | `categories` | All category rows |
 | `currentPage` | `index`, `catalog`, `builder`, `contacts`, `admin`, `profile`, `login`, or empty string |
+| `nsfwAgeVerified` | Whether the session passed the 18+ birth-date check; only this boolean is stored |
 
 ## HTTP Endpoints (49)
 
@@ -92,10 +93,10 @@ All requests use the global rate limiter. POST requests use CSRF validation exce
 
 | Method | Path | Middleware | View or action |
 |---|---|---|---|
-| POST | `/nsfw/confirm` | CSRF | Store age confirmation; redirect to a local path |
+| POST | `/nsfw/confirm` | CSRF | Validate birth date as 18+; store only session verification state and redirect locally |
 | GET | `/` | — | Render `index`; up to six popular available SFW mods |
-| GET | `/catalog` | — | Render game catalog; search, genre and sort; legacy game-query redirect |
-| GET | `/catalog/:gameSlug` | — | Render game mods, subcategories, filters and sort |
+| GET | `/catalog` | — | Render game catalog in SFW by default; 18+ filter requires session age verification |
+| GET | `/catalog/:gameSlug` | — | Render game mods in SFW by default; 18+ filter requires session age verification |
 | GET | `/mods/:id` | — | Render mod details; age confirmation for NSFW content |
 | POST | `/mods/:id/reviews` | `requireAuth`, CSRF | Create review |
 | GET | `/about` | — | Redirect to `/#about` |
