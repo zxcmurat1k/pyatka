@@ -1103,8 +1103,12 @@ textarea.field-control{min-height:110px;resize:vertical}
   width:fit-content;
 }
 @media(max-width:900px){
+  .landing-section--data .reading-layout{
+    grid-template-columns:minmax(0,1fr);
+  }
   .landing-data-grid{
-    grid-template-columns:1fr;
+    grid-template-columns:minmax(0,1fr);
+    min-width:0;
   }
 }
 
