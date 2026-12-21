@@ -194,15 +194,25 @@ const requireAdmin = (req, res, next) => {
 
 const safeReturnTarget = (returnTo) => {
     if (typeof returnTo !== 'string' || !returnTo.startsWith('/') || returnTo.startsWith('//') || returnTo.includes('\\')) {
-        return '/catalog';
+        return null;
     }
     const requestedUrl = new URL(returnTo, 'http://localhost');
     const allowedPath = requestedUrl.pathname === '/catalog'
         || requestedUrl.pathname.startsWith('/catalog/')
         || /^\/mods\/\d+$/.test(requestedUrl.pathname)
         || requestedUrl.pathname === '/profile';
-    if (requestedUrl.origin !== 'http://localhost' || !allowedPath) return '/catalog';
+    if (requestedUrl.origin !== 'http://localhost' || !allowedPath) return null;
     return `${requestedUrl.pathname}${requestedUrl.search}${requestedUrl.hash}`;
+};
+const sameOriginRefererTarget = (referer, host) => {
+    if (typeof referer !== 'string') return null;
+    try {
+        const requestedUrl = new URL(referer);
+        if (requestedUrl.host !== host || !['http:', 'https:'].includes(requestedUrl.protocol)) return null;
+        return `${requestedUrl.pathname}${requestedUrl.search}${requestedUrl.hash}`;
+    } catch {
+        return null;
+    }
 };
 
 const parseAdminId = (value) => {
@@ -887,7 +897,10 @@ app.post('/favorites/toggle/:id', requireAuth, (req, res) => {
     if (exists) db.prepare(`DELETE FROM favorites WHERE user_id = ? AND mod_id = ?`).run(req.session.user.id, req.params.id);
     else db.prepare(`INSERT INTO favorites (user_id, mod_id) VALUES (?, ?)`).run(req.session.user.id, req.params.id);
 
-    const redirectUrl = new URL(safeReturnTarget(req.body.return_to), 'http://localhost');
+    const returnTarget = safeReturnTarget(req.body && req.body.return_to)
+        || safeReturnTarget(sameOriginRefererTarget(req.get('Referer'), req.get('host')))
+        || '/catalog';
+    const redirectUrl = new URL(returnTarget, 'http://localhost');
     redirectUrl.searchParams.set('favorite', favoriteAction);
     res.redirect(`${redirectUrl.pathname}${redirectUrl.search}${redirectUrl.hash}`);
 });
@@ -908,7 +921,10 @@ app.post('/modpack/add/:id', (req, res) => {
     const mod = db.prepare('SELECT id FROM mods WHERE id = ?').get(modId);
     if (!mod) return res.status(404).redirect('/catalog');
     if (!req.session.cart.includes(String(modId))) req.session.cart.push(String(modId));
-    res.redirect(safeReturnTarget(req.body.return_to));
+    const returnTarget = safeReturnTarget(req.body && req.body.return_to)
+        || safeReturnTarget(sameOriginRefererTarget(req.get('Referer'), req.get('host')))
+        || '/catalog';
+    res.redirect(returnTarget);
 });
 
 app.post('/modpack/remove/:id', (req, res) => {
