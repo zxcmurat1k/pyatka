@@ -305,6 +305,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const ageRedirectInput = document.getElementById('nsfwAgeRedirect');
   const ageError = document.getElementById('nsfwAgeError');
   if (nsfwTriggers.length && nsfwMenu && ageDialog && ageForm && birthDateInput && ageRedirectInput && ageError) {
+    let activeNsfwTrigger = null;
     const ageVerified = document.body.dataset.nsfwAgeVerified === 'true';
     const isCatalogPage = window.location.pathname === '/catalog' || window.location.pathname.startsWith('/catalog/');
     const getNsfwFromUrl = () => {
@@ -343,7 +344,17 @@ document.addEventListener('DOMContentLoaded', () => {
     const closeNsfwMenu = () => {
       nsfwMenu.hidden = true;
       nsfwMenu.classList.remove('nsfw-menu-panel--mobile');
+      nsfwMenu.style.removeProperty('left');
+      nsfwMenu.style.removeProperty('top');
+      activeNsfwTrigger = null;
       nsfwTriggers.forEach((trigger) => trigger.setAttribute('aria-expanded', 'false'));
+    };
+    const positionNsfwMenu = (trigger) => {
+      const triggerRect = trigger.getBoundingClientRect();
+      const menuWidth = nsfwMenu.getBoundingClientRect().width || 270;
+      const left = Math.max(12, Math.min(triggerRect.left, window.innerWidth - menuWidth - 12));
+      nsfwMenu.style.left = `${left}px`;
+      nsfwMenu.style.top = `${triggerRect.bottom + 8}px`;
     };
     const openAgeDialog = (message = '') => {
       closeNsfwMenu();
@@ -359,7 +370,12 @@ document.addEventListener('DOMContentLoaded', () => {
         closeNsfwMenu();
         if (opening) {
           nsfwMenu.hidden = false;
-          nsfwMenu.classList.toggle('nsfw-menu-panel--mobile', trigger.id === 'mobileNsfwToggle');
+          const isMobileTrigger = trigger.id === 'mobileNsfwToggle';
+          nsfwMenu.classList.toggle('nsfw-menu-panel--mobile', isMobileTrigger);
+          if (!isMobileTrigger) {
+            activeNsfwTrigger = trigger;
+            positionNsfwMenu(trigger);
+          }
           trigger.setAttribute('aria-expanded', 'true');
         }
       });
@@ -389,6 +405,18 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     document.addEventListener('keydown', (event) => {
       if (event.key === 'Escape') closeNsfwMenu();
+    });
+    window.addEventListener('resize', () => {
+      if (nsfwMenu.hidden) return;
+      if (!activeNsfwTrigger) {
+        if (window.matchMedia('(min-width: 769px)').matches) closeNsfwMenu();
+        return;
+      }
+      if (!activeNsfwTrigger.getClientRects().length) {
+        closeNsfwMenu();
+        return;
+      }
+      positionNsfwMenu(activeNsfwTrigger);
     });
     document.querySelectorAll('[data-close-age-dialog]').forEach((button) => {
       button.addEventListener('click', () => ageDialog.close());

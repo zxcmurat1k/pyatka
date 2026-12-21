@@ -2825,7 +2825,8 @@ body.page-logout .interior-main{
 .nsfw-menu-panel{
   position:fixed;
   top:82px;
-  right:max(16px,calc((100vw - 1160px)/2 + 8px));
+  left:12px;
+  right:auto;
   z-index:1100;
   display:grid;
   gap:5px;
@@ -3011,6 +3012,19 @@ body.page-logout .interior-main{
   }
 }
 @media(min-width:769px){
+  .pill-navbar .nsfw-menu-trigger{
+    min-width:154px;
+    font-size:13px;
+  }
+  .nsfw-menu-option{
+    min-height:50px;
+    color:rgba(247,230,236,.82);
+    font-size:14px;
+  }
+  .nsfw-menu-option-mode{
+    min-height:30px;
+    font-size:12px;
+  }
   .mobile-nsfw-fab{
     display:none!important;
   }
