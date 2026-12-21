@@ -911,7 +911,34 @@ app.get('/modpack', (req, res) => {
     const cartMods = req.session.cart.length > 0 
         ? db.prepare(`SELECT * FROM mods WHERE id IN (${req.session.cart.map(() => '?').join(',')})`).all(req.session.cart) 
         : [];
-    res.render('modpack_builder', { cartMods });
+    const guideImageDirectories = [];
+    for (const folderName of ['brands', 'brand']) {
+        const directoryPath = path.join(__dirname, 'public', 'images', folderName);
+        const files = fs.existsSync(directoryPath)
+            ? fs.readdirSync(directoryPath, { withFileTypes: true })
+                .filter((entry) => entry.isFile())
+                .map((entry) => entry.name)
+            : [];
+        guideImageDirectories.push({
+            urlPrefix: `/images/${folderName}`,
+            filesByName: new Map(files.map((fileName) => [fileName.toLowerCase(), fileName]))
+        });
+    }
+    const guideImageExtensions = ['.webp', '.avif', '.png', '.jpg', '.jpeg', '.gif', '.bmp', '.svg'];
+    const builderGuideImages = {};
+    for (const imageName of ['game', 'version', 'mods', 'install', 'save']) {
+        builderGuideImages[imageName] = '';
+        for (const directory of guideImageDirectories) {
+            const imageFile = guideImageExtensions
+                .map((extension) => directory.filesByName.get(`${imageName}${extension}`))
+                .find(Boolean);
+            if (imageFile) {
+                builderGuideImages[imageName] = `${directory.urlPrefix}/${encodeURIComponent(imageFile)}`;
+                break;
+            }
+        }
+    }
+    res.render('modpack_builder', { cartMods, builderGuideImages });
 });
 
 app.post('/modpack/add/:id', (req, res) => {

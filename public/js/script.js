@@ -182,11 +182,11 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   const builderSteps = [
-    { title: 'Выбери игру', kicker: '1 / 5', text: 'Найди нужную игру в каталоге и открой её список доступных модов.', bar: 'ШАГ 1 · ВЫБОР ИГРЫ', preview: 'GAME DIRECTORY', image: '/images/ui/builder-step-1-game.webp' },
-    { title: 'Сверь версию', kicker: '2 / 5', text: 'Проверь версию игры и совместимость каждого выбранного релиза перед установкой.', bar: 'ШАГ 2 · ВЕРСИЯ ИГРЫ', preview: 'VERSION CHECK', image: '/images/ui/builder-step-2-version.webp' },
-    { title: 'Подбери моды', kicker: '3 / 5', text: 'Добавляй подходящие моды в сборку. Используй категории и SFW / NSFW фильтр.', bar: 'ШАГ 3 · ВЫБОР МОДОВ', preview: 'MOD CHECKLIST', image: '/images/ui/builder-step-3-mods.webp' },
-    { title: 'Изучи установку', kicker: '4 / 5', text: 'Открой страницу каждого мода и сверь зависимости, порядок загрузки и инструкцию.', bar: 'ШАГ 4 · ИНСТРУКЦИИ', preview: 'INSTALL NOTES', image: '/images/ui/builder-step-4-install.webp' },
-    { title: 'Сохрани модпак', kicker: '5 / 5', text: 'Укажи версию и способ установки, затем войди в аккаунт, чтобы сохранить сборку.', bar: 'ШАГ 5 · ГОТОВАЯ СБОРКА', preview: 'BUILD EXPORT', image: '/images/ui/builder-step-5-save.webp' }
+    { title: 'Выбери игру', kicker: '1 / 5', text: 'Найди нужную игру в каталоге и открой её список доступных модов.', bar: 'ШАГ 1 · ВЫБОР ИГРЫ', preview: 'GAME DIRECTORY' },
+    { title: 'Сверь версию', kicker: '2 / 5', text: 'Проверь версию игры и совместимость каждого выбранного релиза перед установкой.', bar: 'ШАГ 2 · ВЕРСИЯ ИГРЫ', preview: 'VERSION CHECK' },
+    { title: 'Подбери моды', kicker: '3 / 5', text: 'Добавляй подходящие моды в сборку. Используй категории и SFW / NSFW фильтр.', bar: 'ШАГ 3 · ВЫБОР МОДОВ', preview: 'MOD CHECKLIST' },
+    { title: 'Изучи установку', kicker: '4 / 5', text: 'Открой страницу каждого мода и сверь зависимости, порядок загрузки и инструкцию.', bar: 'ШАГ 4 · ИНСТРУКЦИИ', preview: 'INSTALL NOTES' },
+    { title: 'Сохрани модпак', kicker: '5 / 5', text: 'Укажи версию и способ установки, затем войди в аккаунт, чтобы сохранить сборку.', bar: 'ШАГ 5 · ГОТОВАЯ СБОРКА', preview: 'BUILD EXPORT' }
   ];
 
   const builderTabs = Array.from(document.querySelectorAll('.builder-tab'));
@@ -211,11 +211,16 @@ document.addEventListener('DOMContentLoaded', () => {
     name.textContent = step.title;
     text.textContent = step.text;
     previewLabel.textContent = step.preview;
-    if (screenImage.getAttribute('src') !== step.image) {
+    const imageSrc = tab.dataset.image;
+    if (imageSrc && screenImage.getAttribute('src') !== imageSrc) {
       screen.classList.remove('has-image');
       screenImage.hidden = false;
-      screenImage.src = step.image;
+      screenImage.src = imageSrc;
       screenImage.alt = `Предпросмотр шага: ${step.title.toLowerCase()}`;
+    } else if (!imageSrc) {
+      screenImage.removeAttribute('src');
+      screenImage.hidden = true;
+      screen.classList.remove('has-image');
     }
     previewPanel.setAttribute('aria-labelledby', tab.id);
   };
