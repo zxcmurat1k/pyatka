@@ -13,6 +13,30 @@ const { sendPasswordResetCodeEmail } = require('./utils/mailer');
 
 const MAX_USERS = 50;
 const REGISTRATION_LIMIT_ERROR = 'Регистрация временно закрыта: достигнут лимит участников тестирования (50 человек).';
+const BRAND_IMAGE_EXTENSIONS = ['.webp', '.avif', '.png', '.jpg', '.jpeg', '.gif', '.bmp', '.svg'];
+
+function resolveBrandImages(imageNames) {
+    const images = Object.fromEntries(imageNames.map((imageName) => [imageName, '']));
+    for (const folderName of ['brands', 'brand']) {
+        const directoryPath = path.join(__dirname, 'public', 'images', folderName);
+        if (!fs.existsSync(directoryPath)) continue;
+        const filesByName = new Map(
+            fs.readdirSync(directoryPath, { withFileTypes: true })
+                .filter((entry) => entry.isFile())
+                .map((entry) => [entry.name.toLowerCase(), entry.name])
+        );
+        for (const imageName of imageNames) {
+            if (images[imageName]) continue;
+            const imageFile = BRAND_IMAGE_EXTENSIONS
+                .map((extension) => filesByName.get(`${imageName}${extension}`))
+                .find(Boolean);
+            if (imageFile) {
+                images[imageName] = `/images/${folderName}/${encodeURIComponent(imageFile)}`;
+            }
+        }
+    }
+    return images;
+}
 
 const app = express();
 const isProd = process.env.NODE_ENV === 'production';
@@ -367,7 +391,8 @@ app.get('/', (req, res) => {
         ORDER BY mods.downloads_count DESC
         LIMIT 6
     `).all();
-    res.render('index', { popularMods, sent: req.query.sent === '1' });
+    const homepageImages = resolveBrandImages(['catalog', 'showcase', 'builder']);
+    res.render('index', { popularMods, sent: req.query.sent === '1', homepageImages });
 });
 
 app.get('/catalog', (req, res) => {
@@ -911,33 +936,7 @@ app.get('/modpack', (req, res) => {
     const cartMods = req.session.cart.length > 0 
         ? db.prepare(`SELECT * FROM mods WHERE id IN (${req.session.cart.map(() => '?').join(',')})`).all(req.session.cart) 
         : [];
-    const guideImageDirectories = [];
-    for (const folderName of ['brands', 'brand']) {
-        const directoryPath = path.join(__dirname, 'public', 'images', folderName);
-        const files = fs.existsSync(directoryPath)
-            ? fs.readdirSync(directoryPath, { withFileTypes: true })
-                .filter((entry) => entry.isFile())
-                .map((entry) => entry.name)
-            : [];
-        guideImageDirectories.push({
-            urlPrefix: `/images/${folderName}`,
-            filesByName: new Map(files.map((fileName) => [fileName.toLowerCase(), fileName]))
-        });
-    }
-    const guideImageExtensions = ['.webp', '.avif', '.png', '.jpg', '.jpeg', '.gif', '.bmp', '.svg'];
-    const builderGuideImages = {};
-    for (const imageName of ['game', 'version', 'mods', 'install', 'save']) {
-        builderGuideImages[imageName] = '';
-        for (const directory of guideImageDirectories) {
-            const imageFile = guideImageExtensions
-                .map((extension) => directory.filesByName.get(`${imageName}${extension}`))
-                .find(Boolean);
-            if (imageFile) {
-                builderGuideImages[imageName] = `${directory.urlPrefix}/${encodeURIComponent(imageFile)}`;
-                break;
-            }
-        }
-    }
+    const builderGuideImages = resolveBrandImages(['game', 'version', 'mods', 'install', 'save']);
     res.render('modpack_builder', { cartMods, builderGuideImages });
 });
 

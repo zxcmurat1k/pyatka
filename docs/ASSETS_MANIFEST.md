@@ -20,7 +20,7 @@
 
 | Страница / область | Текущие изображения и слоты | Что готовить |
 |---|---|---|
-| Главная `/` — Hero | Три UI preview из `public/images/hero/window-*.webp`; маскот `public/images/jenny-logo.png`. | Все четыре файла присутствуют в репозитории. |
+| Главная `/` — Hero | Слоты `public/images/brand/catalog.*`, `showcase.*` и `builder.*`; маскот `public/images/jenny-logo.png`. | Имена изображений разрешаются из `brand/` или `brands/`; поддерживаются WEBP, AVIF, PNG, JPG, JPEG, GIF, BMP и SVG. Уже имеющийся `catalog.png` подключается автоматически; для ещё не загруженных слотов остаются заглушки. |
 | Главная `/` — витрина модов | До 6 карточек используют `mods.image_url`; при пустом каталоге блок не показывает записи. | Сейчас 0 mods. Старые 21 image URL вместе с модами удалены; формы будущих записей используют существующий `/images/logo.png` по умолчанию или загружаемый файл. |
 | Каталог `/catalog` | 20 DB игр поддерживают необязательный `games.cover_url`; все значения пусты, показывается типографская заглушка. | Оставлены первые 20 игр по `id ASC`. Два SVG в корне `games/` не находятся текущим cover resolver. |
 | Страница игры `/catalog/:gameSlug` | Заголовок, жанры и список модов; обложки игры или модов в текущем шаблоне нет. | Дополнительные изображения не нужны; при будущем добавлении обложки использовать файл игры из таблицы 2. |
@@ -39,9 +39,9 @@
 | `public/images/brand/mascot.png` | Возможный отдельный стикер маскота | PNG с прозрачностью, портрет 4:5 | 800×1000 px; до 250 KB | Не создан и не подключён. Hero уже использует `public/images/jenny-logo.png`; не копировать без согласования прав. |
 | `public/images/brand/wordmark.svg` | Опциональная замена текстового логотипа в header/footer | SVG, горизонтальный 3:1 | Artboard 1200×400; до 50 KB | Чёткий контраст на тёмном фоне, безопасные поля 5%. Сейчас header/footer используют текст и не запрашивают логотип-картинку. |
 | `public/images/brand/favicon.svg` | Опциональная favicon сайта (потребует отдельного подключения) | SVG, 1:1 | Artboard 64×64; до 20 KB | Простая монограмма HH с читаемым силуэтом в малом размере. Сейчас favicon отсутствует. Если нужен raster fallback: `public/images/brand/favicon-32.png` 32×32 и `favicon-180.png` 180×180, PNG. |
-| `public/images/hero/window-catalog.webp` | Главная → заднее окно «Каталог игр» | WEBP, 16:9 | 1280×720 px; 43 KB | Существующий UI preview. |
-| `public/images/hero/window-showcase.webp` | Главная → переднее окно «MOD SHOWCASE» | WEBP, 16:9 | 1280×720 px; 45 KB | Существующий UI preview. |
-| `public/images/hero/window-builder.webp` | Главная → заднее окно «Конструктор сборок» | WEBP, 16:9 | 1280×720 px; 41 KB | Существующий UI preview. |
+| `public/images/brand/catalog.<ext>` | Главная → заднее окно «Каталог игр» | WEBP/AVIF/PNG/JPG/JPEG/GIF/BMP/SVG, 16:9 | Рекомендуется 1280×720 px | Подключается автоматически по имени `catalog`; `catalog.png` уже есть. |
+| `public/images/brand/showcase.<ext>` | Главная → переднее окно «MOD SHOWCASE» | WEBP/AVIF/PNG/JPG/JPEG/GIF/BMP/SVG, 16:9 | Рекомендуется 1280×720 px | Будет подключено после добавления файла с именем `showcase`. |
+| `public/images/brand/builder.<ext>` | Главная → заднее окно «Конструктор сборок» | WEBP/AVIF/PNG/JPG/JPEG/GIF/BMP/SVG, 16:9 | Рекомендуется 1280×720 px | Будет подключено после добавления файла с именем `builder`. |
 | `public/images/hero/hero-sfw.svg` | Legacy/available hero artwork | SVG | — | Файл присутствует, но текущая разметка/стили его не подключают. DB URL `/images/hero-sfw.jpg` отсутствует. |
 | `public/images/mods/<slug>.jpg` (10 имеющихся JPG) | Потенциальные изображения модов | JPG | — | Файлы присутствуют, но ни одна из 21 DB записей не указывает в эту директорию; сопоставить с модами перед подключением. |
 | `public/uploads/<имя, выдаваемое сервером>` (путь runtime) | `/mods/:id`, похожие моды, профиль → избранное; форма админки | WEBP/JPG/PNG/JPEG, 16:9 | 1280×720 px; целиться в 500 KB или меньше | Один скриншот на мод, без важных деталей у краёв. Через админку сервер сам генерирует имя файла. Сервер принимает максимум 1 файл размером 5 MiB; проверяет расширение `.jpg`, `.jpeg`, `.png`, `.webp`, соответствующий MIME type и сигнатуру magic bytes. |
@@ -53,8 +53,9 @@
 | Файл | Текущие параметры | Наблюдение |
 |---|---:|---|
 | `public/images/` root | `jenny-logo.png`, `logo.png` | Оба файла существуют; `/images/logo.png` остаётся backend fallback для будущих mod entries. |
+| `public/images/brand/` | `catalog.png`, `game.png`, `install.png`, `mods.png`, `save.png`, `version.png` | `catalog.png` используется домашним Hero; имена `game`, `version`, `mods`, `install`, `save` используются шагами сборщика. |
 | `public/images/games/` | `cyberpunk.svg`, `skyrim.svg` | Единственные game image files в корне; текущий resolver ищет raster formats в `vertical/` и `tiles/`, не эти SVG. |
-| `public/images/hero/` | `hero-sfw.svg`, `window-builder.webp`, `window-catalog.webp`, `window-showcase.webp` | Старые `/images/hero-sfw.jpg` и `/images/hero-nsfw.jpg` отсутствуют. |
+| `public/images/hero/` | `hero-sfw.svg` | Старые `/images/hero-sfw.jpg` и `/images/hero-nsfw.jpg` отсутствуют; homepage previews теперь используют `public/images/brand/`. |
 | `public/images/icons/` | 10 SVG: `columns.svg`, `discord.svg`, `down-arrow.svg`, `github.svg`, `grid-square.svg`, `grid-view.svg`, `list-view.svg`, `plus.svg`, `search.svg`, `telegram.svg` | Имена и расширения в нижнем регистре. |
 | `public/images/mods/` | 10 JPG: `calamity_content_expansion.jpg`, `cbbe_body_mature_skins_18.jpg`, `create.jpg`, `cyber_engine_tweaks.jpg`, `jenny_mod_schnurritvs_mod_18.jpg`, `magic_storage_system.jpg`, `skse64_script_extender.jpg`, `skyui_modern_inventory.jpg`, `sodium_performance_engine.jpg`, `unofficial_skyrim_se_patch_ussep.jpg` | Файлы существуют, но live DB сейчас не содержит `mods.image_url` записей. |
 | `public/images/ui/` | `builder-step-1-game.webp` … `builder-step-5-save.webp` | Все пять файлов существуют. |
