@@ -22,7 +22,7 @@ The database has 13 application tables; `sqlite_sequence` is SQLite bookkeeping,
 | `users` | Accounts, roles, block state, password reset requirement |
 | `categories` | Mod categories |
 | `mods` | Mod records, availability, NSFW and game subcategory |
-| `modpacks` | Saved user modpacks |
+| `modpacks` | Saved user modpacks and their user-defined names |
 | `modpack_items` | Mods and saved load order in each pack |
 | `reviews` | User reviews and moderation state |
 | `feedback` | Contact form submissions |
@@ -116,11 +116,11 @@ All requests use the global rate limiter. POST requests use CSRF validation exce
 | GET | `/profile` | `requireAuth` | Render saved modpacks and favorites |
 | POST | `/profile/modpacks/:id/delete` | `requireAuth`, CSRF | Delete an owned modpack and its saved items |
 | POST | `/profile/password` | `requireAuth`, CSRF | Validate and update password |
-| POST | `/favorites/toggle/:id` | `requireAuth`, CSRF | Toggle favorite |
+| POST | `/favorites/toggle/:id` | `requireAuth`, CSRF | Toggle favorite and return to the current page |
 | GET | `/modpack` | — | Render session cart |
 | POST | `/modpack/add/:id` | CSRF | Add valid mod ID to session cart |
 | POST | `/modpack/remove/:id` | CSRF | Remove mod ID from session cart |
-| POST | `/modpack/checkout` | `requireAuth`, CSRF | Save modpack and items |
+| POST | `/modpack/checkout` | `requireAuth`, CSRF | Save named modpack and items |
 | GET | `/admin` | `requireAdmin` | Dashboard metrics, review moderation, feedback, and recent audit actions |
 | GET | `/admin/games` | `requireAdmin` | Search games; edit games, categories, and subcategories |
 | POST | `/admin/games/create` | `requireAdmin`, CSRF | Create game |

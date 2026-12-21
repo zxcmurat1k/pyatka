@@ -526,6 +526,9 @@ app.get('/catalog/:gameSlug', (req, res) => {
         WHERE ${conditions.join(' AND ')}
         ORDER BY ${modOrderBy[sort]}
     `).all(game.id, ...params);
+    const favoriteIds = req.session.user
+        ? db.prepare('SELECT mod_id FROM favorites WHERE user_id = ?').all(req.session.user.id).map(row => row.mod_id)
+        : [];
 
     res.render('game_mods', {
         game,
@@ -533,6 +536,7 @@ app.get('/catalog/:gameSlug', (req, res) => {
         subcategories,
         selectedSubcategory,
         categories: res.locals.categories,
+        favoriteIds,
         query: req.query,
         sort
     });
@@ -857,9 +861,22 @@ app.post('/profile/password', requireAuth, (req, res) => {
 
 app.post('/favorites/toggle/:id', requireAuth, (req, res) => {
     const exists = db.prepare(`SELECT 1 FROM favorites WHERE user_id = ? AND mod_id = ?`).get(req.session.user.id, req.params.id);
+    const favoriteAction = exists ? 'removed' : 'added';
     if (exists) db.prepare(`DELETE FROM favorites WHERE user_id = ? AND mod_id = ?`).run(req.session.user.id, req.params.id);
     else db.prepare(`INSERT INTO favorites (user_id, mod_id) VALUES (?, ?)`).run(req.session.user.id, req.params.id);
-    res.redirect(req.get('Referrer') || `/mods/${req.params.id}`);
+
+    let redirectTarget = '/catalog';
+    const referrer = req.get('Referrer');
+    if (referrer) {
+        try {
+            const redirectUrl = new URL(referrer, `${req.protocol}://${req.get('host')}`);
+            if (redirectUrl.host === req.get('host')) {
+                redirectUrl.searchParams.set('favorite', favoriteAction);
+                redirectTarget = redirectUrl.pathname + redirectUrl.search + redirectUrl.hash;
+            }
+        } catch {}
+    }
+    res.redirect(redirectTarget);
 });
 
 // --- MODPACK BUILDER ---
@@ -888,6 +905,8 @@ app.post('/modpack/remove/:id', (req, res) => {
 
 app.post('/modpack/checkout', requireAuth, (req, res) => {
     if (!req.session.cart || req.session.cart.length === 0) return res.status(400).redirect('/modpack');
+    const packName = String(req.body.name || '').trim().replace(/\s+/g, ' ').slice(0, 80);
+    if (!packName) return res.status(400).redirect('/modpack');
     const positiveIds = [...new Set(req.session.cart.map(Number).filter(id => Number.isInteger(id) && id > 0))];
     const mods = positiveIds.length
         ? db.prepare(`SELECT * FROM mods WHERE is_available = 1 AND id IN (${positiveIds.map(() => '?').join(',')})`).all(positiveIds)
@@ -898,11 +917,11 @@ app.post('/modpack/checkout', requireAuth, (req, res) => {
     }
     const totalSize = mods.reduce((sum, m) => sum + (m.file_size_mb || 0), 0);
 
-    const insertModpack = db.prepare(`INSERT INTO modpacks (user_id, target_game_version, install_method, notes, total_size_mb, status) VALUES (?, ?, ?, ?, ?, 'new')`);
+    const insertModpack = db.prepare(`INSERT INTO modpacks (user_id, name, target_game_version, install_method, notes, total_size_mb, status) VALUES (?, ?, ?, ?, ?, ?, 'new')`);
     const insertItem = db.prepare(`INSERT INTO modpack_items (modpack_id, mod_id, load_order, size_at_save) VALUES (?, ?, ?, ?)`);
     
     db.transaction(() => {
-        const info = insertModpack.run(req.session.user.id, req.body.target_game_version || 'Latest', req.body.install_method || 'Manual', req.body.notes || '', totalSize);
+        const info = insertModpack.run(req.session.user.id, packName, req.body.target_game_version || 'Latest', req.body.install_method || 'Manual', req.body.notes || '', totalSize);
         mods.forEach((m, idx) => insertItem.run(info.lastInsertRowid, m.id, idx + 1, m.file_size_mb || 0));
     })();
     

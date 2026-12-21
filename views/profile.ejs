@@ -29,11 +29,10 @@
       <% if (typeof modpackNotFound !== 'undefined' && modpackNotFound) { %><p class="notice notice--error" role="alert">Сборка не найдена или у вас нет доступа к ней.</p><% } %>
       <% if (Array.isArray(modpacks) && modpacks.length) { %>
         <div class="saved-packs">
-          <% modpacks.forEach(function(pack, index) { %>
+          <% modpacks.forEach(function(pack) { %>
             <article class="surface-card saved-pack">
-              <span class="builder-index"><%= String(index + 1).padStart(2, '0') %></span>
               <div class="saved-pack-main">
-                <h3>Сборка #<%= pack.id %></h3>
+                <h3><%= pack.name || 'Сборка' %></h3>
                 <p><%= pack.target_game_version %> · <%= pack.install_method %> · <%= pack.total_size_mb || 0 %> МБ</p>
                 <% if (Array.isArray(pack.items) && pack.items.length) { %>
                   <details class="pack-items">
@@ -47,7 +46,6 @@
                 <% } else { %><p>Список модов недоступен.</p><% } %>
               </div>
               <div class="saved-pack-actions">
-                <span class="tag-pill"><%= pack.status || 'new' %></span>
                 <form action="/profile/modpacks/<%= pack.id %>/delete" method="POST" onsubmit="return confirm('Удалить сохранённую сборку?');">
                   <input type="hidden" name="_csrf" value="<%= csrfToken %>">
                   <button class="btn btn--remove" type="submit">Удалить</button>

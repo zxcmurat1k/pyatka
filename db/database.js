@@ -92,6 +92,11 @@ if (!userCols.includes('password_must_reset')) {
     db.exec("ALTER TABLE users ADD COLUMN password_must_reset INTEGER NOT NULL DEFAULT 0;");
 }
 
+const modpackCols = db.prepare("PRAGMA table_info(modpacks)").all().map(c => c.name);
+if (!modpackCols.includes('name')) {
+    db.exec("ALTER TABLE modpacks ADD COLUMN name TEXT NOT NULL DEFAULT 'Сборка';");
+}
+
 const checkAdmin = db.prepare(`SELECT id FROM users WHERE email = ?`).get('admin@modforge.local');
 if (!checkAdmin) {
     const bootstrapPassword = process.env.ADMIN_BOOTSTRAP_PASSWORD;

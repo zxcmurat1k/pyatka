@@ -38,6 +38,7 @@ CREATE TABLE IF NOT EXISTS mods (
 CREATE TABLE IF NOT EXISTS modpacks (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id INTEGER NOT NULL,
+    name TEXT NOT NULL DEFAULT 'Сборка',
     target_game_version TEXT NOT NULL,
     install_method TEXT NOT NULL,
     notes TEXT,

@@ -1,4 +1,20 @@
 document.addEventListener('DOMContentLoaded', () => {
+  const favoriteAction = new URLSearchParams(window.location.search).get('favorite');
+  if (favoriteAction === 'added' || favoriteAction === 'removed') {
+    const toast = document.createElement('div');
+    toast.className = 'favorite-toast';
+    toast.setAttribute('role', 'status');
+    toast.textContent = favoriteAction === 'added' ? 'Мод добавлен в избранное' : 'Мод удалён из избранного';
+    document.body.appendChild(toast);
+    const url = new URL(window.location.href);
+    url.searchParams.delete('favorite');
+    window.history.replaceState({}, '', url.pathname + url.search + url.hash);
+    window.setTimeout(() => {
+      toast.classList.add('is-leaving');
+      window.setTimeout(() => toast.remove(), 220);
+    }, 2400);
+  }
+
   const header = document.querySelector('.pill-navbar-wrap');
   let lastScrollY = window.scrollY;
   let ticking = false;

@@ -80,6 +80,10 @@
         <h2>Параметры модпака</h2>
         <form action="/modpack/checkout" method="POST" class="form-stack">
           <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <div class="field">
+            <label for="pack-name">Название сборки</label>
+            <input class="field-control" id="pack-name" name="name" maxlength="80" placeholder="Например: Оптимальная сборка" required>
+          </div>
           <div class="form-grid">
             <div class="field">
               <label for="target-game-version">Версия игры</label>

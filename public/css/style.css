@@ -167,6 +167,10 @@ textarea.field-control{min-height:110px;resize:vertical}
 .notice--error{border-color:var(--hot);background:var(--crimson)}
 .notice--dev{border-style:dashed}
 .notice a{color:var(--cream);font-weight:900;text-decoration:underline}
+.favorite-toast{position:fixed;z-index:300;right:18px;bottom:18px;max-width:min(320px,calc(100vw - 36px));padding:12px 16px;border:2px solid var(--ink);border-radius:10px;background:var(--hot);color:var(--white);box-shadow:4px 4px 0 var(--ink);font:800 13px var(--font-display);animation:favorite-toast-in .22s ease-out}
+.favorite-toast.is-leaving{animation:favorite-toast-out .22s ease-in forwards}
+@keyframes favorite-toast-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes favorite-toast-out{to{opacity:0;transform:translateY(8px)}}
 .tag-pill{width:fit-content;display:inline-flex;align-items:center;padding:5px 10px;border:2px solid var(--ink);border-radius:999px;background:var(--hot);color:var(--white);font:800 10px var(--font-mono)}
 .tag-pill--light{background:var(--cream);color:var(--ink)}
 .tag-pill--hot{background:var(--crimson);color:var(--white)}
