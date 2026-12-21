@@ -817,6 +817,7 @@ app.get('/profile', requireAuth, (req, res) => {
     res.render('profile', {
         modpacks,
         favorites,
+        query: req.query,
         passwordResetRequired: !!req.session.passwordResetRequired
     });
 });
@@ -835,6 +836,27 @@ app.post('/profile/password', requireAuth, (req, res) => {
       .run(bcrypt.hashSync(password, 12), req.session.user.id);
     req.session.passwordResetRequired = false;
     res.redirect('/profile');
+});
+
+app.post('/profile/modpacks/:id/delete', requireAuth, (req, res) => {
+    const modpackId = Number.parseInt(req.params.id, 10);
+    if (!Number.isInteger(modpackId) || modpackId <= 0) {
+        return res.redirect('/profile?modpack=not_found');
+    }
+
+    const modpack = db.prepare('SELECT id FROM modpacks WHERE id = ? AND user_id = ?')
+        .get(modpackId, req.session.user.id);
+    if (!modpack) {
+        return res.redirect('/profile?modpack=not_found');
+    }
+
+    const deleteModpack = db.transaction(() => {
+        db.prepare('DELETE FROM modpack_items WHERE modpack_id = ?').run(modpackId);
+        db.prepare('DELETE FROM modpacks WHERE id = ? AND user_id = ?')
+            .run(modpackId, req.session.user.id);
+    });
+    deleteModpack();
+    res.redirect('/profile?modpack=deleted');
 });
 
 app.post('/favorites/toggle/:id', requireAuth, (req, res) => {

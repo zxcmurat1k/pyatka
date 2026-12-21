@@ -86,7 +86,7 @@ The homepage showcase uses the database's real available SFW mods and their real
 | `categories` | All category rows |
 | `currentPage` | `index`, `catalog`, `builder`, `contacts`, `admin`, `profile`, `login`, or empty string |
 
-## HTTP Endpoints (49)
+## HTTP Endpoints (50)
 
 All requests use the global rate limiter. POST requests use CSRF validation except multipart requests; `/admin/mods` has explicit CSRF validation. Auth/contact POST routes also use the auth limiter. `requireAuth` rechecks blocked status, and `requireAdmin` rechecks the current database role and block state on each request.
 
@@ -115,6 +115,7 @@ All requests use the global rate limiter. POST requests use CSRF validation exce
 | POST | `/logout` | CSRF | Destroy session and redirect home |
 | GET | `/profile` | `requireAuth` | Render saved modpacks and favorites |
 | POST | `/profile/password` | `requireAuth`, CSRF | Validate and update password |
+| POST | `/profile/modpacks/:id/delete` | `requireAuth`, CSRF | Delete owned modpack and its items |
 | POST | `/favorites/toggle/:id` | `requireAuth`, CSRF | Toggle favorite |
 | GET | `/modpack` | — | Render session cart |
 | POST | `/modpack/add/:id` | CSRF | Add valid mod ID to session cart |
@@ -146,7 +147,7 @@ Unknown paths render `views/error.ejs` with HTTP 404; the error middleware rende
 
 ### View Inventory and Link Coverage
 
-There are no separate route modules; HTTP routes are registered in `server.js`. The 49 endpoints above include the four two-method `app.route()` chains. Main navigation links the catalog and builder; the account icon links to login or authenticated profile, and admins get an admin link. The authenticated logout icon opens a confirmation page with a CSRF-protected POST form. Footer FAQ and contacts links lead to homepage anchors.
+There are no separate route modules; HTTP routes are registered in `server.js`. The 50 endpoints above include the four two-method `app.route()` chains. Main navigation links the catalog and builder; the account icon links to login or authenticated profile, and admins get an admin link. The authenticated logout icon opens a confirmation page with a CSRF-protected POST form. Footer FAQ and contacts links lead to homepage anchors.
 
 | View(s) | Route/render use and discoverability |
 |---|---|

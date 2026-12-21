@@ -270,6 +270,9 @@ html[data-nsfw=true] .catalog-card--nsfw .catalog-media>img{filter:none}
 .saved-pack-main{flex:1;min-width:0}
 .saved-pack-main h3{margin:0;font:800 17px var(--font-display)}
 .saved-pack-main>p{margin:6px 0;color:var(--muted);font-size:12px}
+.saved-pack-actions{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.saved-pack-actions form{display:flex}
+.saved-pack-actions .btn{min-height:38px;padding:7px 10px}
 .pack-items{margin-top:12px;color:var(--cream);font-size:12px}
 .pack-items summary{cursor:pointer;font-weight:800}
 .pack-items ul{padding-left:18px;color:var(--muted)}
@@ -359,6 +362,8 @@ html[data-nsfw=true] .catalog-card--nsfw .catalog-media>img{filter:none}
   .builder-summary>.btn{margin-left:0}
   .builder-item,.saved-pack,.admin-row{align-items:flex-start;flex-wrap:wrap}
   .builder-item-copy{flex-basis:calc(100% - 60px)}
+  .saved-pack-main{flex-basis:calc(100% - 60px)}
+  .saved-pack-actions{width:100%;flex-direction:row;align-items:center;justify-content:flex-end}
   .builder-item>form,.admin-row>form{margin-left:auto}
   .admin-actions{width:100%}
   .admin-actions form{flex:1}
