@@ -6,7 +6,12 @@
   const showcaseTitle = sourceMods.length
     ? 'Популярные моды'
     : showcaseTitleOptions[Math.floor(Math.random() * showcaseTitleOptions.length)];
-  const homeImages = typeof homepageImages !== 'undefined' && homepageImages ? homepageImages : {};
+  const resolvedHomeImages = typeof homepageImages !== 'undefined' && homepageImages ? homepageImages : {};
+  const homeImages = {
+    catalog: resolvedHomeImages.catalog || '/images/brand/catalog.png',
+    showcase: resolvedHomeImages.showcase || '/images/brand/showcase.png',
+    builder: resolvedHomeImages.builder || '/images/brand/builder.png'
+  };
 %>
 <main>
   <section class="hero-section" id="hero">
