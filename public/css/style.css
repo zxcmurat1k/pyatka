@@ -2777,3 +2777,7 @@ body.page-logout .interior-main{
   .catalog-main .page-heading .page-intro{display:none}
 }
 
+@media(max-width:768px){
+  .pill-navbar.search-open{width:100%}
+}
+
