@@ -304,6 +304,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const buildNsfwUrl = (enabled) => {
       const url = new URL(window.location.href);
       url.searchParams.set('nsfw', enabled ? '1' : '0');
+      const currentView = document.querySelector('[data-games-grid]')?.dataset.view;
+      if (currentView) url.searchParams.set('view', currentView);
       return url.toString();
     };
 
@@ -383,8 +385,12 @@ document.addEventListener('DOMContentLoaded', () => {
         setCatalogView('large', false);
       }
     };
+    const requestedView = new URLSearchParams(window.location.search).get('view');
     const storedView = window.localStorage.getItem(catalogViewKey);
-    setCatalogView(normalizeMobileView(storedView && catalogViews.has(storedView) ? storedView : 'ribbon'), false);
+    const initialView = catalogViews.has(requestedView)
+      ? requestedView
+      : storedView && catalogViews.has(storedView) ? storedView : 'ribbon';
+    setCatalogView(normalizeMobileView(initialView), false);
     if (typeof mobileCatalogQuery.addEventListener === 'function') {
       mobileCatalogQuery.addEventListener('change', syncCatalogViewForViewport);
     } else {

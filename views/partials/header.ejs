@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="ru" class="<%= currentPage === 'catalog' && typeof catalogViewParam !== 'undefined' && catalogViewParam === 'ribbon' ? 'catalog-ribbon-mode' : '' %>">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -8,7 +8,7 @@
   <%# BUG-037: Google Fonts заменены на локальный CSS-fallback (ERR_SSL_PROTOCOL_ERROR на живом сервере) %>
   <%# Когда ivanus подготовит .woff2-файлы — положи их в /public/fonts/ и подключи через @font-face в style.css %>
   <link rel="stylesheet" href="/css/fonts.css">
-  <link rel="stylesheet" href="/css/style.css?v=31">
+  <link rel="stylesheet" href="/css/style.css?v=32">
   <%# BUG-036..041: патчи UI %>
   <link rel="stylesheet" href="/css/bugs.css?v=1">
 </head>
@@ -26,7 +26,7 @@
         : currentPage === 'login' || currentPage === 'profile' || currentPage === 'admin' || currentPage === 'logout' ? 'page-pattern-account'
           : isInfoPage ? 'page-pattern-info' : 'page-pattern-default';
 %>
-<body class="<%= pagePattern %> <%= currentPage === 'login' ? 'page-auth' : '' %> <%= currentPage === 'logout' ? 'page-logout' : '' %>">
+<body class="<%= pagePattern %> <%= currentPage === 'login' ? 'page-auth' : '' %> <%= currentPage === 'logout' ? 'page-logout' : '' %> <%= currentPage === 'catalog' && typeof catalogViewParam !== 'undefined' && catalogViewParam === 'ribbon' ? 'catalog-ribbon-mode' : '' %>">
 <div class="page-shell">
   <header class="pill-navbar-wrap" id="siteHeader">
     <nav class="pill-navbar" aria-label="Основная навигация">

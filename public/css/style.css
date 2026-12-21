@@ -2769,3 +2769,7 @@ body.page-logout .interior-main{
   }
 }
 
+@media(max-width:760px){
+  .catalog-main .page-heading .page-intro{display:none}
+}
+
