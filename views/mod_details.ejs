@@ -134,11 +134,13 @@
         <% } %>
         <form action="/modpack/add/<%= mod.id %>" method="POST">
           <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <input type="hidden" name="return_to" value="<%= returnTo %>">
           <button class="btn btn--hot btn--full" type="submit">＋ Добавить в сборку</button>
         </form>
         <% if (typeof user !== 'undefined' && user) { %>
           <form action="/favorites/toggle/<%= mod.id %>" method="POST">
             <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <input type="hidden" name="return_to" value="<%= returnTo %>">
             <button class="btn btn--outline btn--full" type="submit"><%= isFavorited ? '♥ В избранном' : '♡ В избранное' %></button>
           </form>
         <% } else { %>

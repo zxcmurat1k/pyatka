@@ -1,6 +1,9 @@
 <%- include('partials/header', { pageTitle: 'Сборщик модпаков' }) %>
 <%
   const cartItems = Array.isArray(cartMods) ? cartMods : [];
+  const guideImages = typeof builderGuideImages !== 'undefined' && builderGuideImages
+    ? builderGuideImages
+    : {};
   const totalSize = cartItems.reduce(function(total, item) { return total + (Number(item.file_size_mb) || 0); }, 0);
   const modWord = function(count) {
     const lastTwo = count % 100;
@@ -27,11 +30,11 @@
       </header>
       <div class="builder-switcher">
         <div class="builder-tabs" role="tablist" aria-label="Шаги сборки модпака">
-          <button type="button" class="builder-tab active" id="builder-tab-1" role="tab" aria-selected="true" aria-controls="builder-preview-panel" data-step="1"><b>01</b><span>Игра</span></button>
-          <button type="button" class="builder-tab" id="builder-tab-2" role="tab" aria-selected="false" aria-controls="builder-preview-panel" data-step="2"><b>02</b><span>Версия</span></button>
-          <button type="button" class="builder-tab" id="builder-tab-3" role="tab" aria-selected="false" aria-controls="builder-preview-panel" data-step="3"><b>03</b><span>Моды</span></button>
-          <button type="button" class="builder-tab" id="builder-tab-4" role="tab" aria-selected="false" aria-controls="builder-preview-panel" data-step="4"><b>04</b><span>Установка</span></button>
-          <button type="button" class="builder-tab" id="builder-tab-5" role="tab" aria-selected="false" aria-controls="builder-preview-panel" data-step="5"><b>05</b><span>Сохранение</span></button>
+          <button type="button" class="builder-tab active" id="builder-tab-1" role="tab" aria-selected="true" aria-controls="builder-preview-panel" data-step="1" data-image="<%= guideImages.game || '/images/brand/game.png' %>"><b>01</b><span>Игра</span></button>
+          <button type="button" class="builder-tab" id="builder-tab-2" role="tab" aria-selected="false" aria-controls="builder-preview-panel" data-step="2" data-image="<%= guideImages.version || '/images/brand/version.png' %>"><b>02</b><span>Версия</span></button>
+          <button type="button" class="builder-tab" id="builder-tab-3" role="tab" aria-selected="false" aria-controls="builder-preview-panel" data-step="3" data-image="<%= guideImages.mods || '/images/brand/mods.png' %>"><b>03</b><span>Моды</span></button>
+          <button type="button" class="builder-tab" id="builder-tab-4" role="tab" aria-selected="false" aria-controls="builder-preview-panel" data-step="4" data-image="<%= guideImages.install || '/images/brand/install.png' %>"><b>04</b><span>Установка</span></button>
+          <button type="button" class="builder-tab" id="builder-tab-5" role="tab" aria-selected="false" aria-controls="builder-preview-panel" data-step="5" data-image="<%= guideImages.save || '/images/brand/save.png' %>"><b>05</b><span>Сохранение</span></button>
         </div>
         <div class="builder-preview" id="builder-preview-panel" role="tabpanel" aria-labelledby="builder-tab-1">
           <div class="builder-window">
@@ -44,7 +47,7 @@
                 <a class="btn btn--hot" href="/catalog">Открыть каталог</a>
               </div>
               <div class="builder-placeholder" id="builderScreen" aria-label="Предпросмотр интерфейса шага сборки">
-                <img class="builder-screen-image" id="builderScreenImage" src="/images/ui/builder-step-1-game.webp" alt="Предпросмотр шага: выбор игры" loading="lazy" onload="this.hidden=false;this.parentElement.classList.add('has-image')" onerror="this.hidden=true;this.parentElement.classList.remove('has-image')">
+                <img class="builder-screen-image" id="builderScreenImage" src="<%= guideImages.game || '/images/brand/game.png' %>" alt="Предпросмотр шага: выбор игры" loading="lazy" onload="this.hidden=false;this.parentElement.classList.add('has-image')" onerror="this.hidden=true;this.parentElement.classList.remove('has-image')">
                 <span class="builder-placeholder-label" id="builderPreviewLabel">GAME DIRECTORY</span>
                 <span class="builder-placeholder-ratio">BUILDER UI · 16:9</span>
               </div>
@@ -80,6 +83,10 @@
         <h2>Параметры модпака</h2>
         <form action="/modpack/checkout" method="POST" class="form-stack">
           <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <div class="field">
+            <label for="pack-name">Название сборки</label>
+            <input class="field-control" id="pack-name" name="name" maxlength="80" placeholder="Например: Оптимальная сборка" required>
+          </div>
           <div class="form-grid">
             <div class="field">
               <label for="target-game-version">Версия игры</label>

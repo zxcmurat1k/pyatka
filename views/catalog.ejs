@@ -1,10 +1,15 @@
-<%- include('partials/header', { pageTitle: 'Каталог игр' }) %>
 <%
   const gameList = Array.isArray(games) ? games : [];
   const searchValue = typeof query.q === 'string' ? query.q : '';
   const activeSort = typeof sort === 'string' ? sort : 'recommended';
   const numberFormat = new Intl.NumberFormat('ru-RU');
+  const validCatalogViews = ['ribbon', 'grid', 'large', 'rows'];
+  const catalogViewParam = typeof query.view === 'string' && validCatalogViews.includes(query.view)
+    ? query.view
+    : null;
+  const initialView = catalogViewParam || 'ribbon';
 %>
+<%- include('partials/header', { pageTitle: 'Каталог игр', catalogViewParam }) %>
 <main class="interior-main game-directory-main catalog-main">
   <div class="container page-stack catalog-container">
     <div class="catalog-top-row">
@@ -28,31 +33,33 @@
         </form>
 
         <div class="catalog-view-switcher" role="group" aria-label="Режим отображения каталога">
-          <button class="catalog-view-button" type="button" data-catalog-view-button="ribbon" aria-label="Лента" title="Лента" aria-pressed="false">
+          <button class="catalog-view-button" type="button" data-catalog-view-button="ribbon" aria-label="Лента" title="Лента" aria-pressed="<%= initialView === 'ribbon' %>">
             <img src="/images/icons/columns.svg" alt="" aria-hidden="true">
           </button>
-          <button class="catalog-view-button" type="button" data-catalog-view-button="grid" aria-label="Плитки" title="Плитки" aria-pressed="false">
+          <button class="catalog-view-button" type="button" data-catalog-view-button="grid" aria-label="Плитка" title="Плитка" aria-pressed="<%= initialView === 'grid' %>">
             <img src="/images/icons/grid-view.svg" alt="" aria-hidden="true">
           </button>
-          <button class="catalog-view-button" type="button" data-catalog-view-button="large" aria-label="Крупные плитки" title="Крупные плитки" aria-pressed="false">
+          <button class="catalog-view-button" type="button" data-catalog-view-button="large" aria-label="Крупные плитки" title="Крупные плитки" aria-pressed="<%= initialView === 'large' %>">
             <img src="/images/icons/grid-square.svg" alt="" aria-hidden="true">
           </button>
-          <button class="catalog-view-button" type="button" data-catalog-view-button="rows" aria-label="Строками" title="Строками" aria-pressed="false">
+          <button class="catalog-view-button" type="button" data-catalog-view-button="rows" aria-label="Список" title="Список" aria-pressed="<%= initialView === 'rows' %>">
             <img src="/images/icons/list-view.svg" alt="" aria-hidden="true">
           </button>
         </div>
       </section>
     </div>
 
-    <div class="games-ribbon-viewport" data-ribbon-viewport>
+    <div class="games-ribbon-viewport" data-ribbon-viewport data-view="<%= initialView %>">
       <button class="ribbon-navigation ribbon-navigation--previous" type="button" data-ribbon-direction="-1" aria-label="Прокрутить ленту влево">
         <svg class="ribbon-arrow-icon" viewBox="0 0 16 16" aria-hidden="true"><polygon points="11,2 4,8 11,14"/></svg>
       </button>
-      <div class="games-grid" data-games-grid data-view="ribbon" aria-label="Игры в каталоге">
+      <div class="games-grid" data-games-grid data-view="<%= initialView %>" aria-label="Игры в каталоге">
         <% gameList.forEach(function(game) { %>
           <article class="game-directory-card" data-game-card data-search="<%= `${game.name} ${game.genres.join(' ')}` %>">
             <%# BUG-038 + vertical/tiles resolver: показываем обложку под активный режим или типографический fallback %>
-            <% const initialCover = game.vertical_cover_url || game.tile_cover_url || game.cover_url || ''; %>
+            <% const initialCover = (initialView === 'ribbon'
+              ? game.vertical_cover_url || game.tile_cover_url || game.cover_url
+              : game.tile_cover_url || game.vertical_cover_url || game.cover_url) || ''; %>
             <a class="game-poster <%= initialCover ? 'game-poster--covered' : 'game-poster--text-fallback' %>" href="/catalog/<%= game.slug %>" draggable="false" aria-label="Открыть моды для <%= game.name %>" data-vertical-src="<%= game.vertical_cover_url || '' %>" data-tile-src="<%= game.tile_cover_url || '' %>">
               <% if (initialCover) { %>
                 <img class="game-poster-image" src="<%= initialCover %>" alt="<%= game.name %>" loading="lazy"

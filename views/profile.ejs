@@ -25,13 +25,14 @@
 
     <section class="page-section">
       <div class="section-title-row"><div><p class="eyebrow">Сохранённое</p><h2>Мои сборки</h2></div><a class="text-back" href="/modpack">Открыть сборщик →</a></div>
+      <% if (typeof modpackDeleted !== 'undefined' && modpackDeleted) { %><p class="notice notice--success" role="status">Сборка удалена.</p><% } %>
+      <% if (typeof modpackNotFound !== 'undefined' && modpackNotFound) { %><p class="notice notice--error" role="alert">Сборка не найдена или у вас нет доступа к ней.</p><% } %>
       <% if (Array.isArray(modpacks) && modpacks.length) { %>
         <div class="saved-packs">
-          <% modpacks.forEach(function(pack, index) { %>
+          <% modpacks.forEach(function(pack) { %>
             <article class="surface-card saved-pack">
-              <span class="builder-index"><%= String(index + 1).padStart(2, '0') %></span>
               <div class="saved-pack-main">
-                <h3>Сборка #<%= pack.id %></h3>
+                <h3><%= pack.name || 'Сборка' %></h3>
                 <p><%= pack.target_game_version %> · <%= pack.install_method %> · <%= pack.total_size_mb || 0 %> МБ</p>
                 <% if (Array.isArray(pack.items) && pack.items.length) { %>
                   <details class="pack-items">
@@ -44,7 +45,12 @@
                   </details>
                 <% } else { %><p>Список модов недоступен.</p><% } %>
               </div>
-              <span class="tag-pill"><%= pack.status || 'new' %></span>
+              <div class="saved-pack-actions">
+                <form action="/profile/modpacks/<%= pack.id %>/delete" method="POST" onsubmit="return confirm('Удалить сохранённую сборку?');">
+                  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                  <button class="btn btn--remove" type="submit">Удалить</button>
+                </form>
+              </div>
             </article>
           <% }); %>
         </div>
@@ -65,7 +71,7 @@
               <div class="favorite-card-body"><p class="eyebrow"><%= mod.game_title %></p><h3><a href="/mods/<%= mod.id %>"><%= mod.title %></a></h3><p><%= mod.file_size_mb || 0 %> МБ</p></div>
               <div class="favorite-actions">
                 <a class="btn btn--outline" href="/mods/<%= mod.id %>">Открыть</a>
-                <form action="/favorites/toggle/<%= mod.id %>" method="POST"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn--remove" type="submit">Убрать</button></form>
+                <form action="/favorites/toggle/<%= mod.id %>" method="POST"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="return_to" value="<%= returnTo %>"><button class="btn btn--remove" type="submit">Убрать</button></form>
               </div>
             </article>
           <% }); %>

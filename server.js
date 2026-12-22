@@ -13,6 +13,49 @@ const { sendPasswordResetCodeEmail } = require('./utils/mailer');
 
 const MAX_USERS = 50;
 const REGISTRATION_LIMIT_ERROR = 'Регистрация временно закрыта: достигнут лимит участников тестирования (50 человек).';
+const BRAND_IMAGE_EXTENSIONS = ['.webp', '.avif', '.png', '.jpg', '.jpeg', '.gif', '.bmp', '.svg'];
+
+function resolveBrandImages(imageNames) {
+    const images = Object.fromEntries(imageNames.map((imageName) => [imageName, '']));
+    for (const folderName of ['brands', 'brand']) {
+        const directoryPath = path.join(__dirname, 'public', 'images', folderName);
+        if (!fs.existsSync(directoryPath)) continue;
+        const filesByName = new Map(
+            fs.readdirSync(directoryPath, { withFileTypes: true })
+                .filter((entry) => entry.isFile())
+                .map((entry) => [entry.name.toLowerCase(), entry.name])
+        );
+        for (const imageName of imageNames) {
+            if (images[imageName]) continue;
+            const imageFile = BRAND_IMAGE_EXTENSIONS
+                .map((extension) => filesByName.get(`${imageName}${extension}`))
+                .find(Boolean);
+            if (imageFile) {
+                images[imageName] = `/images/${folderName}/${encodeURIComponent(imageFile)}`;
+            }
+        }
+    }
+    return images;
+}
+
+function isAtLeast18(birthDateValue) {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(birthDateValue || ''));
+    if (!match) return false;
+    const year = Number(match[1]);
+    const month = Number(match[2]);
+    const day = Number(match[3]);
+    if (year < 100) return false;
+    const birthDate = new Date(Date.UTC(year, month - 1, day));
+    if (birthDate.getUTCFullYear() !== year || birthDate.getUTCMonth() + 1 !== month || birthDate.getUTCDate() !== day) {
+        return false;
+    }
+    const today = new Date();
+    let age = today.getUTCFullYear() - year;
+    if (today.getUTCMonth() + 1 < month || (today.getUTCMonth() + 1 === month && today.getUTCDate() < day)) {
+        age -= 1;
+    }
+    return age >= 18;
+}
 
 const app = express();
 const isProd = process.env.NODE_ENV === 'production';
@@ -142,6 +185,7 @@ app.use((req, res, next) => {
     const { total } = db.prepare('SELECT COUNT(*) AS total FROM users').get();
     res.locals.registrationClosed = total >= MAX_USERS;
     res.locals.categories = db.prepare('SELECT * FROM categories').all();
+    res.locals.nsfwAgeVerified = req.session.nsfwBirthVerified === true;
     const p = req.path;
     res.locals.currentPage =
         p === '/' ? 'index' :
@@ -150,7 +194,14 @@ app.use((req, res, next) => {
         p.startsWith('/contacts') ? 'contacts' :
         p.startsWith('/admin') ? 'admin' :
         p.startsWith('/profile') ? 'profile' :
+        p === '/logout' ? 'logout' :
         (p.startsWith('/login') || p.startsWith('/register') || p.startsWith('/forgot-password')) ? 'login' : '';
+    if (req.method === 'GET' && req.query.nsfw === '1' && !res.locals.nsfwAgeVerified) {
+        const ageGateUrl = new URL(req.originalUrl, 'http://localhost');
+        ageGateUrl.searchParams.delete('nsfw');
+        ageGateUrl.searchParams.set('age', 'required');
+        return res.redirect(303, `${ageGateUrl.pathname}${ageGateUrl.search}`);
+    }
     next();
 });
 
@@ -189,6 +240,29 @@ const requireAdmin = (req, res, next) => {
     sessionUser.name = user.name;
     sessionUser.role = user.role;
     next();
+};
+
+const safeReturnTarget = (returnTo) => {
+    if (typeof returnTo !== 'string' || !returnTo.startsWith('/') || returnTo.startsWith('//') || returnTo.includes('\\')) {
+        return null;
+    }
+    const requestedUrl = new URL(returnTo, 'http://localhost');
+    const allowedPath = requestedUrl.pathname === '/catalog'
+        || requestedUrl.pathname.startsWith('/catalog/')
+        || /^\/mods\/\d+$/.test(requestedUrl.pathname)
+        || requestedUrl.pathname === '/profile';
+    if (requestedUrl.origin !== 'http://localhost' || !allowedPath) return null;
+    return `${requestedUrl.pathname}${requestedUrl.search}${requestedUrl.hash}`;
+};
+const sameOriginRefererTarget = (referer, host) => {
+    if (typeof referer !== 'string') return null;
+    try {
+        const requestedUrl = new URL(referer);
+        if (requestedUrl.host !== host || !['http:', 'https:'].includes(requestedUrl.protocol)) return null;
+        return `${requestedUrl.pathname}${requestedUrl.search}${requestedUrl.hash}`;
+    } catch {
+        return null;
+    }
 };
 
 const parseAdminId = (value) => {
@@ -319,7 +393,6 @@ const parseGameGenres = (game) => ({ ...game, genres: JSON.parse(game.genres || 
 const getGameTitles = (game) => [game.name, ...(GAME_TITLE_ALIASES[game.slug] || [])];
 
 app.post('/nsfw/confirm', (req, res) => {
-    req.session.nsfwConfirmed = true;
     const redirect = String(req.body.redirect || '');
     let safeRedirect = '/catalog';
     try {
@@ -329,7 +402,14 @@ app.post('/nsfw/confirm', (req, res) => {
     } catch (error) {
         safeRedirect = '/catalog';
     }
-    res.redirect(safeRedirect);
+    if (!isAtLeast18(req.body.birth_date)) {
+        const retryUrl = new URL(safeRedirect, 'http://localhost');
+        retryUrl.searchParams.delete('nsfw');
+        retryUrl.searchParams.set('age', 'invalid');
+        return res.redirect(303, `${retryUrl.pathname}${retryUrl.search}`);
+    }
+    req.session.nsfwBirthVerified = true;
+    res.redirect(303, safeRedirect);
 });
 
 app.get('/', (req, res) => {
@@ -343,7 +423,8 @@ app.get('/', (req, res) => {
         ORDER BY mods.downloads_count DESC
         LIMIT 6
     `).all();
-    res.render('index', { popularMods, sent: req.query.sent === '1' });
+    const homepageImages = resolveBrandImages(['catalog', 'showcase', 'builder']);
+    res.render('index', { popularMods, sent: req.query.sent === '1', homepageImages });
 });
 
 app.get('/catalog', (req, res) => {
@@ -372,10 +453,8 @@ app.get('/catalog', (req, res) => {
         alpha: 'games.name COLLATE NOCASE ASC'
     };
     const sort = typeof req.query.sort === 'string' && orderBy[req.query.sort] ? req.query.sort : 'recommended';
-    const catalogNsfw = req.query.nsfw === '0' || req.query.nsfw === '1' ? req.query.nsfw : '';
-    const catalogNsfwFilter = catalogNsfw
-        ? ` AND mods.is_nsfw = ${Number(catalogNsfw)}`
-        : '';
+    const catalogNsfw = req.query.nsfw === '1' ? '1' : '0';
+    const catalogNsfwFilter = ` AND mods.is_nsfw = ${Number(catalogNsfw)}`;
     const games = db.prepare(`
         ${GAME_CATALOG_SELECT(catalogNsfwFilter)}
         GROUP BY games.id
@@ -385,9 +464,7 @@ app.get('/catalog', (req, res) => {
         ...parseGameGenres(game),
         downloads_count: game.total_downloads
     }));
-    const subcategoryNsfwFilter = catalogNsfw
-        ? ` AND COALESCE(mods.is_nsfw, 0) = ${Number(catalogNsfw)}`
-        : '';
+    const subcategoryNsfwFilter = ` AND COALESCE(mods.is_nsfw, 0) = ${Number(catalogNsfw)}`;
     const subcategoryRows = db.prepare(`
         SELECT subcategories.game_id, subcategories.slug, subcategories.name, subcategories.sort_order,
                COUNT(mods.id) AS mods_count
@@ -450,8 +527,10 @@ app.get('/catalog', (req, res) => {
 });
 
 app.get('/catalog/:gameSlug', (req, res) => {
+    const catalogNsfw = req.query.nsfw === '1' ? '1' : '0';
+    const catalogNsfwFilter = ` AND mods.is_nsfw = ${Number(catalogNsfw)}`;
     const gameRow = db.prepare(`
-        ${GAME_CATALOG_SELECT()}
+        ${GAME_CATALOG_SELECT(catalogNsfwFilter)}
         WHERE games.slug = ?
         GROUP BY games.id
     `).get(req.params.gameSlug);
@@ -470,6 +549,7 @@ app.get('/catalog/:gameSlug', (req, res) => {
         LEFT JOIN mods ON mods.is_available = 1
             AND mods.game_title IN (${placeholders})
             AND (subcategories.slug = 'all' OR COALESCE(mods.subcategory_slug, 'all') = subcategories.slug)
+            AND COALESCE(mods.is_nsfw, 0) = ${Number(catalogNsfw)}
         WHERE subcategories.game_id = ?
         GROUP BY subcategories.id
         ORDER BY subcategories.sort_order, subcategories.name COLLATE NOCASE
@@ -480,9 +560,10 @@ app.get('/catalog/:gameSlug', (req, res) => {
         : 'all';
     const conditions = [
         `mods.is_available = 1`,
-        `mods.game_title IN (${placeholders})`
+        `mods.game_title IN (${placeholders})`,
+        `COALESCE(mods.is_nsfw, 0) = ?`
     ];
-    const params = [...gameTitles];
+    const params = [...gameTitles, Number(catalogNsfw)];
 
     if (selectedSubcategory !== 'all') {
         conditions.push(`COALESCE(mods.subcategory_slug, 'all') = ?`);
@@ -500,11 +581,6 @@ app.get('/catalog/:gameSlug', (req, res) => {
         conditions.push(`mods.game_version = ?`);
         params.push(req.query.version);
     }
-    if (req.query.nsfw === '0' || req.query.nsfw === '1') {
-        conditions.push(`mods.is_nsfw = ?`);
-        params.push(Number(req.query.nsfw));
-    }
-
     const modOrderBy = {
         recommended: 'mods.downloads_count DESC, mods.created_at DESC',
         downloads: 'mods.downloads_count DESC, mods.created_at DESC',
@@ -525,6 +601,9 @@ app.get('/catalog/:gameSlug', (req, res) => {
         WHERE ${conditions.join(' AND ')}
         ORDER BY ${modOrderBy[sort]}
     `).all(game.id, ...params);
+    const favoriteIds = req.session.user
+        ? db.prepare('SELECT mod_id FROM favorites WHERE user_id = ?').all(req.session.user.id).map(row => row.mod_id)
+        : [];
 
     res.render('game_mods', {
         game,
@@ -532,6 +611,8 @@ app.get('/catalog/:gameSlug', (req, res) => {
         subcategories,
         selectedSubcategory,
         categories: res.locals.categories,
+        favoriteIds,
+        returnTo: req.originalUrl,
         query: req.query,
         sort
     });
@@ -539,21 +620,31 @@ app.get('/catalog/:gameSlug', (req, res) => {
 app.get('/mods/:id', (req, res) => {
     const mod = db.prepare(`SELECT mods.*, categories.name as cat_name, categories.slug as cat_slug FROM mods LEFT JOIN categories ON mods.category_id = categories.id WHERE mods.id = ?`).get(req.params.id);
     if (!mod) return res.status(404).render('error', { msg: 'Mod not found' });
-    if (mod.is_nsfw && !req.session.nsfwConfirmed) {
+    if (mod.is_nsfw && !req.session.nsfwBirthVerified) {
         const redirect = `/mods/${mod.id}`;
-        return res.status(403).send(`<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Подтверждение возраста</title><body style="font:16px sans-serif;max-width:36rem;margin:10vh auto;padding:2rem;background:#120422;color:#F7E6EC"><main><h1>Контент 18+</h1><p>Подтвердите, что вам исполнилось 18 лет, чтобы продолжить.</p><form action="/nsfw/confirm" method="POST"><input type="hidden" name="_csrf" value="${res.locals.csrfToken}"><input type="hidden" name="redirect" value="${redirect}"><button type="submit">Мне есть 18 лет</button></form><p><a href="/catalog" style="color:inherit">Вернуться в каталог</a></p></main></body></html>`);
+        const ageError = req.query.age === 'invalid'
+            ? '<p role="alert">Укажите корректную дату рождения, подтверждающую возраст 18+.</p>'
+            : '';
+        return res.status(403).send(`<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Подтверждение возраста</title><body style="font:16px sans-serif;max-width:36rem;margin:10vh auto;padding:2rem;background:#120422;color:#F7E6EC"><main><h1>Контент 18+</h1><p>Укажите дату рождения для проверки возраста. Дата не сохраняется.</p>${ageError}<form action="/nsfw/confirm" method="POST"><input type="hidden" name="_csrf" value="${res.locals.csrfToken}"><input type="hidden" name="redirect" value="${redirect}"><label for="birth_date">Дата рождения</label><input id="birth_date" type="date" name="birth_date" required><button type="submit">Проверить возраст</button></form><p><a href="/catalog">Вернуться в каталог</a></p></main></body></html>`);
     }
     const reviews = db.prepare(`SELECT reviews.*, users.name AS user_name FROM reviews JOIN users ON reviews.user_id = users.id WHERE mod_id = ? AND is_approved = 1`).all(mod.id);
     const relatedMods = db.prepare(`SELECT * FROM mods WHERE game_title = ? AND id != ? LIMIT 3`).all(mod.game_title, mod.id);
     const isFavorited = req.session.user
         ? !!db.prepare('SELECT 1 FROM favorites WHERE user_id = ? AND mod_id = ?').get(req.session.user.id, mod.id)
         : false;
-    res.render('mod_details', { mod, reviews, relatedMods, isFavorited, reviewSubmitted: req.query.msg === 'ReviewSubmitted' });
+    res.render('mod_details', {
+        mod,
+        reviews,
+        relatedMods,
+        isFavorited,
+        returnTo: req.originalUrl,
+        reviewSubmitted: req.query.msg === 'ReviewSubmitted'
+    });
 });
 
 app.post('/mods/:id/reviews', requireAuth, (req, res) => {
     const targetMod = db.prepare('SELECT id, is_nsfw FROM mods WHERE id = ?').get(req.params.id);
-    if (targetMod && targetMod.is_nsfw && !req.session.nsfwConfirmed) {
+    if (targetMod && targetMod.is_nsfw && !req.session.nsfwBirthVerified) {
         return res.redirect(`/mods/${req.params.id}`);
     }
     const rating = Math.min(5, Math.max(1, parseInt(req.body.rating, 10) || 5));
@@ -816,8 +907,27 @@ app.get('/profile', requireAuth, (req, res) => {
     res.render('profile', {
         modpacks,
         favorites,
+        returnTo: req.originalUrl,
+        modpackDeleted: req.query.modpack === 'deleted',
+        modpackNotFound: req.query.modpack === 'not-found',
         passwordResetRequired: !!req.session.passwordResetRequired
     });
+});
+
+app.post('/profile/modpacks/:id/delete', requireAuth, checkCsrf, (req, res) => {
+    const modpackId = Number(req.params.id);
+    if (!Number.isSafeInteger(modpackId) || modpackId < 1) return res.redirect(303, '/profile?modpack=not-found');
+
+    const deleteModpack = db.transaction((id, userId) => {
+        const ownedModpack = db.prepare(`SELECT id FROM modpacks WHERE id = ? AND user_id = ?`).get(id, userId);
+        if (!ownedModpack) return false;
+        db.prepare(`DELETE FROM modpack_items WHERE modpack_id = ?`).run(id);
+        db.prepare(`DELETE FROM modpacks WHERE id = ? AND user_id = ?`).run(id, userId);
+        return true;
+    });
+
+    if (!deleteModpack(modpackId, req.session.user.id)) return res.redirect(303, '/profile?modpack=not-found');
+    res.redirect(303, '/profile?modpack=deleted');
 });
 
 app.post('/profile/password', requireAuth, (req, res) => {
@@ -838,9 +948,16 @@ app.post('/profile/password', requireAuth, (req, res) => {
 
 app.post('/favorites/toggle/:id', requireAuth, (req, res) => {
     const exists = db.prepare(`SELECT 1 FROM favorites WHERE user_id = ? AND mod_id = ?`).get(req.session.user.id, req.params.id);
+    const favoriteAction = exists ? 'removed' : 'added';
     if (exists) db.prepare(`DELETE FROM favorites WHERE user_id = ? AND mod_id = ?`).run(req.session.user.id, req.params.id);
     else db.prepare(`INSERT INTO favorites (user_id, mod_id) VALUES (?, ?)`).run(req.session.user.id, req.params.id);
-    res.redirect(req.get('Referrer') || `/mods/${req.params.id}`);
+
+    const returnTarget = safeReturnTarget(req.body && req.body.return_to)
+        || safeReturnTarget(sameOriginRefererTarget(req.get('Referer'), req.get('host')))
+        || '/catalog';
+    const redirectUrl = new URL(returnTarget, 'http://localhost');
+    redirectUrl.searchParams.set('favorite', favoriteAction);
+    res.redirect(`${redirectUrl.pathname}${redirectUrl.search}${redirectUrl.hash}`);
 });
 
 // --- MODPACK BUILDER ---
@@ -849,7 +966,8 @@ app.get('/modpack', (req, res) => {
     const cartMods = req.session.cart.length > 0 
         ? db.prepare(`SELECT * FROM mods WHERE id IN (${req.session.cart.map(() => '?').join(',')})`).all(req.session.cart) 
         : [];
-    res.render('modpack_builder', { cartMods });
+    const builderGuideImages = resolveBrandImages(['game', 'version', 'mods', 'install', 'save']);
+    res.render('modpack_builder', { cartMods, builderGuideImages });
 });
 
 app.post('/modpack/add/:id', (req, res) => {
@@ -859,7 +977,10 @@ app.post('/modpack/add/:id', (req, res) => {
     const mod = db.prepare('SELECT id FROM mods WHERE id = ?').get(modId);
     if (!mod) return res.status(404).redirect('/catalog');
     if (!req.session.cart.includes(String(modId))) req.session.cart.push(String(modId));
-    res.redirect('back');
+    const returnTarget = safeReturnTarget(req.body && req.body.return_to)
+        || safeReturnTarget(sameOriginRefererTarget(req.get('Referer'), req.get('host')))
+        || '/catalog';
+    res.redirect(returnTarget);
 });
 
 app.post('/modpack/remove/:id', (req, res) => {
@@ -869,6 +990,8 @@ app.post('/modpack/remove/:id', (req, res) => {
 
 app.post('/modpack/checkout', requireAuth, (req, res) => {
     if (!req.session.cart || req.session.cart.length === 0) return res.status(400).redirect('/modpack');
+    const packName = String(req.body.name || '').trim().replace(/\s+/g, ' ').slice(0, 80);
+    if (!packName) return res.status(400).redirect('/modpack');
     const positiveIds = [...new Set(req.session.cart.map(Number).filter(id => Number.isInteger(id) && id > 0))];
     const mods = positiveIds.length
         ? db.prepare(`SELECT * FROM mods WHERE is_available = 1 AND id IN (${positiveIds.map(() => '?').join(',')})`).all(positiveIds)
@@ -879,11 +1002,11 @@ app.post('/modpack/checkout', requireAuth, (req, res) => {
     }
     const totalSize = mods.reduce((sum, m) => sum + (m.file_size_mb || 0), 0);
 
-    const insertModpack = db.prepare(`INSERT INTO modpacks (user_id, target_game_version, install_method, notes, total_size_mb, status) VALUES (?, ?, ?, ?, ?, 'new')`);
+    const insertModpack = db.prepare(`INSERT INTO modpacks (user_id, name, target_game_version, install_method, notes, total_size_mb, status) VALUES (?, ?, ?, ?, ?, ?, 'new')`);
     const insertItem = db.prepare(`INSERT INTO modpack_items (modpack_id, mod_id, load_order, size_at_save) VALUES (?, ?, ?, ?)`);
     
     db.transaction(() => {
-        const info = insertModpack.run(req.session.user.id, req.body.target_game_version || 'Latest', req.body.install_method || 'Manual', req.body.notes || '', totalSize);
+        const info = insertModpack.run(req.session.user.id, packName, req.body.target_game_version || 'Latest', req.body.install_method || 'Manual', req.body.notes || '', totalSize);
         mods.forEach((m, idx) => insertItem.run(info.lastInsertRowid, m.id, idx + 1, m.file_size_mb || 0));
     })();
     

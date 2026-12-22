@@ -1,14 +1,15 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="ru" class="<%= currentPage === 'catalog' && typeof catalogViewParam !== 'undefined' && catalogViewParam === 'ribbon' ? 'catalog-ribbon-mode' : '' %>">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#120422">
   <title><%= typeof pageTitle !== 'undefined' && pageTitle ? pageTitle + ' | ' : '' %><%= typeof appName !== 'undefined' ? appName : 'HornyHo' %></title>
+  <link rel="icon" type="image/png" href="/images/hero/jenny_minilogo.png">
   <%# BUG-037: Google Fonts заменены на локальный CSS-fallback (ERR_SSL_PROTOCOL_ERROR на живом сервере) %>
   <%# Когда ivanus подготовит .woff2-файлы — положи их в /public/fonts/ и подключи через @font-face в style.css %>
   <link rel="stylesheet" href="/css/fonts.css">
-  <link rel="stylesheet" href="/css/style.css?v=13">
+  <link rel="stylesheet" href="/css/style.css?v=45">
   <%# BUG-036..041: патчи UI %>
   <link rel="stylesheet" href="/css/bugs.css?v=1">
 </head>
@@ -23,16 +24,16 @@
   const pagePattern = currentPage === 'catalog' ? 'page-pattern-catalog'
     : currentPage === 'builder' ? 'page-pattern-builder'
       : currentPage === 'contacts' ? 'page-pattern-contacts'
-        : currentPage === 'login' || currentPage === 'profile' || currentPage === 'admin' ? 'page-pattern-account'
+        : currentPage === 'login' || currentPage === 'profile' || currentPage === 'admin' || currentPage === 'logout' ? 'page-pattern-account'
           : isInfoPage ? 'page-pattern-info' : 'page-pattern-default';
 %>
-<body class="<%= pagePattern %>">
+<body class="<%= pagePattern %> <%= currentPage === 'login' ? 'page-auth' : '' %> <%= currentPage === 'logout' ? 'page-logout' : '' %> <%= currentPage === 'catalog' && typeof catalogViewParam !== 'undefined' && catalogViewParam === 'ribbon' ? 'catalog-ribbon-mode' : '' %>" data-nsfw-age-verified="<%= typeof nsfwAgeVerified !== 'undefined' && nsfwAgeVerified ? 'true' : 'false' %>">
 <div class="page-shell">
   <header class="pill-navbar-wrap" id="siteHeader">
     <nav class="pill-navbar" aria-label="Основная навигация">
       <span class="nav-active-indicator" id="navActiveIndicator" aria-hidden="true"></span>
       <a href="/" class="nav-brand <%= currentPage === 'index' ? 'active' : '' %>" aria-label="HornyHo, на главную">
-        <span class="nav-brand-mark">HH</span>
+        <span class="nav-brand-mark nav-brand-mark--image"><img src="/images/hero/jenny_minilogo.png" alt="" aria-hidden="true"></span>
         <span class="nav-brand-name">Horny<span>Ho</span></span>
       </a>
       
@@ -48,9 +49,8 @@
         <button type="button" class="nav-search-close" id="navSearchClose" aria-label="Закрыть поиск">✕</button>
         <input type="hidden" name="sort" value="<%= typeof sort === 'string' ? sort : 'recommended' %>">
       </form>
-      <button type="button" class="nav-nsfw-toggle nsfw-toggle-initializing" id="navNsfwToggle" aria-pressed="false" aria-label="Показать контент 18+" aria-controls="game-mod-filters" data-nsfw-param="nsfw">
-        <span>NSFW</span>
-        <span class="nav-nsfw-switch" aria-hidden="true"><span></span></span>
+      <button type="button" class="nav-nsfw-toggle nsfw-menu-trigger nsfw-toggle-initializing" id="navNsfwToggle" aria-haspopup="menu" aria-expanded="false" aria-controls="nsfwModeMenu">
+        <span data-nsfw-mode-label>Контент: SFW</span><span class="nsfw-menu-caret" aria-hidden="true">▾</span>
       </button>
       <div class="nav-links" id="navLinks">
         <a href="/catalog" class="<%= currentPage === 'catalog' ? 'active' : '' %>">Каталог игр</a>
@@ -72,9 +72,35 @@
         <% if (!hasUser) { %>
             <a href="/login" class="nav-button nav-user-link nav-login-btn <%= currentPage === 'login' ? 'active' : '' %>" aria-label="Вход" title="Вход"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" class="nav-login-icon" aria-hidden="true"><path d="M13.5 3h5A2.5 2.5 0 0 1 21 5.5v13a2.5 2.5 0 0 1-2.5 2.5h-5a1.5 1.5 0 0 1 0-3h5a.5.5 0 0 0 .5-.5v-13a.5.5 0 0 0-.5-.5h-5a1.5 1.5 0 0 1 0-3zm-3.06 4.44 3.5 3.5a1.5 1.5 0 0 1 0 2.12l-3.5 3.5a1.5 1.5 0 1 1-2.12-2.12l.94-.94H3.5a1.5 1.5 0 0 1 0-3h5.74l-.94-.94a1.5 1.5 0 1 1 2.12-2.12z"/></svg></a>
           <% } %>
-        <button type="button" class="nav-burger" id="navBurger" aria-label="Открыть меню" aria-expanded="false">
+        <button type="button" class="nav-burger" id="navBurger" aria-label="Открыть меню" aria-expanded="false" aria-controls="navLinks">
           <span></span><span></span><span></span>
         </button>
       </div>
     </nav>
   </header>
+  <div class="nsfw-menu-panel" id="nsfwModeMenu" role="menu" aria-label="Режим контента" hidden>
+    <button type="button" class="nsfw-menu-option" role="menuitemradio" aria-checked="true" data-nsfw-option="0">
+      <span class="nsfw-menu-option-mode">SFW</span><span>Без контента 18+</span>
+    </button>
+    <button type="button" class="nsfw-menu-option" role="menuitemradio" aria-checked="false" data-nsfw-option="1">
+      <span class="nsfw-menu-option-mode">18+</span><span>Показывать контент 18+</span>
+    </button>
+  </div>
+  <dialog class="nsfw-age-dialog" id="nsfwAgeDialog" aria-labelledby="nsfwAgeTitle">
+    <form action="/nsfw/confirm" method="POST" id="nsfwAgeForm">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <input type="hidden" name="redirect" id="nsfwAgeRedirect" value="/catalog">
+      <div class="nsfw-age-heading">
+        <div><p class="nsfw-age-kicker">ПРОВЕРКА ДОСТУПА</p><h2 id="nsfwAgeTitle">Контент 18+</h2></div>
+        <button type="button" class="nsfw-age-close" data-close-age-dialog aria-label="Закрыть">×</button>
+      </div>
+      <p class="nsfw-age-copy">Введите дату рождения, чтобы подтвердить возраст. Мы не сохраняем эту дату.</p>
+      <label class="nsfw-age-label" for="nsfwBirthDate">Дата рождения</label>
+      <input class="nsfw-age-date" id="nsfwBirthDate" name="birth_date" type="date" autocomplete="bday" required aria-describedby="nsfwAgeError">
+      <p class="nsfw-age-error" id="nsfwAgeError" role="alert" hidden></p>
+      <div class="nsfw-age-actions">
+        <button type="button" class="nsfw-age-cancel" data-close-age-dialog>Отмена</button>
+        <button type="submit" class="nsfw-age-submit">Подтвердить 18+</button>
+      </div>
+    </form>
+  </dialog>

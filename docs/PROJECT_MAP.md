@@ -22,7 +22,7 @@ The database has 13 application tables; `sqlite_sequence` is SQLite bookkeeping,
 | `users` | Accounts, roles, block state, password reset requirement |
 | `categories` | Mod categories |
 | `mods` | Mod records, availability, NSFW and game subcategory |
-| `modpacks` | Saved user modpacks |
+| `modpacks` | Saved user modpacks and their user-defined names |
 | `modpack_items` | Mods and saved load order in each pack |
 | `reviews` | User reviews and moderation state |
 | `feedback` | Contact form submissions |
@@ -85,6 +85,7 @@ The homepage showcase uses the database's real available SFW mods and their real
 | `registrationClosed` | User count is at least `MAX_USERS` |
 | `categories` | All category rows |
 | `currentPage` | `index`, `catalog`, `builder`, `contacts`, `admin`, `profile`, `login`, or empty string |
+| `nsfwAgeVerified` | Whether the session passed the 18+ birth-date check; only this boolean is stored |
 
 ## HTTP Endpoints (49)
 
@@ -92,10 +93,10 @@ All requests use the global rate limiter. POST requests use CSRF validation exce
 
 | Method | Path | Middleware | View or action |
 |---|---|---|---|
-| POST | `/nsfw/confirm` | CSRF | Store age confirmation; redirect to a local path |
+| POST | `/nsfw/confirm` | CSRF | Validate birth date as 18+; store only session verification state and redirect locally |
 | GET | `/` | — | Render `index`; up to six popular available SFW mods |
-| GET | `/catalog` | — | Render game catalog; search, genre and sort; legacy game-query redirect |
-| GET | `/catalog/:gameSlug` | — | Render game mods, subcategories, filters and sort |
+| GET | `/catalog` | — | Render game catalog in SFW by default; 18+ filter requires session age verification |
+| GET | `/catalog/:gameSlug` | — | Render game mods in SFW by default; 18+ filter requires session age verification |
 | GET | `/mods/:id` | — | Render mod details; age confirmation for NSFW content |
 | POST | `/mods/:id/reviews` | `requireAuth`, CSRF | Create review |
 | GET | `/about` | — | Redirect to `/#about` |
@@ -114,12 +115,13 @@ All requests use the global rate limiter. POST requests use CSRF validation exce
 | GET | `/logout` | `requireAuth` | Render logout confirmation |
 | POST | `/logout` | CSRF | Destroy session and redirect home |
 | GET | `/profile` | `requireAuth` | Render saved modpacks and favorites |
+| POST | `/profile/modpacks/:id/delete` | `requireAuth`, CSRF | Delete an owned modpack and its saved items |
 | POST | `/profile/password` | `requireAuth`, CSRF | Validate and update password |
-| POST | `/favorites/toggle/:id` | `requireAuth`, CSRF | Toggle favorite |
+| POST | `/favorites/toggle/:id` | `requireAuth`, CSRF | Toggle favorite and return to the current page |
 | GET | `/modpack` | — | Render session cart |
-| POST | `/modpack/add/:id` | CSRF | Add valid mod ID to session cart |
+| POST | `/modpack/add/:id` | CSRF | Add valid mod ID to session cart and return to the current page |
 | POST | `/modpack/remove/:id` | CSRF | Remove mod ID from session cart |
-| POST | `/modpack/checkout` | `requireAuth`, CSRF | Save modpack and items |
+| POST | `/modpack/checkout` | `requireAuth`, CSRF | Save named modpack and items |
 | GET | `/admin` | `requireAdmin` | Dashboard metrics, review moderation, feedback, and recent audit actions |
 | GET | `/admin/games` | `requireAdmin` | Search games; edit games, categories, and subcategories |
 | POST | `/admin/games/create` | `requireAdmin`, CSRF | Create game |
@@ -146,7 +148,7 @@ Unknown paths render `views/error.ejs` with HTTP 404; the error middleware rende
 
 ### View Inventory and Link Coverage
 
-There are no separate route modules; HTTP routes are registered in `server.js`. The 49 endpoints above include the four two-method `app.route()` chains. Main navigation links the catalog and builder; the account icon links to login or authenticated profile, and admins get an admin link. The authenticated logout icon opens a confirmation page with a CSRF-protected POST form. Footer FAQ and contacts links lead to homepage anchors.
+There are no separate route modules; HTTP routes are registered in `server.js`. The 50 endpoints above include the four two-method `app.route()` chains. Main navigation links the catalog and builder; the account icon links to login or authenticated profile, and admins get an admin link. The authenticated logout icon opens a confirmation page with a CSRF-protected POST form. Footer FAQ and contacts links lead to homepage anchors.
 
 | View(s) | Route/render use and discoverability |
 |---|---|
@@ -155,7 +157,7 @@ There are no separate route modules; HTTP routes are registered in `server.js`. 
 | `views/game_mods.ejs` | `GET /catalog/:gameSlug`; reached from game cards in catalog/home |
 | `views/mod_details.ejs` | `GET /mods/:id`; reached from mod cards, lists, and related-mod links |
 | `views/modpack_builder.ejs` | `GET /modpack`; top navigation and homepage |
-| `views/profile.ejs` | `GET /profile`; authenticated account link |
+| `views/profile.ejs` | `GET /profile`; authenticated account link; saved modpacks can be deleted by their owner |
 | `views/logout_confirm.ejs` | `GET /logout`; authenticated logout trigger, confirm by CSRF-protected POST or cancel to profile |
 | `views/login.ejs`, `views/register.ejs`, `views/forgot_password.ejs` | Auth routes; registration is included through login tabs, password reset through its login link |
 | `views/admin/dashboard.ejs`, `games.ejs`, `mods.ejs`, `users.ejs`, `activity.ejs` | Admin-guarded routes; dashboard links and `views/admin/_navigation.ejs`; create/edit forms keep CSRF and existing field names and now accept `download_url` alongside `source_url` |

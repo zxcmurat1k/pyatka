@@ -1,4 +1,20 @@
 document.addEventListener('DOMContentLoaded', () => {
+  const favoriteAction = new URLSearchParams(window.location.search).get('favorite');
+  if (favoriteAction === 'added' || favoriteAction === 'removed') {
+    const toast = document.createElement('div');
+    toast.className = 'favorite-toast';
+    toast.setAttribute('role', 'status');
+    toast.textContent = favoriteAction === 'added' ? 'Мод добавлен в избранное' : 'Мод удалён из избранного';
+    document.body.appendChild(toast);
+    const url = new URL(window.location.href);
+    url.searchParams.delete('favorite');
+    window.history.replaceState({}, '', url.pathname + url.search + url.hash);
+    window.setTimeout(() => {
+      toast.classList.add('is-leaving');
+      window.setTimeout(() => toast.remove(), 220);
+    }, 2400);
+  }
+
   const header = document.querySelector('.pill-navbar-wrap');
   let lastScrollY = window.scrollY;
   let ticking = false;
@@ -26,18 +42,29 @@ document.addEventListener('DOMContentLoaded', () => {
   const navLinks = document.getElementById('navLinks');
   const closeMobileNav = () => {
     document.body.classList.remove('nav-open');
-    if (navBurger) navBurger.setAttribute('aria-expanded', 'false');
+    if (navBurger) {
+      navBurger.setAttribute('aria-expanded', 'false');
+      navBurger.setAttribute('aria-label', 'Открыть меню');
+    }
   };
   if (navBurger) {
     navBurger.addEventListener('click', () => {
       const open = document.body.classList.toggle('nav-open');
       navBurger.setAttribute('aria-expanded', String(open));
+      navBurger.setAttribute('aria-label', open ? 'Закрыть меню' : 'Открыть меню');
     });
     if (navLinks) {
       navLinks.querySelectorAll('a').forEach((link) => {
         link.addEventListener('click', closeMobileNav);
       });
     }
+    document.addEventListener('click', (event) => {
+      if (document.body.classList.contains('nav-open')
+        && event.target instanceof Element
+        && !event.target.closest('.pill-navbar')) {
+        closeMobileNav();
+      }
+    });
     document.addEventListener('keydown', (event) => {
       if (event.key === 'Escape') closeMobileNav();
     });
@@ -69,6 +96,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  const nsfwStorageKey = 'hornyho_nsfw_toggle';
   const nav = document.querySelector('.pill-navbar');
   const navIndicator = document.getElementById('navActiveIndicator');
   if (nav && navIndicator) {
@@ -134,6 +162,13 @@ document.addEventListener('DOMContentLoaded', () => {
         if (target.target === '_blank') return;
         const destination = new URL(target.href, window.location.href);
         if (destination.origin === window.location.origin) {
+          if (destination.pathname === '/catalog') {
+            const nsfwEnabled = document.body.dataset.nsfwAgeVerified === 'true'
+              && window.localStorage.getItem(nsfwStorageKey) === 'true';
+            if (nsfwEnabled) destination.searchParams.set('nsfw', '1');
+            else destination.searchParams.delete('nsfw');
+            target.href = destination.toString();
+          }
           const currentTarget = activeNavTarget || target;
           if (currentTarget) {
             const position = measureNavTarget(currentTarget);
@@ -155,11 +190,11 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   const builderSteps = [
-    { title: 'Выбери игру', kicker: '1 / 5', text: 'Найди нужную игру в каталоге и открой её список доступных модов.', bar: 'ШАГ 1 · ВЫБОР ИГРЫ', preview: 'GAME DIRECTORY', image: '/images/ui/builder-step-1-game.webp' },
-    { title: 'Сверь версию', kicker: '2 / 5', text: 'Проверь версию игры и совместимость каждого выбранного релиза перед установкой.', bar: 'ШАГ 2 · ВЕРСИЯ ИГРЫ', preview: 'VERSION CHECK', image: '/images/ui/builder-step-2-version.webp' },
-    { title: 'Подбери моды', kicker: '3 / 5', text: 'Добавляй подходящие моды в сборку. Используй категории и SFW / NSFW фильтр.', bar: 'ШАГ 3 · ВЫБОР МОДОВ', preview: 'MOD CHECKLIST', image: '/images/ui/builder-step-3-mods.webp' },
-    { title: 'Изучи установку', kicker: '4 / 5', text: 'Открой страницу каждого мода и сверь зависимости, порядок загрузки и инструкцию.', bar: 'ШАГ 4 · ИНСТРУКЦИИ', preview: 'INSTALL NOTES', image: '/images/ui/builder-step-4-install.webp' },
-    { title: 'Сохрани модпак', kicker: '5 / 5', text: 'Укажи версию и способ установки, затем войди в аккаунт, чтобы сохранить сборку.', bar: 'ШАГ 5 · ГОТОВАЯ СБОРКА', preview: 'BUILD EXPORT', image: '/images/ui/builder-step-5-save.webp' }
+    { title: 'Выбери игру', kicker: '1 / 5', text: 'Найди нужную игру в каталоге и открой её список доступных модов.', bar: 'ШАГ 1 · ВЫБОР ИГРЫ', preview: 'GAME DIRECTORY' },
+    { title: 'Сверь версию', kicker: '2 / 5', text: 'Проверь версию игры и совместимость каждого выбранного релиза перед установкой.', bar: 'ШАГ 2 · ВЕРСИЯ ИГРЫ', preview: 'VERSION CHECK' },
+    { title: 'Подбери моды', kicker: '3 / 5', text: 'Добавляй подходящие моды в сборку. Используй категории и SFW / NSFW фильтр.', bar: 'ШАГ 3 · ВЫБОР МОДОВ', preview: 'MOD CHECKLIST' },
+    { title: 'Изучи установку', kicker: '4 / 5', text: 'Открой страницу каждого мода и сверь зависимости, порядок загрузки и инструкцию.', bar: 'ШАГ 4 · ИНСТРУКЦИИ', preview: 'INSTALL NOTES' },
+    { title: 'Сохрани модпак', kicker: '5 / 5', text: 'Укажи версию и способ установки, затем войди в аккаунт, чтобы сохранить сборку.', bar: 'ШАГ 5 · ГОТОВАЯ СБОРКА', preview: 'BUILD EXPORT' }
   ];
 
   const builderTabs = Array.from(document.querySelectorAll('.builder-tab'));
@@ -184,11 +219,16 @@ document.addEventListener('DOMContentLoaded', () => {
     name.textContent = step.title;
     text.textContent = step.text;
     previewLabel.textContent = step.preview;
-    if (screenImage.getAttribute('src') !== step.image) {
+    const imageSrc = tab.dataset.image;
+    if (imageSrc && screenImage.getAttribute('src') !== imageSrc) {
       screen.classList.remove('has-image');
       screenImage.hidden = false;
-      screenImage.src = step.image;
+      screenImage.src = imageSrc;
       screenImage.alt = `Предпросмотр шага: ${step.title.toLowerCase()}`;
+    } else if (!imageSrc) {
+      screenImage.removeAttribute('src');
+      screenImage.hidden = true;
+      screen.classList.remove('has-image');
     }
     previewPanel.setAttribute('aria-labelledby', tab.id);
   };
@@ -260,52 +300,183 @@ document.addEventListener('DOMContentLoaded', () => {
     emptyGames.hidden = false;
   }
 
-  // BUG-036: NSFW toggle — синхронизация nsfw=0|1 в URL при переходах в /catalog и /catalog/:gameSlug
-  const nsfwToggle = document.getElementById('navNsfwToggle');
-  const mobileNsfwToggle = document.getElementById('mobileNsfwToggle');
-  const nsfwButtons = [nsfwToggle, mobileNsfwToggle].filter(Boolean);
-  if (nsfwButtons.length) {
-    const nsfwStorageKey = 'hornyho_nsfw_toggle';
-
-    /** Читаем текущее состояние из URL, иначе из localStorage */
+  const nsfwTriggers = [
+    document.getElementById('navNsfwToggle'),
+    document.getElementById('mobileNsfwToggle')
+  ].filter(Boolean);
+  const nsfwMenu = document.getElementById('nsfwModeMenu');
+  const nsfwOptions = Array.from(document.querySelectorAll('[data-nsfw-option]'));
+  const ageDialog = document.getElementById('nsfwAgeDialog');
+  const ageForm = document.getElementById('nsfwAgeForm');
+  const birthDateInput = document.getElementById('nsfwBirthDate');
+  const ageRedirectInput = document.getElementById('nsfwAgeRedirect');
+  const ageError = document.getElementById('nsfwAgeError');
+  if (nsfwTriggers.length && nsfwMenu && ageDialog && ageForm && birthDateInput && ageRedirectInput && ageError) {
+    let activeNsfwTrigger = null;
+    const ageVerified = document.body.dataset.nsfwAgeVerified === 'true';
+    const isCatalogPage = window.location.pathname === '/catalog' || window.location.pathname.startsWith('/catalog/');
     const getNsfwFromUrl = () => {
-      const p = new URLSearchParams(window.location.search).get('nsfw');
-      return p === '1' ? true : p === '0' ? false : null;
+      const value = new URLSearchParams(window.location.search).get('nsfw');
+      return value === '1' ? true : value === '0' ? false : null;
     };
-
-    /** Перестраиваем URL, сохраняя search/sort/view, добавляя nsfw=0|1 */
     const buildNsfwUrl = (enabled) => {
       const url = new URL(window.location.href);
+      url.searchParams.delete('age');
       url.searchParams.set('nsfw', enabled ? '1' : '0');
-      return url.toString();
+      const currentView = document.querySelector('[data-games-grid]')?.dataset.view;
+      if (currentView) url.searchParams.set('view', currentView);
+      return url.pathname + url.search + url.hash;
     };
-
-    const applyToggleState = (enabled) => {
-      nsfwButtons.forEach((btn) => {
-        btn.setAttribute('aria-pressed', String(enabled));
-        btn.setAttribute('aria-label', enabled ? 'Скрыть контент 18+' : 'Показать контент 18+');
+    const clearNsfwUrl = () => {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('nsfw');
+      url.searchParams.delete('age');
+      window.history.replaceState({}, '', url.pathname + url.search + url.hash);
+    };
+    const applyNsfwState = (enabled) => {
+      const active = Boolean(enabled && ageVerified);
+      document.querySelectorAll('[data-nsfw-mode-label]').forEach((label) => {
+        label.textContent = active ? 'Контент: 18+' : 'Контент: SFW';
       });
-      window.localStorage.setItem(nsfwStorageKey, String(enabled));
+      nsfwOptions.forEach((option) => {
+        option.setAttribute('aria-checked', String(option.dataset.nsfwOption === (active ? '1' : '0')));
+      });
+      nsfwTriggers.forEach((trigger) => {
+        trigger.setAttribute('aria-label', active ? 'Режим контента: 18+' : 'Режим контента: SFW');
+        trigger.classList.remove('nsfw-toggle-initializing');
+      });
+      window.localStorage.setItem(nsfwStorageKey, String(active));
+      return active;
     };
-
-    // Инициализация: URL-параметр имеет приоритет над localStorage
-    const urlState = getNsfwFromUrl();
-    const initEnabled = urlState !== null
-      ? urlState
-      : window.localStorage.getItem(nsfwStorageKey) === 'true';
-    applyToggleState(initEnabled);
-    nsfwButtons.forEach((btn) => btn.classList.remove('nsfw-toggle-initializing'));
-
-    nsfwButtons.forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const newEnabled = btn.getAttribute('aria-pressed') !== 'true';
-        applyToggleState(newEnabled);
-        const path = window.location.pathname;
-        if (path === '/catalog' || path.startsWith('/catalog/')) {
-          window.location.href = buildNsfwUrl(newEnabled);
+    const closeNsfwMenu = () => {
+      nsfwMenu.hidden = true;
+      nsfwMenu.classList.remove('nsfw-menu-panel--mobile');
+      nsfwMenu.style.removeProperty('left');
+      nsfwMenu.style.removeProperty('top');
+      activeNsfwTrigger = null;
+      nsfwTriggers.forEach((trigger) => trigger.setAttribute('aria-expanded', 'false'));
+    };
+    const positionNsfwMenu = (trigger) => {
+      const triggerRect = trigger.getBoundingClientRect();
+      const menuWidth = nsfwMenu.getBoundingClientRect().width || 270;
+      const left = Math.max(12, Math.min(triggerRect.left, window.innerWidth - menuWidth - 12));
+      nsfwMenu.style.left = `${left}px`;
+      nsfwMenu.style.top = `${triggerRect.bottom + 8}px`;
+    };
+    const openAgeDialog = (message = '') => {
+      closeNsfwMenu();
+      ageError.textContent = message;
+      ageError.hidden = !message;
+      ageRedirectInput.value = buildNsfwUrl(true);
+      ageDialog.showModal();
+      window.setTimeout(() => birthDateInput.focus(), 0);
+    };
+    nsfwTriggers.forEach((trigger) => {
+      trigger.addEventListener('click', () => {
+        const opening = nsfwMenu.hidden;
+        closeNsfwMenu();
+        if (opening) {
+          nsfwMenu.hidden = false;
+          const isMobileTrigger = trigger.id === 'mobileNsfwToggle';
+          nsfwMenu.classList.toggle('nsfw-menu-panel--mobile', isMobileTrigger);
+          if (!isMobileTrigger) {
+            activeNsfwTrigger = trigger;
+            positionNsfwMenu(trigger);
+          }
+          trigger.setAttribute('aria-expanded', 'true');
         }
       });
     });
+    nsfwOptions.forEach((option) => {
+      option.addEventListener('click', () => {
+        const enabled = option.dataset.nsfwOption === '1';
+        closeNsfwMenu();
+        if (enabled && !ageVerified) {
+          openAgeDialog();
+          return;
+        }
+        applyNsfwState(enabled);
+        if (isCatalogPage) {
+          window.location.href = buildNsfwUrl(enabled);
+        } else if (enabled) {
+          window.history.replaceState({}, '', buildNsfwUrl(true));
+        } else {
+          clearNsfwUrl();
+        }
+      });
+    });
+    document.addEventListener('click', (event) => {
+      if (!nsfwMenu.hidden && !nsfwMenu.contains(event.target) && !nsfwTriggers.some((trigger) => trigger.contains(event.target))) {
+        closeNsfwMenu();
+      }
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') closeNsfwMenu();
+    });
+    window.addEventListener('resize', () => {
+      if (nsfwMenu.hidden) return;
+      if (!activeNsfwTrigger) {
+        if (window.matchMedia('(min-width: 769px)').matches) closeNsfwMenu();
+        return;
+      }
+      if (!activeNsfwTrigger.getClientRects().length) {
+        closeNsfwMenu();
+        return;
+      }
+      positionNsfwMenu(activeNsfwTrigger);
+    });
+    document.querySelectorAll('[data-close-age-dialog]').forEach((button) => {
+      button.addEventListener('click', () => ageDialog.close());
+    });
+    ageDialog.addEventListener('close', () => {
+      birthDateInput.value = '';
+      ageError.textContent = '';
+      ageError.hidden = true;
+    });
+    ageDialog.addEventListener('click', (event) => {
+      if (event.target === ageDialog) ageDialog.close();
+    });
+    const isAdultBirthDate = (value) => {
+      const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+      if (!match) return false;
+      const year = Number(match[1]);
+      const month = Number(match[2]);
+      const day = Number(match[3]);
+      const parsed = new Date(Date.UTC(year, month - 1, day));
+      if (year < 100 || parsed.getUTCFullYear() !== year || parsed.getUTCMonth() + 1 !== month || parsed.getUTCDate() !== day) {
+        return false;
+      }
+      const today = new Date();
+      let age = today.getUTCFullYear() - year;
+      if (today.getUTCMonth() + 1 < month || (today.getUTCMonth() + 1 === month && today.getUTCDate() < day)) {
+        age -= 1;
+      }
+      return age >= 18;
+    };
+    ageForm.addEventListener('submit', (event) => {
+      if (!isAdultBirthDate(birthDateInput.value)) {
+        event.preventDefault();
+        ageError.textContent = 'Для включения режима 18+ вам должно исполниться 18 лет.';
+        ageError.hidden = false;
+        birthDateInput.focus();
+        return;
+      }
+      ageRedirectInput.value = buildNsfwUrl(true);
+    });
+    const urlState = getNsfwFromUrl();
+    const storedState = window.localStorage.getItem(nsfwStorageKey) === 'true';
+    const initEnabled = ageVerified && (urlState !== null ? urlState : storedState);
+    applyNsfwState(initEnabled);
+    if (ageVerified && urlState === null && storedState && isCatalogPage) {
+      window.location.replace(buildNsfwUrl(true));
+    }
+    const ageState = new URLSearchParams(window.location.search).get('age');
+    if (ageState === 'required' || ageState === 'invalid') {
+      openAgeDialog(ageState === 'invalid' ? 'Проверьте дату: для доступа нужно быть старше 18 лет.' : '');
+      const url = new URL(window.location.href);
+      url.searchParams.delete('age');
+      window.history.replaceState({}, '', url.pathname + url.search + url.hash);
+    }
   }
 
   const gamesGrid = document.querySelector('[data-games-grid]');
@@ -315,6 +486,7 @@ document.addEventListener('DOMContentLoaded', () => {
   let scheduleRibbonElevation = () => {};
   if (gamesGrid && catalogViewButtons.length) {
     const catalogViewKey = 'hornyho_catalog_view';
+    const mobileCatalogQuery = window.matchMedia('(max-width: 760px)');
     const setCatalogView = (view, persist = true) => {
       if (!catalogViews.has(view)) return;
       const isRibbonView = view === 'ribbon';
@@ -345,8 +517,27 @@ document.addEventListener('DOMContentLoaded', () => {
       if (persist) window.localStorage.setItem(catalogViewKey, view);
       scheduleRibbonElevation();
     };
+    const normalizeMobileView = (view) => mobileCatalogQuery.matches && view === 'large' ? 'grid' : view;
+    const syncCatalogViewForViewport = () => {
+      if (mobileCatalogQuery.matches && gamesGrid.dataset.view === 'large') {
+        setCatalogView('grid', false);
+      } else if (!mobileCatalogQuery.matches
+        && window.localStorage.getItem(catalogViewKey) === 'large'
+        && gamesGrid.dataset.view !== 'large') {
+        setCatalogView('large', false);
+      }
+    };
+    const requestedView = new URLSearchParams(window.location.search).get('view');
     const storedView = window.localStorage.getItem(catalogViewKey);
-    setCatalogView(storedView && catalogViews.has(storedView) ? storedView : 'ribbon', false);
+    const initialView = catalogViews.has(requestedView)
+      ? requestedView
+      : storedView && catalogViews.has(storedView) ? storedView : 'ribbon';
+    setCatalogView(normalizeMobileView(initialView), false);
+    if (typeof mobileCatalogQuery.addEventListener === 'function') {
+      mobileCatalogQuery.addEventListener('change', syncCatalogViewForViewport);
+    } else {
+      mobileCatalogQuery.addListener(syncCatalogViewForViewport);
+    }
     catalogViewButtons.forEach((button) => {
       button.addEventListener('click', () => setCatalogView(button.dataset.catalogViewButton));
     });
